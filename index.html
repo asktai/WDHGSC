@@ -184,6 +184,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
   <div class="topright">
     <span class="ver">v3.68.3</span>
+    <button class="who" id="authBtn" type="button">登录</button>
     <div class="morewrap">
       <button class="who" id="moreBtn" type="button">更多 ▾</button>
       <div class="menu" id="moreMenu" hidden>
@@ -206,6 +207,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   <button class="tab on" data-go="about"><span class="g">关</span><span>关于</span></button>
 </nav>
 
+<script src="./app/_shared/cloud.js"></script>
 <script>
 /* ===== 数据 ===== */
 var APP_INFO = { version: 'v3.68.3', date: '2026-12-16', name: '文档合规审查助手AI合同' };
@@ -439,6 +441,30 @@ document.addEventListener('click', function(e){
 
 window.addEventListener('hashchange', route);
 route();
+
+/* ---------- 云服务：登录态（WorkBuddy 账号登录）+ 回调处理 ---------- */
+(function(){
+  var btn = document.getElementById('authBtn');
+  if (!btn || !window.WDCloud) return;
+  function paint(s){
+    if (s && s.user) {
+      var nm = s.user.name || '已登录';
+      btn.textContent = nm + ' ▾';
+      btn.title = '已登录（点一下退出）';
+      btn.dataset.on = '1';
+    } else {
+      btn.textContent = '登录';
+      btn.title = '用 WorkBuddy 账号登录（云模型/云存档需要）';
+      btn.dataset.on = '';
+    }
+  }
+  window.WDCloud.bootstrap().then(paint);
+  window.WDCloud.onAuth(paint);
+  btn.addEventListener('click', function(){
+    if (btn.dataset.on === '1') { window.WDCloud.signOut(); }
+    else { window.WDCloud.signIn(); }
+  });
+})();
 </script>
 </body>
 </html>
