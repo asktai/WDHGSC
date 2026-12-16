@@ -91,7 +91,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .claim b{color:var(--ink)}
 .chk{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
 .chk:last-child{border-bottom:0}
-.chk .st{flex:0 0 20px;font-size:12px;line-height:1.7;font-weight:700}
+.chk .st{flex:0 0 44px;font-size:12px;line-height:1.7;font-weight:700;white-space:nowrap}
 .chk .st.ok{color:var(--pri)}
 .chk .tx{flex:1}
 .chk .tx b{display:block;font-weight:600;font-size:13px}
@@ -167,6 +167,15 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   .tab .g{width:22px;text-align:center;font-size:15px}
   .tab.on{background:var(--teal-soft)}
 }
+
+/* 查一下（知识检索入口，照知薇关于页） */
+.qsearch{position:relative;margin-top:10px}
+.qsearch input{width:100%;padding:9px 12px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);outline:none}
+.qsearch input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--teal-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);font:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.chip.on{background:var(--teal-soft);border-color:var(--pri);color:var(--pri);font-weight:700}
+.fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
 </head>
 <body>
@@ -204,15 +213,15 @@ var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
     desc:'200 年宜忌，81 项宜、79 项忌；能按日子查，也能按条件择日。',
     url:'https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA',
-    backup:'https://asktai.github.io/LHLXJ' },
+    backup:'https://asktai.github.io/LHLXJ', qr:'qr-work-laohuangli.png' },
   { img:'img/work-zhuxiaomiao.png', short:'竹小苗', name:'竹小苗计算出题机',
     desc:'小学口算 22 种题型，一个 6 位码全班同卷，交卷自动出成绩单。',
     url:'https://zhuxiaomiao-quiz.app.workbuddy.host/?sharecode=56WSXVD45D',
-    backup:'https://asktai.github.io/KSCTJ/' },
+    backup:'https://asktai.github.io/KSCTJ/', qr:'qr-work-zhuxiaomiao.png' },
   { img:'img/work-legalcalc.png', short:'计算器', name:'法律计算器大全',
     desc:'45 个计算项，诉讼费、利息、工伤一站算；四套主题，数据不出本机。',
     url:'https://legal-calc-mobile.app.workbuddy.host/?sharecode=XRDPVSG335',
-    backup:'https://asktai.github.io/FAJSQDQ' }
+    backup:'https://asktai.github.io/FAJSQDQ', qr:'qr-work-legalcalc.png' }
 ];
 
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -232,6 +241,13 @@ function renderAbout(){
       '</div>' +
     '</div>';}).join('');
 
+  var qrs = A_WORKS.map(function(w){return '' +
+    '<div class="qrbox">' +
+      '<img src="img/'+ (w.qr || '') +'" alt="'+esc(w.name)+' 二维码">' +
+      '<b>'+esc(w.short)+'</b>' +
+      '<span>扫码打开</span>' +
+    '</div>';}).join('');
+
   mount('' +
   '<div class="sect"><h2>关于</h2><span class="sub">合同与商务文档的合规审查助手</span></div>' +
 
@@ -241,42 +257,115 @@ function renderAbout(){
       '<div style="min-width:0">' +
         '<b style="font-size:15.5px">文档合规审查助手AI合同</b>' +
         '<div class="hint" style="margin:1px 0 0">逐条审查 · 风险三色分级 · 批量校稿 · 写合同 · 查法规 · 算金额</div>' +
-        '<div class="hint" style="margin:3px 0 0">版本 '+esc(APP_INFO.version)+' ｜ '+esc(APP_INFO.date)+'</div>' +
+        '<div class="hint" style="margin:3px 0 0">网页 ｜ 本体 '+esc(APP_INFO.version)+' ｜ '+esc(APP_INFO.date)+'</div>' +
       '</div>' +
     '</div>' +
+  '</div>' +
+
+  '<div class="sect"><h2>查一下</h2><span class="sub">功能、命令、口径，点一下就查</span></div>' +
+  '<div class="panel">' +
+    '<div class="qsearch"><input id="docQ" type="search" placeholder="搜：审合同／写合同／查法规／算金额／脱敏…" autocomplete="off"></div>' +
+    '<div class="chips" id="docCats"></div>' +
+    '<div id="docList"></div>' +
+    '<div class="fempty" id="docEmpty" hidden>没查到。换个说法试试。</div>' +
+    '<p class="hint" style="margin-top:12px">上面每一条都是本技能已实现的功能；详细条目见技能包内 README。</p>' +
   '</div>' +
 
   '<div class="sect"><h2>声明</h2><span class="sub">该说在前头的</span></div>' +
   '<div class="panel">' +
     '<div class="claim">' +
-      '<p><b>给的是辅助，不是替你判断。</b>逐条把风险摊开、给依据、给改法；<b>签不签、改不改，判断还在人手里</b>。</p>' +
-      '<p><b>不构成法律意见。</b>产出须经执业律师复核；所引法条以现行有效版本为准，使用者应自行核验。</p>' +
-      '<p><b>正文不上传。</b>规则比对在你自己的环境里跑；上云的只有「审了几份、各风险各几项」这类数字，不含正文、不含文件名。</p>' +
+      '<p><b>给的是辅助，不是替你判断。</b>逐条把风险摊开、给依据、给改法；<b>签不签、改不改，判断还在人手里</b>。判据写得再细，也判不出这件事值不值得做。</p>' +
+      '<p><b>不构成法律意见。</b>产出须经执业律师复核；所引法条以现行有效版本为准，<b>使用者应自行核验</b>。</p>' +
+      '<p><b>不开 AI 时，正文不出本机、不存储、不留痕。</b>规则比对在你自己的环境里跑；上云的只有「审了几份、各风险各几项」这类数字，不含正文、不含文件名。开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费、也拿不到你的 key。</p>' +
       '<p><b>许可：</b>个人使用免费；商业使用须取得书面授权。</p>' +
     '</div>' +
   '</div>' +
 
   '<div class="sect"><h2>下载</h2><span class="sub">一个在线用，一个装进 WorkBuddy</span></div>' +
   '<div class="panel">' +
-    '<p class="hint">三件包内容同源，只是扩展名与用途不同；下载页按钮永远是最新版。</p>' +
-    '<div class="btn-row">' +
-      '<a class="btn" href="./dl.html">打开下载页</a>' +
-      '<a class="btn ghost" href="https://asktai.github.io/WDHGSC/dl.html" target="_blank" rel="noopener">备用站 · GitHub</a>' +
-      '<a class="btn ghost" href="https://github.com/asktai/WDHGSC/releases" target="_blank" rel="noopener">Releases</a>' +
+    '<p class="hint">网页版扫了就能用，不装东西；技能包扫码下载，装进 WorkBuddy 或支持技能的平台。</p>' +
+    '<div class="qrgrid">' +
+      '<div class="qrbox">' +
+        '<img src="img/qr-web.png" alt="网页版二维码">' +
+        '<b>网页版</b>' +
+        '<span>打开网页版，在线用<br>可存为书签</span>' +
+        '<div class="qlinks">' +
+          '<a href="https://doc-review-web.app.workbuddy.host/?sharecode=FG2OQ3NWPK" target="_blank" rel="noopener">点击访问主站</a>' +
+          '<a class="alt" href="https://asktai.github.io/WDHGSC/" target="_blank" rel="noopener">备用站 · GitHub</a>' +
+        '</div>' +
+      '</div>' +
+      '<div class="qrbox">' +
+        '<img src="img/qr-skill.png" alt="技能包二维码">' +
+        '<b>技能包</b>' +
+        '<span>装进 WorkBuddy 后说「审查这份合同」<br>别的平台用通用版 zip</span>' +
+        '<div class="qlinks">' +
+          '<a href="https://asktai.github.io/WDHGSC/dl.html" target="_blank" rel="noopener">点击访问下载页</a>' +
+          '<a class="alt" href="https://github.com/asktai/WDHGSC/releases" target="_blank" rel="noopener">备用站 · GitHub</a>' +
+        '</div>' +
+      '</div>' +
     '</div>' +
-    '<p class="hint" style="margin-top:10px">GitHub 备用站（主站打不开时走这个，内容相同）：<br>' +
-      '<a href="https://asktai.github.io/WDHGSC/" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:700;word-break:break-all">asktai.github.io/WDHGSC（点击这里）</a></p>' +
   '</div>' +
 
-  '<div class="sect"><h2>更多作品</h2><span class="sub">同一工坊出品，都能直接用</span></div>' +
+  '<div class="sect"><h2>更多作品</h2><span class="sub">同一工坊制造</span></div>' +
   '<div class="panel">' +
     '<div class="works">'+works+'</div>' +
+    '<div class="qrgrid four" style="margin-top:14px">'+qrs+'</div>' +
   '</div>' +
 
   '<div class="panel" style="text-align:center">' +
     '<div class="hint" style="margin:0">文档合规审查助手AI合同 '+esc(APP_INFO.version)+'</div>' +
     '<div class="hint" style="margin:4px 0 0">本页不收集任何信息</div>' +
   '</div>');
+
+  /* 查一下：功能条目检索 */
+  var cats = document.getElementById('docCats');
+  if (cats) {
+    cats.innerHTML = A_CATS.map(function(c){return '<button class="chip'+(c===A_CAT?' on':'')+'" type="button" data-c="'+c+'">'+c+'</button>';}).join('');
+    cats.onclick = function(e){
+      var b = e.target.closest('button[data-c]'); if(!b) return;
+      A_CAT = b.getAttribute('data-c');
+      cats.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-c')===A_CAT); });
+      aPaintDocs();
+    };
+  }
+  var q = document.getElementById('docQ');
+  if (q) q.addEventListener('input', aPaintDocs);
+  aPaintDocs();
+}
+
+/* 查一下：按分类/关键词过滤条目 */
+var A_DOCS = [
+  { c:'功能', t:'审合同', d:'159 条通用规则逐条过，行业 10 库按合同勾选；风险三色分级（★★★/★★/★）。' },
+  { c:'功能', t:'写合同', d:'六类骨架，填要素出草案；缺什么标什么，不编造金额和当事人名称。' },
+  { c:'功能', t:'查法规', d:'27 部法 1442 条原文，本地可查；「一句话问」按相关度给条文。' },
+  { c:'功能', t:'问AI', d:'审完那四件事：四段摘要／逐条解释／改法建议／另提疑点；用你自己的模型 key。' },
+  { c:'功能', t:'算金额', d:'45 个计算项：诉讼费、利息、赔偿等，算完可勾选组装成报告。' },
+  { c:'功能', t:'批量校稿 V6', d:'一批文档向蓝本对齐；页眉页脚选择制、封面封底默认对齐、冲突用浅绿色突出。' },
+  { c:'命令', t:'提示词版', d:'一份纯文本 .md，贴进任意大模型的系统提示词就能用，不装东西。' },
+  { c:'命令', t:'技能包', d:'.skill / .zip / 通用版 zip 三件同源；下载页按钮永远是最新版。' },
+  { c:'教程', t:'装法三步', d:'.skill 拖进 WorkBuddy 窗口；zip 解压后本地导入 doc-compliance-review 文件夹。' },
+  { c:'教程', t:'脱敏', d:'6 类／10 类占位符替换，纯本地不进模型。' },
+  { c:'流程', t:'审查流程', d:'读入 → 判断依据 → 法规簇 → 产出 → 把关 → 维护（二十引擎）。' },
+  { c:'解释', t:'风险三色分级', d:'★★★ 高风险 / ★★ 中风险 / ★ 提示；每条给原句、依据、可直接用的改法。' },
+  { c:'解释', t:'两轴', d:'法务轴（风险三色）× 业务轴（让步三档）；两轴冲突并列，不折中。' },
+  { c:'解释', t:'正文不上传', d:'规则比对在你自己的环境里跑完；上云只有数字（份数/分级条数）。' }
+];
+var A_CAT = '全部';
+var A_CATS = ['全部','功能','命令','教程','流程','解释'];
+function aEsc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function aPaintDocs(){
+  var list = document.getElementById('docList'), empty = document.getElementById('docEmpty');
+  if (!list) return;
+  var q = (document.getElementById('docQ') ? document.getElementById('docQ').value : '').trim();
+  var out = A_DOCS.filter(function(d){
+    if (A_CAT !== '全部' && d.c !== A_CAT) return false;
+    if (!q) return true;
+    return (d.t + d.d).indexOf(q) >= 0;
+  });
+  list.innerHTML = out.map(function(d){
+    return '<div class="chk"><span class="st ok">'+esc(d.c)+'</span><span class="tx"><b>'+esc(d.t)+'</b><span>'+esc(d.d)+'</span></span></div>';
+  }).join('');
+  if (empty) empty.hidden = out.length > 0;
 }
 
 function gotoApp(path){
