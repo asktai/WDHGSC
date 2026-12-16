@@ -141,7 +141,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   position:fixed;left:0;right:0;bottom:0;z-index:30;
   height:calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom:env(safe-area-inset-bottom, 0px);
-  display:grid;grid-template-columns:repeat(5,1fr);
+  display:grid;grid-template-columns:repeat(6,1fr);
   background:var(--bar);backdrop-filter:blur(10px);
   border-top:1px solid var(--line);
 }
@@ -202,6 +202,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   <button class="tab" data-go="draft"><span class="g">写</span><span>写合同</span></button>
   <button class="tab" data-go="law"><span class="g">法</span><span>查法规</span></button>
   <button class="tab" data-go="ai"><span class="g">问</span><span>问AI</span></button>
+  <button class="tab" data-go="compare"><span class="g">比</span><span>比对</span></button>
   <button class="tab on" data-go="about"><span class="g">关</span><span>关于</span></button>
 </nav>
 
@@ -381,7 +382,10 @@ function renderAI(){ gotoApp('./app/ai/index.html'); }
 function renderCalc(){ gotoApp('./app/legal-calc/index.html'); }
 
 /* ===== 路由（hash） ===== */
+function renderCompare(){ gotoApp('./app/compare/index.html'); }
+
 var ROUTES = {
+  compare: renderCompare,
   about: renderAbout,
   review: renderReview,
   draft: renderDraft,

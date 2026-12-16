@@ -5,7 +5,7 @@
   var me = document.currentScript ? document.currentScript.getAttribute('data-tab') : '';
   var CSS = ''
     + 'body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px)) !important}'
-    + '.wdtabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #D6E6DE}'
+    + '.wdtabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,1fr);background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #D6E6DE}'
     + '.wdtabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;text-decoration:none;color:#7C9A8E;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:0}'
     + '.wdtabs a .g{font-size:16px;line-height:1}'
     + '.wdtabs a.on{color:#579572;font-weight:700}'
@@ -34,6 +34,7 @@
       ['draft', '写', '写合同', '../draft/index.html'],
       ['law', '法', '查法规', '../law-search/index.html'],
       ['ai', '问', '问AI', '../ai/index.html'],
+      ['compare', '比', '比对', '../compare/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];
     var nav = document.createElement('nav');
