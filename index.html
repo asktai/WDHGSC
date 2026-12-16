@@ -279,61 +279,17 @@ function renderAbout(){
   '</div>');
 }
 
-function renderReview(){
-  mount('' +
-  '<div class="sect"><h2>审合同</h2><span class="sub">159 条通用规则逐条过</span></div>' +
-  '<div class="panel">' +
-    '<div class="kv"><span class="kb">通用 159 条 + 行业 10 库</span><span class="vb">通用层永远生效；行业层按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）。</span></div>' +
-    '<div class="kv"><span class="kb">三色分级</span><span class="vb">★★★ 高风险 / ★★ 中风险 / ★ 提示；每条给到原句、依据和能直接抄的改法。</span></div>' +
-    '<div class="kv"><span class="kb">怎么审</span><span class="vb">网页版贴合同就能查；或装技能包，在 WorkBuddy 里逐条审查、红线修订、两版比对台账、审查意见。</span></div>' +
-    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
-  '</div>');
+function gotoApp(path){
+  // 对应 tab 跳到 app/ 下的原功能页（整页跳转：原生页面自己的样式+功能逻辑全保留）
+  location.href = path;
 }
 
-function renderDraft(){
-  mount('' +
-  '<div class="sect"><h2>写合同</h2><span class="sub">六类骨架，填要素出草案</span></div>' +
-  '<div class="panel">' +
-    '<div class="kv"><span class="kb">6 类模板</span><span class="vb">选类型、填要素、出草案；缺什么标什么，不编造金额和当事人名称。</span></div>' +
-    '<div class="kv"><span class="kb">撰写向导</span><span class="vb">按要素清单起草完整合同；未填项按标准立场兜底，标「待定」不编造。</span></div>' +
-    '<div class="kv"><span class="kb">模板版</span><span class="vb">转模板 / 撰写模板：占位符说明表 ＋ 模板正文（占位符蓝色加粗）。</span></div>' +
-    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
-  '</div>');
-}
-
-function renderLaw(){
-  mount('' +
-  '<div class="sect"><h2>查法规</h2><span class="sub">27 部法 1442 条原文，本地可查</span></div>' +
-  '<div class="panel">' +
-    '<div class="kv"><span class="kb">本地原文</span><span class="vb">27 部法 1442 条原文在本地，断网也能查；每条带来源、抓取日期、指纹。</span></div>' +
-    '<div class="kv"><span class="kb">一句话问</span><span class="vb">不用先想好关键词——「合同违约金太高可以要求减少吗」，按相关度给条文。</span></div>' +
-    '<div class="kv"><span class="kb">联网查找</span><span class="vb">库里没有的给「联网查找」，标来源非官方，查到可下载 .md 或存进本机。</span></div>' +
-    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
-  '</div>');
-}
-
-function renderAI(){
-  mount('' +
-  '<div class="sect"><h2>问AI</h2><span class="sub">审完之后那四件事</span></div>' +
-  '<div class="panel">' +
-    '<div class="kv"><span class="kb">四段摘要</span><span class="vb">交易结构 · 双方义务 · 期限与金额 · 明显缺口。只描述不评价，不改审查结论。</span></div>' +
-    '<div class="kv"><span class="kb">逐条解释</span><span class="vb">每条命中问一句「为什么算问题」；点一次只发这一条。</span></div>' +
-    '<div class="kv"><span class="kb">改法建议</span><span class="vb">按原句改写，改完还会自己核一遍数字有没有被改掉。</span></div>' +
-    '<div class="kv"><span class="kb">另提疑点</span><span class="vb">规则没覆盖、模型看着不对劲的，单独列，不进三色结论。</span></div>' +
-    '<p class="hint" style="margin-top:10px">全程用你自己的模型 API key：服务商、地址、模型、密钥都由你填，费用你和服务商结。作者不中转、不收费，也拿不到你的 key。不配，一次请求都不发。</p>' +
-  '</div>');
-}
-
-function renderCalc(){
-  mount('' +
-  '<div class="sect"><h2>算金额</h2><span class="sub">45 个计算项，算完可组装成报告</span></div>' +
-  '<div class="panel">' +
-    '<div class="kv"><span class="kb">45 个计算项</span><span class="vb">诉讼费、保全费、律师费、利息违约金、劳动争议……分项算，口径写在页面上，可逐条对。</span></div>' +
-    '<div class="kv"><span class="kb">组装报告</span><span class="vb">算完勾选条目，导出一份报告。</span></div>' +
-    '<div class="kv"><span class="kb">数据不出本机</span><span class="vb">计算在你自己的环境里跑完，不上传。</span></div>' +
-    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
-  '</div>');
-}
+/* ===== 审合同 / 写合同 / 查法规 / 问AI / 算金额：均跳转原功能页（dev/_web 搬入 app/） ===== */
+function renderReview(){ gotoApp('./app/contract-checkup/index.html'); }
+function renderDraft(){ gotoApp('./app/draft/index.html'); }
+function renderLaw(){ gotoApp('./app/law-search/index.html'); }
+function renderAI(){ gotoApp('./app/ai/index.html'); }
+function renderCalc(){ gotoApp('./app/legal-calc/index.html'); }
 
 /* ===== 路由（hash） ===== */
 var ROUTES = {

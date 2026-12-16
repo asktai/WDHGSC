@@ -1,0 +1,51 @@
+/* WDHGSC 功能页公共注入：底部 5 个 tab（审合同/写合同/查法规/问AI/关于）+ 顶栏返回。
+   用 <script src="../_shared/tabs.js" data-tab="review"></script> 引入；
+   data-tab 指定当前页对应的 tab 名（review/draft/law/ai/calc）。 */
+(function () {
+  var me = document.currentScript ? document.currentScript.getAttribute('data-tab') : '';
+  var CSS = ''
+    + 'body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px)) !important}'
+    + '.wdtabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #D6E6DE}'
+    + '.wdtabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;text-decoration:none;color:#7C9A8E;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:0}'
+    + '.wdtabs a .g{font-size:16px;line-height:1}'
+    + '.wdtabs a.on{color:#579572;font-weight:700}'
+    + '.wdtop{position:sticky;top:0;z-index:9998;display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.96);border-bottom:1px solid #D6E6DE;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}'
+    + '.wdtop a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#314A43;font-weight:600}'
+    + '.wdtop .seal{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(160deg,#579572,#4A8370);color:#fff;font-size:11px;font-weight:700}'
+    + '.wdtop .ver{margin-left:auto;font-size:11px;color:#7C9A8E;border:1px solid #D6E6DE;border-radius:999px;padding:1px 8px}'
+    + '@media(min-width:900px){.wdtabs{top:0;right:auto;left:0;width:220px;height:100vh;grid-template-columns:1fr;grid-auto-rows:50px;align-content:start;gap:3px;padding:14px 12px;border-top:0;border-right:1px solid #D6E6DE}'
+    + '.wdtabs a{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:10px;font-size:13px}'
+    + '.wdtabs a.on{background:#E3EEEB}'
+    + ' body{padding-bottom:0 !important;padding-left:220px !important}}'
+    + '';
+  var style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+
+  function topbar() {
+    var d = document.createElement('div');
+    d.className = 'wdtop';
+    d.innerHTML = '<a href="../index.html"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
+    document.body.insertBefore(d, document.body.firstChild);
+  }
+  function tabs() {
+    var items = [
+      ['review', '审', '审合同', '../contract-checkup/index.html'],
+      ['draft', '写', '写合同', '../draft/index.html'],
+      ['law', '法', '查法规', '../law-search/index.html'],
+      ['ai', '问', '问AI', '../ai/index.html'],
+      ['about', '关', '关于', '../index.html#/about']
+    ];
+    var nav = document.createElement('nav');
+    nav.className = 'wdtabs';
+    nav.innerHTML = items.map(function (it) {
+      return '<a class="' + (it[0] === me ? 'on' : '') + '" href="' + it[3] + '"><span class="g">' + it[1] + '</span><span>' + it[2] + '</span></a>';
+    }).join('');
+    document.body.appendChild(nav);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { topbar(); tabs(); });
+  } else {
+    topbar(); tabs();
+  }
+})();

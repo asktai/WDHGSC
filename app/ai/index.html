@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 助手 · 文档合规审查助手</title>
+<style>
+  :root{
+    --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --primary:#0f766e; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --warn:#b45309; --warn-bg:#fffbeb; --danger:#b91c1c; --danger-bg:#fef2f2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 70px}
+
+  h1{font-size:18px;margin:0 0 4px;letter-spacing:-.2px}
+  .lead{color:var(--text-2);font-size:12.5px;margin:0 0 16px}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(15,23,42,.04);padding:16px;margin-bottom:14px}
+  .card>h2{font-size:14.5px;margin:0 0 3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card>h2 .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+              font-size:11px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+  .card>p.sub{margin:0 0 12px;font-size:12px;color:var(--text-3)}
+
+  /* 数据来源条 */
+  .srcbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+          border:1px solid var(--primary-line);background:var(--primary-soft);
+          border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:#065f46}
+  .srcbar.none{border-color:var(--border);background:var(--surface-2);color:var(--text-2)}
+  .srcbar b{color:#064e3b}
+  .srcbar .grow{flex:1 1 auto}
+  a.link{color:var(--primary);text-decoration:none;font-weight:600;white-space:nowrap}
+  a.link:hover{text-decoration:underline}
+
+  /* 表单 */
+  .aiform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .aiform .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2)}
+  .aiform .fld.full{grid-column:1/-1}
+  .aiform input[type=text],.aiform input[type=password],.aiform select{
+    font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);
+    border-radius:8px;background:var(--surface);outline:none;color:var(--text)}
+  .aiform input:focus,.aiform select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .rowin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .chk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);cursor:pointer}
+  button{font:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);
+         background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){background:var(--surface-2)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:#0d6a63}
+  button.mini{padding:5px 10px;font-size:12px}
+  .stat{font-size:12.5px;margin-top:10px;color:var(--text-2)}
+  .stat.bad{color:var(--danger)}
+  .stat.ok{color:var(--primary)}
+
+  /* 摘要 */
+  .sumsec{margin-bottom:10px}
+  .sumsec h4{margin:0 0 2px;font-size:12.5px;color:var(--primary)}
+  .sumsec p{margin:0;font-size:13px;line-height:1.75}
+  .summeta{font-size:11.5px;color:var(--text-3);margin-bottom:10px}
+
+  /* 逐条 */
+  .hit{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+  .hit .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hit .lv{font-size:10.5px;padding:1px 7px;border-radius:999px;font-weight:600;flex:0 0 auto}
+  .lv.high{background:#fee2e2;color:#991b1b}
+  .lv.mid{background:#fef3c7;color:#92400e}
+  .lv.low{background:#dbeafe;color:#1e40af}
+  .lv.info{background:var(--surface-2);color:var(--text-2)}
+  .hit .nm{font-size:13px;font-weight:600}
+  .hit .id{font-size:11px;color:var(--text-3)}
+  .hit .acts{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+  .hit .q{margin:6px 0 0;font-size:12.5px;color:var(--text-2);background:var(--surface-2);
+          border-left:3px solid var(--border-strong);padding:6px 9px;border-radius:0 6px 6px 0;line-height:1.65}
+  .hit .q em{color:var(--text-3);font-style:normal;font-size:11px}
+  .slot{margin-top:8px;font-size:13px;line-height:1.75}
+  .slot h5{margin:0 0 4px;font-size:12px;color:var(--text-3);font-weight:600}
+  .slot .fix{background:var(--primary-soft);border:1px solid var(--primary-line);
+             border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+  .slot .warn{background:var(--warn-bg);border:1px solid #fcd34d;color:#78350f;
+              border-radius:8px;padding:6px 9px;font-size:12px;margin-top:6px}
+  .slot .err{color:var(--danger);font-size:12.5px}
+  .busy{color:var(--text-3);font-size:12.5px}
+
+  /* 疑点 */
+  .sem{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+  .sem .cl{font-size:12.5px;color:var(--text-2);background:var(--surface-2);
+           border-left:3px solid var(--border-strong);padding:6px 9px;border-radius:0 6px 6px 0;margin-bottom:6px}
+  .sem ul{margin:0;padding-left:18px;font-size:13px}
+  .sem li{margin-bottom:4px;line-height:1.7}
+
+  /* 折叠条指示器：原来只有一个很淡的小三角，看不出来能点。
+     改成整条可点 + 右侧醒目的「展开 ▾／收起 ▴」胶囊 + 悬停变色。 */
+  details.fold{border:1px solid var(--border);border-radius:10px;padding:0;margin-bottom:14px;background:var(--surface);
+               transition:border-color .15s}
+  details.fold:hover{border-color:var(--primary-line)}
+  details.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;
+                       padding:12px 14px;font-size:13.5px;font-weight:600;list-style:none}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{
+    content:"展开 ▾";margin-left:auto;flex:0 0 auto;
+    font-size:11.5px;font-weight:700;letter-spacing:.2px;
+    color:var(--primary);background:var(--primary-soft);
+    border:1px solid var(--primary-line);border-radius:999px;padding:3px 12px;
+  }
+  details.fold[open]>summary::after{content:"收起 ▴"}
+  details.fold>div{padding:0 14px 14px}
+  .usekey{background:var(--primary-soft);border:1px solid var(--primary-line);color:#065f46;
+          border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.7;margin-bottom:11px}
+  .usekey b{color:#064e3b}
+
+  textarea{width:100%;min-height:195px;font:inherit;font-size:13px;padding:10px;border:1px solid var(--border-strong);
+           border-radius:9px;outline:none;resize:vertical;line-height:1.7}
+  textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+
+  footer.foot{text-align:center;color:var(--text-3);font-size:11.5px;line-height:1.9;margin-top:20px}
+
+  @media(max-width:640px){
+    .aiform{grid-template-columns:1fr}
+    .wrap{padding:16px 12px 60px}
+    .hit .acts{margin-left:0;width:100%}
+  }
+</style>
+<link rel="stylesheet" href="../_shared/theme.css">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
+(function(){
+  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
+  var t = 'ink';
+  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
+  if (!OK[t]) t = 'ink';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) {
+      document.documentElement.setAttribute('data-theme', d.theme);
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI 助手</h1>
+  <p class="lead">四件事：四段摘要 · 逐条解释 · 改法建议 · 另提疑点。全部走你自己填的模型 key，正文只发给你填的那家服务商。</p>
+
+  <!-- 数据来源 -->
+  <div class="srcbar" id="srcBar"></div>
+
+  <!-- 无审查结果时的粘贴框 -->
+  <div class="card" id="pasteCard" hidden>
+    <h2>没有审查结果可带</h2>
+    <p class="sub">可以自己粘一段合同进来，只做「摘要」和「另提疑点」。逐条解释与改法要用审查命中项，得先去合同审查跑一遍。</p>
+    <textarea id="ta" placeholder="把合同正文粘在这里…"></textarea>
+    <div class="rowin">
+      <button class="primary" id="btnPasteSum">只做摘要</button>
+      <button id="btnPasteSem">只提疑点</button>
+      <span class="stat" id="pasteStat"></span>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <details class="fold" id="cfgCard">
+    <summary id="cfgSummary">AI 设置 · 用你自己的 API key（未配好时不发任何请求）</summary>
+    <div>
+      <div class="usekey"><b>用自己的 API，不是作者的。</b>服务商、地址、模型、密钥都由你自己填，费用你和服务商结算；作者不中转、不收费、也拿不到你的 key。不配就一次请求也不发。</div>
+      <div class="aiform">
+        <label class="fld"><span>服务商</span><select id="aiPreset"></select></label>
+        <label class="fld"><span>模型名</span><input type="text" id="aiModel" placeholder="deepseek-chat" spellcheck="false" autocomplete="off"></label>
+        <label class="fld full"><span>服务地址（OpenAI 兼容，须 http(s):// 开头）</span><input type="text" id="aiBase" placeholder="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off"></label>
+        <label class="fld full"><span>API Key（只存本机；勾「记住」才留在电脑上，否则关掉页面就没了）</span><input type="password" id="aiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div class="rowin">
+        <label class="chk"><input type="checkbox" id="aiRemember">记住 Key</label>
+        <label class="chk"><input type="checkbox" id="aiProxy">经本机转发（直连被挡时）</label>
+        <span style="flex:1 1 0"></span>
+        <button class="mini" id="aiTest">测试连接</button>
+        <button class="mini" id="aiClearKey">清除 Key</button>
+      </div>
+      <p class="stat" id="aiStat">未配置。填好服务商、地址、模型、Key，点「测试连接」。</p>
+      <p class="stat" style="color:var(--text-3)">连不上时：多数国内厂商会挡浏览器直连，用本机转发——到合同审查页下载 <code>ai-proxy</code>，双击 <code>ai-proxy.bat</code>（需 Python 3），把服务地址改成 <code>http://127.0.0.1:8787</code> 并勾上「经本机转发」。</p>
+    </div>
+  </details>
+
+  <!-- 1 摘要 -->
+  <section class="card" id="cardSum" hidden>
+    <h2><span class="n">1</span>四段摘要 <span class="stat" id="sumMeta" style="font-weight:400"></span></h2>
+    <p class="sub">交易结构／双方主要义务／关键期限与金额／明显缺口。只描述、不评价，不改审查结论；金额日期以原文为准。</p>
+    <button class="primary" id="btnSum">生成摘要</button>
+    <div id="sumBody" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 2/3 逐条 -->
+  <section class="card" id="cardHits" hidden>
+    <h2><span class="n">2</span>逐条解释与改法 <span class="stat" id="hitsMeta" style="font-weight:400"></span></h2>
+    <p class="sub">每点一次只发这一条，改坏了不影响其它结论。改法只做改写，不做代拟——「缺失型」没有原句可改，会直接说明。</p>
+    <div id="hitsBody"></div>
+  </section>
+
+  <!-- 4 疑点 -->
+  <section class="card" id="cardSem" hidden>
+    <h2><span class="n">3</span>另提疑点 <span class="stat" id="semMeta" style="font-weight:400"></span></h2>
+    <p class="sub">模型按三个固定问题逐条找：明显不利／缺救济／撞强制规定。只作提示，不给等级、不进三色结论，与上方规则命中分开看。</p>
+    <button id="btnSem">开始疑点审查</button>
+    <div id="semBody" style="margin-top:12px"></div>
+  </section>
+
+  <footer class="foot">
+    给的是辅助，不是意见。AI 不改审查结论、不改风险等级；与规则结论不一致时两块都显示，由你判断。<br>
+    不开 AI 时正文一个字节都不出本机；开了 AI，正文只发往你自己填的那家服务商。
+  </footer>
+</div>
+
+<script src="../contract-checkup/ai.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var SNAP_KEY = 'dcr.review.snapshot';
+  var SNAP = null, TEXT = '', CFG = null, AI_OK = false;
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c];
+    });
+  }
+  function ago(ts){
+    var d = Math.max(0, Date.now() - ts);
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    return Math.floor(d / 86400000) + ' 天前';
+  }
+
+  /* ---------------- 数据来源 ---------------- */
+  function loadSnap(){
+    try {
+      var raw = sessionStorage.getItem(SNAP_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.text || !o.text.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function paintSrc(){
+    var bar = $('#srcBar');
+    if (SNAP) {
+      var n = (SNAP.items || []).length;
+      bar.className = 'srcbar';
+      bar.innerHTML = '<span>来自合同审查：<b>' + esc(SNAP.kind || '合同') + '</b> · '
+        + ago(SNAP.ts) + ' · 原文 ' + SNAP.text.length + ' 字 · 命中 <b>' + n + '</b> 项</span>'
+        + '<span class="grow"></span>'
+        + '<a class="link" href="#" id="btnReload">重新读取</a>';
+      $('#btnReload').addEventListener('click', function(e){
+        e.preventDefault();
+        SNAP = loadSnap();
+        if (SNAP) { TEXT = SNAP.text; paintAll(); }
+        else { bar.textContent = '没有读到审查结果——可能审查页已被刷新或换了标签页。去合同审查跑一遍再来。'; }
+      });
+    } else {
+      bar.className = 'srcbar none';
+      bar.innerHTML = '<span>还没有审查结果。可以先在下面粘文本做摘要与疑点，或去合同审查跑一遍，命中项会自动带过来。</span>';
+    }
+  }
+
+  /* ---------------- 设置 ---------------- */
+  function fillPresets(){
+    var sel = $('#aiPreset');
+    if (sel.options.length) return;
+    TijianAI.presets.forEach(function(p){
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+  }
+
+  function cfgFromForm(){
+    return {
+      preset: $('#aiPreset').value,
+      base: $('#aiBase').value.trim(),
+      model: $('#aiModel').value.trim(),
+      viaProxy: $('#aiProxy').checked,
+      remember: $('#aiRemember').checked
+    };
+  }
+
+  function persist(){
+    var c = cfgFromForm();
+    TijianAI.saveCfg(c);
+    if ($('#aiKey').value) TijianAI.setKey($('#aiKey').value, c.remember);
+    refreshCfg();
+  }
+
+  function refreshCfg(){
+    CFG = cfgFromForm();
+    var g = TijianAI.canUseFor(CFG);
+    AI_OK = !!g.ok;
+    var p = TijianAI.presetOf(CFG.preset);
+    $('#cfgSummary').textContent = AI_OK
+      ? ('AI 设置 · 已配 ' + p.name + '（' + (CFG.model || p.model || '') + '）· 用你自己的 API')
+      : 'AI 设置 · 用你自己的 API key（未配好时不发任何请求）';
+    $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
+    $('#aiStat').textContent = AI_OK
+      ? ('已配置：' + p.name + ' · ' + (CFG.model || p.model || '') + ' · ' + TijianAI.keyWhere())
+      : '未配置。填好服务商、地址、模型、Key，点「测试连接」。';
+    /* 卡片**不按 key 隐藏**：藏起来使用者不知道配好之后有什么。
+       改为常显、按钮禁用、给一句「先填 key」，配好了自然点亮。 */
+    $('#cardSum').hidden = !(TEXT.length > 40);
+    $('#cardHits').hidden = !(SNAP && (SNAP.items || []).length);
+    $('#cardSem').hidden = !(TEXT.length > 40);
+    ['#btnSum', '#btnSem'].forEach(function(sel){
+      var el = $(sel); if (el) el.disabled = !AI_OK;
+    });
+    document.querySelectorAll('#hitsBody button').forEach(function(el){
+      el.disabled = !AI_OK;
+    });
+    if (!AI_OK) $('#cfgCard').open = true;
+    var tip = !AI_OK ? '（先在上面填好模型 key）' : '';
+    $('#sumMeta').textContent = tip;
+    $('#semMeta').textContent = tip;
+    $('#hitsMeta').textContent = (SNAP ? '· 命中 ' + (SNAP.items || []).length + ' 项' : '') + (tip ? ' ' + tip : '');
+  }
+
+  function initCfg(){
+    fillPresets();
+    var c = TijianAI.loadCfg();
+    $('#aiPreset').value = c.preset;
+    $('#aiBase').value = c.base || '';
+    $('#aiModel').value = c.model || '';
+    $('#aiProxy').checked = !!c.viaProxy;
+    $('#aiRemember').checked = !!c.remember;
+    TijianAI.presets.forEach(function(p){
+      if (p.id === c.preset) {
+        if (!c.base) $('#aiBase').value = p.base || '';
+        if (!c.model) $('#aiModel').value = p.model || '';
+      }
+    });
+    var k = TijianAI.getKey(!!c.remember);
+    if (k) $('#aiKey').value = k;
+    refreshCfg();
+  }
+
+  $('#aiPreset').addEventListener('change', function(){
+    var p = TijianAI.presetOf($('#aiPreset').value);
+    if (p && p.id !== 'custom') {
+      if (p.base) $('#aiBase').value = p.base;
+      if (p.model) $('#aiModel').value = p.model;
+    } else {
+      $('#aiBase').value = ''; $('#aiModel').value = '';
+    }
+    persist();
+  });
+  ['#aiBase','#aiModel'].forEach(function(sel){
+    $(sel).addEventListener('change', persist);
+  });
+  $('#aiKey').addEventListener('change', persist);
+  $('#aiRemember').addEventListener('change', function(){
+    var c = cfgFromForm();
+    TijianAI.saveCfg(c);
+    if ($('#aiKey').value) TijianAI.setKey($('#aiKey').value, c.remember);
+    refreshCfg();
+  });
+  $('#aiProxy').addEventListener('change', persist);
+  $('#aiClearKey').addEventListener('click', function(){
+    TijianAI.clearKey();
+    $('#aiKey').value = '';
+    refreshCfg();
+    $('#aiStat').textContent = 'Key 已清除（已保存到本机的那份也删了）。';
+  });
+  $('#aiTest').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true;
+    $('#aiStat').className = 'stat';
+    $('#aiStat').textContent = '正在测试…';
+    var c = cfgFromForm();
+    if ($('#aiKey').value) c.key = $('#aiKey').value;
+    TijianAI.testConnect(c).then(function(r){
+      btn.disabled = false;
+      $('#aiStat').className = 'stat ok';
+      $('#aiStat').textContent = '连接成功：' + (r.model || c.model) + '，用时 ' + r.ms + ' 毫秒。';
+      persist();
+    }, function(e){
+      btn.disabled = false;
+      $('#aiStat').className = 'stat bad';
+      var hint = '';
+      if (e && e.code === 'cors') hint = ' → 多为浏览器跨域限制，勾「经本机转发」并启动 ai-proxy 再试。';
+      else if (e && e.code === 'auth') hint = ' → key 无效或额度不足。';
+      else if (e && e.code === 'nokey') hint = ' → 还没填 key。';
+      $('#aiStat').textContent = '连接失败：' + ((e && e.message) || e) + hint;
+    });
+  });
+
+  /* ---------------- 1 摘要 ---------------- */
+  var sumBusyEl = null;
+  function sumBusy(done, total){
+    var box = $('#sumBody');
+    if (!box) return;
+    if (!sumBusyEl) {
+      sumBusyEl = document.createElement('div');
+      sumBusyEl.className = 'busy';
+      box.appendChild(sumBusyEl);
+    }
+    sumBusyEl.textContent = total > 1
+      ? ('正在分块摘要 ' + done + ' / ' + total + '…（长文会分块，费用按实际用量）')
+      : '正在生成摘要…';
+  }
+
+  function paintSum(r){
+    var box = $('#sumBody');
+    sumBusyEl = null;
+    if (!r || !r.sections) { box.innerHTML = ''; return; }
+    var h = '<div class="summeta">' + esc(r.meta || '') + '</div>';
+    r.sections.forEach(function(s){
+      h += '<div class="sumsec"><h4>' + esc(s.title) + '</h4><p>' + esc(s.body || '（空）') + '</p></div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function doSum(){
+    if (!TEXT || TEXT.length < 40) { $('#sumBody').innerHTML = '<div class="err">文本太短，至少 40 字。</div>'; return; }
+    var btn = $('#btnSum');
+    btn.disabled = true;
+    $('#sumBody').innerHTML = '';
+    sumBusy(1, 1);
+    TijianAI.summarize(TEXT, { cfg: CFG, onProgress: sumBusy }).then(function(r){
+      btn.disabled = false;
+      $('#sumMeta').textContent = '· ' + (r.model || CFG.model) + ' · 原文 ' + r.chars + ' 字 · '
+        + (r.parts > 1 ? r.parts + ' 块分别摘要' : '整篇一次') + ' · ' + r.ms + ' 毫秒';
+      paintSum({ meta: '模型生成，只描述不评价，不改审查结论；金额日期以原文为准', sections: r.sections });
+    }, function(e){
+      btn.disabled = false;
+      var extra = '';
+      if (e && e.code === 'cors') extra = ' → 勾「经本机转发」并启动 ai-proxy 再试。';
+      else if (e && e.code === 'auth') extra = ' → 检查 key 与额度。';
+      else if (e && e.code === 'nokey') extra = ' → 先填 key。';
+      $('#sumBody').innerHTML = '<div class="err">摘要未生成：' + esc((e && e.message) || e) + esc(extra) + '</div>';
+    });
+  }
+  $('#btnSum').addEventListener('click', doSum);
+
+  /* ---------------- 2/3 逐条解释与改法 ---------------- */
+  function lvName(l){
+    return { high:'高风险', mid:'中风险', low:'低风险', info:'提示' }[l] || '提示';
+  }
+
+  function paintHits(){
+    var items = (SNAP && SNAP.items) || [];
+    $('#hitsMeta').textContent = '· 命中 ' + items.length + ' 项';
+    if (!items.length) { $('#hitsBody').innerHTML = '<div class="err">这次审查没有命中项。</div>'; return; }
+    var h = '';
+    items.forEach(function(it){
+      h += '<div class="hit" data-k="' + esc(it.key) + '">'
+        + '<div class="hd"><span class="lv ' + esc(it.level) + '">' + esc(lvName(it.level)) + '</span>'
+        + '<span class="nm">' + esc(it.name) + '</span><span class="id">' + esc(it.id) + '</span>'
+        + '<span class="acts">'
+        + '<button class="mini why" data-k="' + esc(it.key) + '">为什么？</button>'
+        + (it.quote ? '<button class="mini sug" data-k="' + esc(it.key) + '">给改法</button>'
+                    : '<button class="mini" disabled title="缺失型：合同里没有这句话，没有可改的原句">给改法</button>')
+        + '</span></div>';
+      if (it.quote) {
+        h += '<div class="q">' + esc(it.quote) + '<em>　— 命中原文</em></div>';
+      }
+      if (it.legal) h += '<div class="q" style="background:none;border-left-color:var(--primary-line)">依据：' + esc(it.legal) + '</div>';
+      h += '<div class="slot" data-slot="' + esc(it.key) + '" hidden></div>';
+      h += '</div>';
+    });
+    $('#hitsBody').innerHTML = h;
+  }
+
+  function findItem(k){
+    var items = (SNAP && SNAP.items) || [];
+    for (var i = 0; i < items.length; i++) if (items[i].key === k) return items[i];
+    return null;
+  }
+
+  function slotOf(k){
+    return document.querySelector('.slot[data-slot="' + k.replace(/"/g, '\\"') + '"]');
+  }
+
+  function doWhy(btn, k){
+    var it = findItem(k); if (!it) return;
+    var slot = slotOf(k);
+    slot.hidden = false;
+    slot.innerHTML = '<div class="busy">正在解释这一条…</div>';
+    btn.disabled = true;
+    TijianAI.explainHits([{
+      key: it.key, id: it.id, name: it.name, levelText: lvName(it.level),
+      legal: it.legal || '', quote: it.quote || ''
+    }], { cfg: CFG }).then(function(r){
+      btn.disabled = false;
+      var txt = (r.items && r.items[0] && (r.items[0].why || r.items[0].text)) || '';
+      if (!txt) { slot.innerHTML = '<div class="err">模型没给出解释，换一条或换个模型再试。</div>'; return; }
+      slot.innerHTML = '<h5>为什么算问题</h5>' + esc(txt).replace(/\n/g, '<br>');
+    }, function(e){
+      btn.disabled = false;
+      slot.innerHTML = '<div class="err">解释失败：' + esc((e && e.message) || e) + '</div>';
+    });
+  }
+
+  function doSug(btn, k){
+    var it = findItem(k); if (!it || !it.quote) return;
+    var slot = slotOf(k);
+    slot.hidden = false;
+    slot.innerHTML = '<div class="busy">正在按这一句改写…只发这一条。</div>';
+    btn.disabled = true;
+    TijianAI.suggestFix({
+      key: it.key, id: it.id, name: it.name, levelText: lvName(it.level),
+      legal: it.legal || '', quote: it.quote, context: it.context || ''
+    }, { cfg: CFG }).then(function(d){
+      btn.disabled = false;
+      if (!d.ok) {
+        slot.innerHTML = '<div class="err">这条没改出来：' + esc(d.fail || '模型没给出可用改法') + '</div>';
+        return;
+      }
+      var h = '<h5>建议改成</h5><div class="fix">' + esc(d.fix) + '</div>';
+      (d.warns || []).forEach(function(w){ h += '<div class="warn">' + esc(w) + '</div>'; });
+      slot.innerHTML = h;
+    }, function(e){
+      btn.disabled = false;
+      slot.innerHTML = '<div class="err">改法失败：' + esc((e && e.message) || e) + '</div>';
+    });
+  }
+
+  $('#hitsBody').addEventListener('click', function(ev){
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    var k = t.getAttribute('data-k');
+    if (!k) return;
+    if (t.classList.contains('why')) doWhy(t, k);
+    else if (t.classList.contains('sug')) doSug(t, k);
+  });
+
+  /* ---------------- 4 疑点 ---------------- */
+  function doSem(){
+    if (!TEXT || TEXT.length < 40) { $('#semBody').innerHTML = '<div class="err">文本太短。</div>'; return; }
+    var btn = $('#btnSem');
+    btn.disabled = true;
+    $('#semBody').innerHTML = '<div class="busy">正在按条款分块请求，逐块找疑点…（这一项最贵，逐块计费）</div>';
+    TijianAI.reviewSemantics(TEXT, { cfg: CFG }).then(function(r){
+      btn.disabled = false;
+      var items = (r && r.items) || [];
+      $('#semMeta').textContent = '· ' + items.length + ' 处疑点'
+        + (r && r.dropped ? ' · 另有 ' + r.dropped + ' 条未过核验已丢弃' : '');
+      if (!items.length) { $('#semBody').innerHTML = '<div class="err">模型没提新的疑点。</div>'; return; }
+      var h = '';
+      items.forEach(function(it){
+        h += '<div class="sem">';
+        if (it.clause) h += '<div class="cl">' + esc(String(it.clause).slice(0, 120)) + '…</div>';
+        h += '<ul>';
+        (it.points || it.items || []).forEach(function(p){
+          var txt = typeof p === 'string' ? p : (p.text || p.point || '');
+          if (txt) h += '<li>' + esc(txt) + '</li>';
+        });
+        h += '</ul></div>';
+      });
+      $('#semBody').innerHTML = h;
+    }, function(e){
+      btn.disabled = false;
+      $('#semBody').innerHTML = '<div class="err">疑点审查失败：' + esc((e && e.message) || e) + '</div>';
+    });
+  }
+  $('#btnSem').addEventListener('click', doSem);
+
+  /* ---------------- 无快照：自己粘 ---------------- */
+  $('#btnPasteSum').addEventListener('click', function(){
+    TEXT = $('#ta').value.trim();
+    if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
+    if (!AI_OK) { $('#pasteStat').textContent = '先在下面填模型 key。'; $('#cfgCard').open = true; return; }
+    $('#cardSum').hidden = false;
+    doSum();
+  });
+  $('#btnPasteSem').addEventListener('click', function(){
+    TEXT = $('#ta').value.trim();
+    if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
+    if (!AI_OK) { $('#pasteStat').textContent = '先在下面填模型 key。'; $('#cfgCard').open = true; return; }
+    $('#cardSem').hidden = false;
+    doSem();
+  });
+  $('#ta').addEventListener('input', function(){
+    TEXT = this.value.trim();
+    refreshCfg();
+  });
+
+  /* ---------------- 启动 ---------------- */
+  function paintAll(){
+    paintSrc();
+    $('#pasteCard').hidden = !!SNAP;
+    if (SNAP) {
+      TEXT = SNAP.text;
+      paintHits();
+    }
+    refreshCfg();   /* 卡片显隐、按钮禁用、提示统一在这一处定 */
+  }
+
+  SNAP = loadSnap();
+  if (SNAP) TEXT = SNAP.text;
+  initCfg();
+  paintAll();
+})();
+</script>
+<script src="../_shared/tabs.js" data-tab="ai"></script>
+</body>
+</html>

@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文档合规审查助手AI合同 · 逐项自查</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{
+    /* 2026-12-14 重新设计：纸感米色 → 现代工具风（白底＋墨绿主色，Notion/Linear 一类克制的工具感）。
+       只换配色与字族，结构与全部 DOM id 原样保留，JS 不受影响。 */
+    --bg:#f8fafc; --surface:#ffffff; --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --danger:#dc2626; --danger-soft:#fef2f2; --warn:#d97706; --warn-soft:#fffbeb;
+    --success:#059669; --success-soft:#ecfdf5; --neutral:#64748b; --neutral-soft:#f1f5f9;
+    --primary:#0f766e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:15px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding:0 0 48px;
+  }
+  header{border-bottom:1px solid var(--border);background:var(--surface)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  header .wrap{padding-top:22px;padding-bottom:16px}
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:.5px;font-weight:600}
+  .sub{color:var(--text-2);font-size:13px;margin:0}
+  .badge{display:inline-block;font-size:11px;padding:1px 6px;border:1px solid var(--border-strong);border-radius:3px;color:var(--text-3);margin-left:6px;vertical-align:2px}
+
+  main{margin-top:18px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  @media(min-width:940px){ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start} }
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;min-width:0}
+  .panel h2{font-size:15px;margin:0 0 10px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .panel h2 .n{font-size:11px;color:var(--text-3);font-weight:400;flex:1 1 100%;line-height:1.6}
+
+  textarea{
+    width:100%;min-height:300px;resize:vertical;padding:12px;border:1px solid var(--border-strong);
+    border-radius:8px;background:var(--bg);color:var(--text);font:14px/1.75 inherit;outline:none;
+  }
+  textarea:focus{border-color:var(--primary)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button{
+    font:14px/1 inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--border-strong);
+    background:var(--surface);color:var(--text);cursor:pointer;transition:.15s;
+  }
+  button:hover{border-color:var(--primary)}
+  button.primary{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:500}
+  button.primary:hover{opacity:.9}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  label.file{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:8px;border:1px dashed var(--border-strong);cursor:pointer;color:var(--text-2);font-size:14px}
+  label.file:hover{border-color:var(--primary);color:var(--text)}
+  input[type=file]{display:none}
+  .hint{font-size:12px;color:var(--text-3);margin:8px 0 0}
+
+  .summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;min-width:0}
+  .chip{padding:8px 12px;border-radius:8px;font-size:13px;border:1px solid}
+  .chip b{font-size:16px;font-weight:600;margin-left:4px}
+  .chip.high{color:var(--danger);background:var(--danger-soft);border-color:#f3cdc8}
+  .chip.mid{color:var(--warn);background:var(--warn-soft);border-color:#f0dfb8}
+  .chip.low{color:var(--success);background:var(--success-soft);border-color:#d5e0c2}
+  .chip.info{color:var(--neutral);background:var(--neutral-soft);border-color:#d8dce2}
+
+  .group{margin-top:14px}
+  .group>h3{font-size:13px;color:var(--text-2);margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);font-weight:500;letter-spacing:.4px}
+  .item{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
+  .item.ok{opacity:.62}
+  .item .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .lv{font-size:11px;padding:1px 6px;border-radius:3px;border:1px solid;white-space:nowrap}
+  .lv.high{color:var(--danger);background:var(--danger-soft);border-color:#f3cdc8}
+  .lv.mid{color:var(--warn);background:var(--warn-soft);border-color:#f0dfb8}
+  .lv.low{color:var(--success);background:var(--success-soft);border-color:#d5e0c2}
+  .lv.info{color:var(--neutral);background:var(--neutral-soft);border-color:#d8dce2}
+  .item .nm{font-weight:500;font-size:14px}
+  .item .id{font-size:11px;color:var(--text-3);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .item .adv{font-size:13px;color:var(--text-2);margin-top:6px;line-height:1.65}
+  .ev{margin-top:8px;padding:8px 10px;background:#fff;border-left:2px solid var(--border-strong);border-radius:0 6px 6px 0;font-size:12.5px;color:var(--text-2)}
+  .ev .src{display:block;color:var(--text);margin-bottom:2px;word-break:break-all}
+  .ev mark{background:#ffe9a8;color:#6b3d00;padding:0 2px;border-radius:2px}
+  .ev .nt{color:var(--text-3);font-size:11.5px}
+  .chip.soft{color:var(--text-2);background:#f3efe7;border-color:var(--border-strong)}
+  .tgl{margin-left:auto;font-size:12.5px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+  .tgl input{margin:0}
+  details.fold{margin:8px 0 12px}
+  details.fold>summary{cursor:pointer;font-size:12.5px;color:var(--text-3);padding:4px 0;outline:none;list-style:none}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::before{content:'▸ ';display:inline-block;width:14px;color:var(--text-3)}
+  details.fold[open]>summary::before{content:'▾ '}
+  .item.soft{border-left:2px solid #dcc9a0;background:#fffdf6}
+  .tg{font-size:10.5px;color:var(--warn);border:1px solid #f0dfb8;background:var(--warn-soft);padding:0 5px;border-radius:3px;white-space:nowrap}
+  .grpna{font-size:11.5px;color:var(--text-3);margin:2px 0 0;line-height:1.6}
+  .empty{color:var(--text-3);font-size:13px;padding:24px 8px;text-align:center;border:1px dashed var(--border-strong);border-radius:8px}
+
+  .fbrow{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .fbrow button{font:12px/1 inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--border-strong);background:transparent;color:var(--text-3);cursor:pointer}
+  .fbrow button:hover{border-color:var(--primary);color:var(--primary)}
+  .fbrow button.why{color:var(--primary);border-color:var(--border-strong)}
+  .fbrow button.why[disabled]{opacity:.5;cursor:wait}
+  .fbrow button.sug{color:var(--text-2)}
+  .fbrow button.sug[disabled]{opacity:.5;cursor:wait}
+
+  /* ---- A3 修改建议 ---- */
+  .sugbox{margin-top:8px;padding:9px 11px;border-left:2px solid var(--primary);
+    background:#fff;border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.7;color:var(--text-2);
+    word-break:break-word;overflow-wrap:anywhere}
+  .sugbox .tag{display:block;font-size:11px;color:var(--text-3);margin-bottom:6px}
+  .sugbox.bad{border-left-color:var(--danger);background:var(--danger-soft);color:var(--text)}
+  .sugbox.busy{border-left-color:var(--warn);background:var(--warn-soft);color:var(--text-3)}
+  .sugrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;margin:0 0 6px}
+  .sugrow .k{font-size:11px;color:var(--text-3);padding-top:1px}
+  .sugrow .v{margin:0;min-width:0}
+  .sugrow .v.orig{color:var(--text-3)}
+  .sugrow .v.orig::before{content:'「'}
+  .sugrow .v.orig::after{content:'」'}
+  .sugrow .v.fix{color:var(--text);background:rgba(122,59,46,.06);border-radius:4px;padding:4px 6px}
+  .sugwarn{font-size:11.5px;color:var(--warn);margin:4px 0 0;line-height:1.6}
+  .sugacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .sugacts button{font:12px/1 inherit;padding:5px 10px;border-radius:6px;
+    border:1px solid var(--border-strong);background:transparent;color:var(--primary);cursor:pointer}
+  .sugacts button:hover{border-color:var(--primary)}
+  .sugacts .hint{font-size:11px;color:var(--text-3)}
+  @media(max-width:620px){
+    .sugrow{grid-template-columns:minmax(0,1fr);gap:2px}
+    .sugrow .k{font-size:10.5px}
+  }
+
+  /* ---- A4 另提疑点（中性色，不与三色混） ---- */
+  #semZone{margin-top:20px;border-top:1px dashed var(--border-strong);padding-top:14px}
+  .semcard{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);padding:10px 12px;min-width:0}
+  .semcard .sh{display:block;margin-bottom:4px}
+  .semcard .sh b{font-size:13.5px;color:var(--text);font-weight:600;margin-right:8px}
+  .semcard .meta{font-size:11.5px;color:var(--text-3);line-height:1.7;display:block}
+  .semcard .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .semcard.bad{border-color:#e6c9c5;background:var(--danger-soft)}
+  .semcard.busy{background:var(--warn-soft);border-color:#f0dfb8}
+  .semh{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px}
+  .semh b{font-size:13.5px;color:var(--text)}
+  .semh .meta{font-size:11.5px;color:var(--text-3)}
+  .segnote{font-size:11.5px;color:var(--text-3);margin:0 0 10px;line-height:1.7}
+  .semitem{border:1px solid var(--border);border-left:3px solid var(--neutral);border-radius:0 6px 6px 0;
+    background:#fff;padding:8px 10px;margin:0 0 8px;min-width:0;word-break:break-word;overflow-wrap:anywhere}
+  .semitem.dupe{border-left-color:var(--warn);background:var(--warn-soft)}
+  .semq{font-size:12.5px;color:var(--text-3);line-height:1.7}
+  .semd{font-size:13px;color:var(--text);line-height:1.75;margin:3px 0 0}
+  .semb{font-size:11.5px;color:var(--text-3);margin:3px 0 0}
+  .semtags{margin-top:5px;display:flex;gap:6px;flex-wrap:wrap}
+  .semtag{font-size:10.5px;color:var(--text-3);border:1px solid var(--border-strong);border-radius:3px;padding:0 5px;white-space:nowrap}
+  .semtag.w{color:var(--warn);border-color:#f0dfb8;background:var(--warn-soft)}
+  .semfold{margin-top:10px}
+  .semfold summary{font-size:12px;color:var(--text-3);cursor:pointer;padding:4px 0}
+  .semfold summary:hover{color:var(--primary)}
+  .semfold[open] summary{margin-bottom:8px}
+
+  /* ---- A2 风险说明 ---- */
+  .whybox{margin-top:8px;padding:8px 10px;border-left:2px solid var(--primary);
+    background:#fff;border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.75;color:var(--text-2);
+    word-break:break-word}
+  .whybox .tag{display:block;font-size:11px;color:var(--text-3);margin-bottom:2px}
+  .whybox.bad{border-left-color:var(--danger);background:var(--danger-soft);color:var(--text)}
+  .whybox.busy{border-left-color:var(--warn);background:var(--warn-soft);color:var(--text-3)}
+  .fbt{font-size:12px;color:var(--text-3)}
+  #cloudStat{color:var(--text-3)}
+  .loading{color:var(--text-3);font-size:13px;padding:16px 8px;text-align:center}
+
+  footer{margin-top:28px;border-top:1px solid var(--border);padding-top:14px;font-size:12px;color:var(--text-3);line-height:1.8}
+  footer b{color:var(--text-2);font-weight:500}
+
+  /* ---- 三层：库勾选 ---- */
+  .libs{margin-top:12px;border-top:1px dashed var(--border-strong);padding-top:12px}
+  .libh{font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:8px}
+  .libh .n{font-weight:400;color:var(--text-3);font-size:11.5px;margin-left:6px}
+  .liblist{display:flex;flex-wrap:wrap;gap:6px}
+  .libchk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);
+    border:1px solid var(--border-strong);border-radius:6px;padding:4px 8px;cursor:pointer;background:#fff}
+  .libchk.auto{border-color:var(--text-2);background:#f4f6f8}
+  .libchk input{margin:0;cursor:pointer}
+  .libchk i{font-style:normal;color:var(--text-3);font-size:10.5px}
+  .librow{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .libtip{font-size:11.5px;color:var(--text-3)}
+  .mini{font-size:12px;padding:4px 10px}
+
+  /* ---- 每条命中的元信息 ---- */
+  .meta{font-size:11.5px;color:var(--text-3);margin:0 0 6px;line-height:1.7}
+  .meta .mk{font-weight:700;margin-right:2px}
+  .meta .mk.high{color:#b42318}.meta .mk.mid{color:#b54708}.meta .mk.low{color:#3b7a57}.meta .mk.info{color:var(--text-3)}
+
+  /* ---- 私有库 ---- */
+  .priv{margin-top:16px}
+  .privform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .privform input,.privform select,.privform textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;
+    padding:7px 9px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;color:var(--text)}
+  .privform textarea{grid-column:1/-1;min-height:56px;resize:vertical}
+  .privform .full{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+  .privrow{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px dashed var(--border-strong);font-size:13px}
+  .privrow .pn{flex:1 1 auto;min-width:0}
+  .privrow .pn b{font-weight:600}
+  .privrow .pn span{display:block;font-size:11.5px;color:var(--text-3);margin-top:3px;word-break:break-all}
+  .privio{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  @media(max-width:620px){ .privform{grid-template-columns:minmax(0,1fr)} }
+
+  @media(max-width:620px){
+    .tgl{margin-left:0;flex-basis:100%;padding-top:2px}
+    .summary{gap:6px}
+    .chip{padding:6px 10px;font-size:12.5px}
+  }
+
+  /* ---- AI（自带 key） ---- */
+  .ai{margin-top:16px}
+  .aiform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .aiform .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);min-width:0}
+  .aiform .fld input,.aiform .fld select{width:100%;font:inherit;font-size:13px;padding:7px 9px;
+    border:1px solid var(--border-strong);border-radius:6px;background:#fff;color:var(--text)}
+  .aiform .full{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);cursor:pointer}
+  .chk input{margin:0}
+  .aistat{font-size:12.5px;color:var(--text-2);margin:10px 0 0;line-height:1.65;word-break:break-word}
+  .aistat.ok{color:var(--success)}
+  .aistat.bad{color:var(--danger)}
+  .aistat.warn{color:var(--warn)}
+  .aidl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .aidl a.mini{display:inline-block;text-decoration:none;border:1px solid var(--border-strong);
+    border-radius:6px;color:var(--text);padding:6px 10px;font-size:12px}
+  .aidl a.mini:hover{border-color:var(--primary);color:var(--primary)}
+  @media(max-width:620px){ .aiform{grid-template-columns:minmax(0,1fr)} }
+
+  /* ---- 摘要卡（A1） ---- */
+  .sumcard{border:1px solid var(--border-strong);border-left:3px solid var(--primary);border-radius:8px;
+    background:var(--bg);padding:10px 12px;margin:0 0 12px;min-width:0}
+  .sumcard.idle{border-left-color:var(--border-strong);background:var(--surface)}
+  .sumcard.bad{border-left-color:var(--danger);background:var(--danger-soft)}
+  .sumcard.busy{border-left-color:var(--warn);background:var(--warn-soft)}
+  .sumcard .sh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .sumcard .sh b{font-size:13px}
+  .sumcard .meta{font-size:11px;color:var(--text-3);line-height:1.6;flex:1 1 100%}
+  .sumcard .sec{margin:8px 0 0;min-width:0}
+  .sumcard .sec h4{font-size:12.5px;margin:0 0 2px;color:var(--primary);font-weight:600;letter-spacing:.3px}
+  .sumcard .sec p{margin:0;font-size:13px;line-height:1.8;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
+  .sumcard .acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  /* ---- AI 折叠条（默认收起，一行） ---- */
+  .aifold{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);margin:0 0 12px}
+  .aifold>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+    padding:9px 12px;outline:none}
+  .aifold>summary::-webkit-details-marker{display:none}
+  .aifold>summary::before{content:'▸';color:var(--text-3);font-size:11px;width:10px;flex:0 0 auto}
+  .aifold[open]>summary::before{content:'▾'}
+  .aifold>summary:hover .aien{color:var(--primary)}
+  .aifold[open]>summary{border-bottom:1px solid var(--border-strong)}
+  .aifold .aien{font-size:13px;font-weight:600;transition:color .15s}
+  .aifold .aid{font-size:11.5px;color:var(--text-3);flex:1 1 220px;line-height:1.6}
+  .aigate{padding:10px 12px 12px}
+  .aigate p{margin:0 0 8px;font-size:12.5px;line-height:1.75;color:var(--text-2)}
+  .aigate .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #aiBody>#aiSummary,#semZone{padding:10px 12px 4px}
+
+  /* ===== 2026-12-14 现代工具风：覆盖层（只动视觉；结构与全部 DOM id 原样保留，JS 不受影响） ===== */
+  body{font-size:14.5px}
+  header{
+    /* 2026-12-14：不用 sticky——吸顶会把结果区标题压在栏下，滚动时看着像被裁掉。
+       普通标题栏更稳，长页面也不丢上下文（各 panel 自带标题）。 */
+    background:#fff;
+    border-bottom:1px solid var(--border);
+  }
+  header .wrap{padding-top:16px;padding-bottom:12px}
+  h1{font-size:19px;font-weight:650;letter-spacing:0}
+  .sub{font-size:12.5px;line-height:1.65}
+  .badge{background:var(--primary-soft,#ecfdf5);border-color:var(--primary-line,#a7f3d0);color:var(--primary);border-radius:999px;padding:2px 9px;vertical-align:1px}
+  .badge.aibadge{background:#fffbeb;border-color:#fcd34d;color:#92400e;cursor:pointer;font:inherit;
+                 font-size:11px;font-weight:400;padding:2px 9px;border-radius:999px;border-style:solid;border-width:1px}
+  .badge.aibadge:hover{background:#fef3c7;border-color:#f59e0b}
+  main{margin-top:20px}
+  .grid{gap:18px}
+  .panel{
+    border:1px solid var(--border);border-radius:14px;padding:18px 18px 16px;
+    box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -16px rgba(15,23,42,.18);
+  }
+  .panel h2{font-size:15px;font-weight:650;letter-spacing:.2px}
+  .panel h2 .n{font-size:11.5px;line-height:1.65}
+  textarea{background:#fff;border-color:var(--border-strong);border-radius:10px}
+  textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+  button{border-radius:8px;font-weight:500;transition:.16s ease}
+  button:hover{border-color:var(--primary);color:var(--primary)}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;
+    box-shadow:0 1px 2px rgba(15,118,110,.3)}
+  button.primary:hover{color:#fff;filter:brightness(1.07)}
+  label.file{border-color:var(--border-strong)}
+  label.file:hover{border-color:var(--primary);color:var(--primary)}
+  .hint{font-size:11.5px;line-height:1.6}
+  .chip{border-radius:10px;font-weight:500}
+  .chip b{font-variant-numeric:tabular-nums}
+  /* 结果条目：白底卡片＋按等级给左侧色条（:has 不支持时退化为普通细边，不影响可读） */
+  section.panel{scroll-margin-top:78px}
+  .item{background:#fff;border-radius:10px;border-left-width:3px;transition:.15s}
+  .item:has(.lv.high){border-left-color:var(--danger)}
+  .item:has(.lv.mid){border-left-color:var(--warn)}
+  .item:has(.lv.low){border-left-color:var(--success)}
+  .item:hover{box-shadow:0 2px 10px rgba(15,23,42,.06)}
+  .item .lv{border-radius:6px;font-weight:600}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px;border:2px solid #fff}
+  ::-webkit-scrollbar-track{background:transparent}
+  @media(max-width:640px){
+    h1{font-size:17px}
+    .panel{padding:14px;border-radius:12px}
+    .row button{flex:1 1 auto}
+  }
+
+  @media print{
+    body{background:#fff;font-size:11pt}
+    header,footer,.panel:first-child,.row,.sumcard .acts,
+    .fbrow,.sugacts{display:none}
+    .grid{display:block}
+    .panel{border:none;padding:0}
+    .item{break-inside:avoid}
+    .sumcard{border:none;border-left:2px solid #999;break-inside:avoid}
+    .sugbox{border:none;border-left:2px solid #999;background:#fff;padding:2px 0 2px 8px}
+    #semIdle,#semZone .acts,#semZone .libtip,.semfold summary{display:none}
+    .semitem{border:none;border-left:2px solid #999;background:#fff;break-inside:avoid}
+  }
+  .lawlink{color:var(--primary);text-decoration:none;border-bottom:1px dashed currentColor}
+  .lawlink:hover{background:#ecfdf5}
+  .lawmiss{border-bottom:1px dotted var(--text-3);cursor:help}
+</style>
+<link rel="stylesheet" href="../_shared/theme.css">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
+(function(){
+  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
+  var t = 'ink';
+  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
+  if (!OK[t]) t = 'ink';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) {
+      document.documentElement.setAttribute('data-theme', d.theme);
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>合同逐项审查<span class="badge" id="cloudBadge">正文不出本机</span><button type="button" class="badge aibadge" id="badgeAI" title="AI 助手已独立成页：摘要、逐条解释、改法、疑点都在那一页，需自备模型 key">AI 助手在独立页 →</button></h1>
+    <p class="sub">三层规则库共 135 条：<b>通用层</b> 63 条永远生效；<b>行业层</b> 10 个库 72 条按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）；<b>私有层</b>放你自己的内控口径。不匹配的整库不加载，行业项不占报告篇幅。<b>不开 AI 时，合同正文只在你的浏览器里处理，一个字都不上传</b>；上云的只有「审了几份、各风险各几项」这类数字。开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费，也拿不到你的 key。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="panel">
+      <h2>① 放合同进来 <span class="n">粘贴文本，或上传 .docx</span></h2>
+      <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件（只读正文，格式不保留）。"></textarea>
+      <div class="row">
+        <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx"></label>
+        <button id="btnRun" class="primary">开始审查</button>
+        <button id="btnAIUp" title="带着审查结果去 AI 助手页：摘要、逐条解释、改法、疑点（需自备模型 key）">AI 增强版 ✦</button>
+        <button id="btnSample">样例：租赁</button>
+        <button id="btnSample2">样例：食品</button>
+        <button id="btnClear">清空</button>
+      </div>
+      <p class="hint" id="status">支持 .docx（Word 2007+）。.doc 老格式与扫描件请先另存或转文字。</p>
+      <p class="hint" id="aiJump" hidden>
+        <a href="#" id="btnToAI" style="color:var(--primary);font-weight:600;text-decoration:none">AI 助手（摘要 · 逐条解释 · 改法 · 疑点）已独立成页 →</a>
+        <span id="aiJumpTip" style="color:var(--text-3)"></span>
+      </p>
+      <div class="libs">
+        <div class="libh">加载库<span class="n">通用层始终加载；行业库按合同自动勾选，可手动增减</span></div>
+        <div class="liblist" id="libList"></div>
+        <div class="librow">
+          <button id="btnRedetect" class="mini">按合同重新识别</button>
+          <button id="btnPriv" class="mini">私有库（0）</button>
+          <span class="libtip">私有层优先级最高（私有 &gt; 行业 &gt; 通用），规则只存本机</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="resultPanel">
+      <h2>② 审查结果 <span class="n" id="countLabel"></span></h2>
+      <div id="result"><div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div></div>
+    </section>
+  </div>
+
+  <section class="panel priv" id="privPanel" hidden>
+    <h2>私有库 <span class="n">你自己的内控口径，优先级最高（私有 &gt; 行业 &gt; 通用）；只存本机 localStorage，不上传</span></h2>
+    <div class="privform">
+      <input id="pvName" placeholder="规则名称，如「管辖须约定我方所在地」">
+      <select id="pvLevel">
+        <option value="high">★★★ 必须修改</option>
+        <option value="mid" selected>★★ 重点谈判</option>
+        <option value="low">★ 提示记录</option>
+      </select>
+      <input id="pvAny" placeholder="触发词：任一出现即命中，用 | 分隔（如：原告所在地|原告住所地）">
+      <input id="pvNone" placeholder="排除词：任一出现即不适用（可空，如：以起诉时原告住所地为准）">
+      <input id="pvLegal" placeholder="依据：法条条号（可空，如《民事诉讼法》第 35 条）">
+      <input id="pvOverride" placeholder="覆盖规则：填库内规则 ID 可让原项让位（可空，如 M3 / food-1）">
+      <textarea id="pvStance" placeholder="我方标准立场：命中后直接显示的建议（写你要业务怎么谈，不写空话）"></textarea>
+      <div class="full"><button id="pvAdd" class="primary">加入私有库</button></div>
+    </div>
+    <div id="privList"><div class="empty">还没有私有规则。上面填一条，或导入技能里的 private/rules.md。</div></div>
+    <div class="privio">
+      <button id="pvExport" class="mini">导出 md</button>
+      <label class="file" for="pvImport">导入 md</label>
+      <input type="file" id="pvImport" accept=".md,.txt" style="display:none">
+      <button id="pvClear" class="mini">清空</button>
+      <span class="libtip">导入导出走技能同一套六列表格式，可直接与 private/rules.md 互搬</span>
+    </div>
+  </section>
+
+
+  <footer>
+    <b>这是辅助，不是意见。</b>本页只做确定性检查（条款在不在、数值有没有越过法定红线、表述像不像高危模板），<b>不判断条款是否对某一方有利</b>——那需要读懂商业背景与谈判地位。<br>
+    所有判断均可在规则里逐条溯源；未命中不等于没有问题，命中也不等于必然无效。正式意见仍须执业律师复核。<br>
+    规则 <span id="ruleStat">135</span> 项（通用 63 · 行业 72 · 私有自建）· 法条库 <span id="lawStat">加载中</span> · <span id="cloudStat">云服务检查中…</span> · <span>AI 助手已独立成页（需自备 key）</span><br>
+    <b>不开 AI 时，合同正文不上传、不存储、不留痕</b>；开了 AI，正文只发往你自己填的那家服务商（作者不中转、不收费、拿不到你的 key），发不发由你点。上云的只有统计数字（合同类型、各风险项数、用时、误报反馈的规则编号），<b>不含任何合同文字、条款原文或文件名</b>。云服务不可用时本页自动退回纯本地审查，功能照常。
+  </footer>
+</main>
+
+<script src="rules.js"></script>
+<script src="ai.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var LAWS = null, LAWS_READY = false;
+
+  /* ---------- 法条库：异步加载，不阻塞界面 ---------- */
+  function loadLaws(){
+    return fetch('data/laws.json').then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function(j){
+      LAWS = j; LAWS_READY = true;
+      var n = 0, k = 0;
+      for(var law in j.laws){ k++; for(var _ in j.laws[law]) n++; }
+      $('#lawStat').textContent = n + ' 条 / ' + k + ' 部（已就绪）';
+      return j;
+    }).catch(function(e){
+      $('#lawStat').textContent = '未加载（D 组三项将跳过）';
+      LAWS = {laws:{},meta:{}};
+      console.warn('法条库加载失败：', e);
+    });
+  }
+
+  /* ---------- 极简 unzip：只取 word/document.xml ---------- */
+  function unzipDocx(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), i;
+    /* 找 EOCD */
+    var eocd = -1;
+    for(i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--){
+      if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if(eocd < 0) throw new Error('不是有效的 docx（zip）文件');
+    var cdOff = dv.getUint32(eocd + 16, true);
+    var cdCount = dv.getUint16(eocd + 10, true);
+    var p = cdOff, target = null;
+    for(i = 0; i < cdCount; i++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      var nameLen = dv.getUint16(p + 28, true);
+      var extraLen = dv.getUint16(p + 30, true);
+      var cmtLen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var csize = dv.getUint32(p + 20, true);
+      var method = dv.getUint16(p + 10, true);
+      var name = new TextDecoder('utf-8').decode(u8.subarray(p + 46, p + 46 + nameLen));
+      if(name === 'word/document.xml'){ target = {lho:lho, csize:csize, method:method}; break; }
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+    if(!target) throw new Error('docx 里找不到 word/document.xml');
+    /* 跳 local header */
+    var lhNameLen = dv.getUint16(target.lho + 26, true);
+    var lhExtra = dv.getUint16(target.lho + 28, true);
+    var dataStart = target.lho + 30 + lhNameLen + lhExtra;
+    var data = u8.subarray(dataStart, dataStart + target.csize);
+    if(target.method === 0) return Promise.resolve(data);
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('浏览器不支持解压（请用较新的 Chrome / Edge / Safari）'));
+    var ds = new DecompressionStream('deflate-raw');
+    var stream = new Blob([data]).stream().pipeThrough(ds);
+    return new Response(stream).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+
+  function xmlToText(u8){
+    var xml = new TextDecoder('utf-8').decode(u8);
+    xml = xml.replace(/<w:tab[^>]*\/>/g, '\t')
+             .replace(/<w:br[^>]*\/>/g, '\n')
+             .replace(/<\/w:p>/g, '\n')
+             .replace(/<\/w:tr>/g, '\n')
+             .replace(/<[^>]+>/g, '')
+             .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+             .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+             .replace(/&amp;/g, '&');
+    return xml.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
+  }
+
+  /* ---------- 渲染 ---------- */
+  var LV_NAME = {high:'高', mid:'中', low:'低', info:'提示'};
+  var SHOW_ALL = false, LAST = null;
+
+  var MARK = {high:'★★★', mid:'★★', low:'★', info:'提示'};
+  /* 让步档：按 core/04 的口径，默认一律「有条件让」；只有 A1–A5 法定强制落「不可让」 */
+  function concOf(r){
+    var f = String(r.ref || '');
+    if (/^A[1-5]$/.test(f) || /^A[1-5]@/.test(f)) return '不可让（法定强制）';
+    return '有条件让（默认）';
+  }
+
+  /* 一层的同号规则不会重复，用「层::库内 ID」当 DOM 键 */
+  function itemKey(r){ return (r.layer || 'x') + '::' + r.id; }
+
+  /* ---- 审查结果快照：AI 助手页（独立 tab）靠它拿合同与命中项 ---- */
+  var SNAP_KEY = 'dcr.review.snapshot';
+
+  function whyQuote(r){
+    var t = (r.evidence || []).filter(function(e){ return e && e.text; })
+      .map(function(e){ return e.text; }).join(' ');
+    return t.length > 300 ? t.slice(0, 300) : t;
+  }
+
+  function saveSnapshot(res, text){
+    try {
+      var items = (res.results || []).filter(function(r){ return r.hit && !r.mergedAway; })
+        .map(function(r){
+          return {
+            key: itemKey(r), id: r.id, name: r.name, level: r.level,
+            legal: r.legal || '', quote: whyQuote(r), context: ''
+          };
+        });
+      sessionStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, ts: Date.now(), text: text, kind: guessKind(text), items: items
+      }));
+      var j = $('#aiJump');
+      if (j) { j.hidden = false; $('#aiJumpTip').textContent = '（已带 ' + items.length + ' 项命中）'; }
+    } catch (e) { /* 隐私模式／配额满：不影响审查本身 */ }
+  }
+
+  function clearSnapshot(){
+    try { sessionStorage.removeItem(SNAP_KEY); } catch (e) {}
+    var j = $('#aiJump');
+    if (j) { j.hidden = true; }
+  }
+
+  /* 切到 AI 助手 tab：本页在 iframe 里，跨不过去，交给外壳。
+     「AI 助手已独立成页 →」链接与标题栏那颗胶囊，走同一条路。 */
+  function goAI(e){
+    if (e) e.preventDefault();
+    try { parent.postMessage({ type: 'dcr:nav', view: 'ai' }, '*'); } catch (err) {}
+  }
+  var _toAI = $('#btnToAI');
+  if (_toAI) _toAI.addEventListener('click', goAI);
+  var _btnAIUp = $('#btnAIUp');
+  if (_btnAIUp) _btnAIUp.addEventListener('click', goAI);
+  var _badgeAI = $('#badgeAI');
+  if (_badgeAI) _badgeAI.addEventListener('click', goAI);
+
+  /* 2026-12-14：正文「依据」-> 可点链接。库内的跳法规视图并定位到条；库外的只标未收录，
+     不造一个点了没反应的死链（审查引用 33 部法，法规库只收 22 部）。 */
+  function lawLink(s){
+    var m = /《([^》]+)》\s*第\s*([0-9]+)\s*条/.exec(s || '');
+    if (!m) return esc(s);
+    var law = m[1], no = m[2];
+    if (!(LAWS && LAWS.laws && LAWS.laws[law])) {
+      return '<span class="lawmiss" title="法规库未收录该法，请以官方原文为准">' + esc(s) + '</span>';
+    }
+    return '<a class="lawlink" href="#" data-law="' + esc(law) + '" data-no="' + no
+      + '" title="在法规库中查看原文">' + esc(s) + '</a>';
+  }
+
+  function itemHtml(r, seenEv){
+    var cls = 'item' + (r.hit ? '' : ' ok') + (r.hit && r.soft ? ' soft' : '');
+    var h = '<div class="' + cls + '">';
+    h += '<div class="hd"><span class="lv ' + r.level + '">' + LV_NAME[r.level] + '</span>';
+    h += '<span class="nm">' + esc(r.name) + '</span><span class="id">' + r.id + '</span>';
+    if (r.hit && r.soft) h += '<span class="tg">需人工核对</span>';
+    h += '</div>';
+    if (r.hit) {
+      h += '<div class="meta"><span class="mk ' + r.level + '">' + MARK[r.level] + '</span>'
+        + (r.ref ? '依据 ' + esc(r.ref) : '依据 自有规则')
+        + (r.legal ? ' · ' + lawLink(r.legal) : '')
+        + ' · 让步 ' + concOf(r) + '</div>';
+    }
+    if (r.hit) {
+      if (r.advice) h += '<div class="adv">' + esc(r.advice) + '</div>';
+      /* 同处合并提示：这句还被哪几条规则命中过。不藏起来——读者要能判断
+       * 「是一个问题被多条规则覆盖」还是「真的只有一个问题」 */
+      if (r.merged && r.merged.length) {
+        h += '<div class="ev" style="opacity:.72"><span class="nt">另有 ' + r.merged.length
+          + ' 条规则同指此处：' + r.merged.map(function(x){ return esc(x.name) + '（' + esc(x.id) + '）'; }).join('、')
+          + '——已合并显示，不重复计数</span></div>';
+      }
+      (r.evidence || []).forEach(function(e){
+        if (!e.text) return;
+        /* 同一句原文不重复铺开：前面某条已贴过，这里只标「已在 XX 报过」。
+         * 为何还留原文：使用者要能对照原句，藏起来反而没法核对；故降透明度 + 加注。 */
+        var evKey = String(e.text).replace(/\s+/g, '').slice(0, 60);
+        var dupOf = seenEv ? seenEv[evKey] : null;
+        if (seenEv && !dupOf) seenEv[evKey] = r.id;
+        h += '<div class="ev"' + (dupOf ? ' style="opacity:.6"' : '') + '>';
+        h += '<span class="src">' + esc(e.text) + '</span>';
+        if (dupOf) h += '<span class="nt">同一句已在 ' + esc(dupOf) + ' 报过</span>';
+        if (e.note) h += '<span class="nt">' + esc(e.note) + '</span>';
+        h += '</div>';
+      });
+      var k = itemKey(r);
+      /* 缺失型命中（没有命中原文）没有可改的句子，改法按钮置灰，不假装能改 */
+      var hasQ = !!whyQuote(r);
+      h += '<div class="fbrow"><button class="why" data-k="' + k + '">为什么？</button>'
+        + (hasQ
+          ? '<button class="sug" data-k="' + k + '">给出改法</button>'
+          : '<button class="sug" data-k="' + k + '" disabled title="这条属于缺失型：合同里根本没有这句话，没有可改的原句">给出改法</button>')
+        + '<button class="fb" data-id="' + r.id + '">这条报错了</button></div>';
+      h += '<div class="whyslot" data-k="' + k + '" hidden></div>';
+      h += '<div class="sugslot" data-k="' + k + '" hidden></div>';
+    } else {
+      h += '<div class="adv">' + (r.note ? esc(r.note) : '未发现该问题。') + '</div>';
+    }
+    return h + '</div>';
+  }
+
+  function render(res, noScroll){
+    LAST = res;
+    var seenEv = {};   /* 同句证据去重：同一句原文只完整贴一次 */
+    var rs = res.results;
+    /* 去重后的项才进报告与计数：同一处被多条规则命中时，rules.js 已标 mergedAway，
+     * 保留一条（行业层优先），被合并的仍留在 rs 里但不渲染——见 dedupeHits 的注释 */
+    var app = rs.filter(function(r){ return !r.na && !r.mergedAway; });
+    var na = rs.length - app.length;
+    var naInd = rs.filter(function(r){ return r.na && r.naWhy === '该行业库未启用'; }).length;
+    var naCov = rs.filter(function(r){ return r.na && r.naWhy === '已被私有层规则覆盖'; }).length;
+    var byLayer = {general:0, industry:0, private:0};
+    app.forEach(function(r){ byLayer[r.layer] = (byLayer[r.layer] || 0) + 1; });
+    var cnt = {high:0, mid:0, low:0, info:0}, softN = 0;
+    app.forEach(function(r){
+      if (!r.hit) return;
+      if (r.soft) softN++; else cnt[r.level]++;
+    });
+
+    var tail = [];
+    if (naInd) tail.push('行业项 ' + naInd + ' 项未启用');
+    if (naCov) tail.push(naCov + ' 项被私库覆盖');
+    if (na - naInd - naCov > 0) tail.push((na - naInd - naCov) + ' 项该合同不涉及');
+    $('#countLabel').textContent = '适用 ' + app.length + ' / ' + rs.length + ' 项 · 通用 '
+      + byLayer.general + ' · 行业 ' + byLayer.industry + ' · 私有 ' + byLayer.private
+      + (tail.length ? ' · ' + tail.join(' · ') : '');
+
+    var html = '<div class="summary">';
+    ['high','mid','low','info'].forEach(function(k){
+      html += '<span class="chip ' + k + '">' + (k === 'info' ? '提示' : LV_NAME[k] + '风险') + '<b>' + cnt[k] + '</b></span>';
+    });
+    if (softN) html += '<span class="chip soft">建议核对<b>' + softN + '</b></span>';
+    html += '<label class="tgl"><input type="checkbox" id="showAll"' + (SHOW_ALL ? ' checked' : '') + '> 显示未命中项</label>';
+    html += '</div>';
+
+    var groups = {}, order = [];
+    app.forEach(function(r){
+      if (!groups[r.group]) { groups[r.group] = []; order.push(r.group); }
+      groups[r.group].push(r);
+    });
+
+    if (!order.length) {
+      html += '<div class="empty">没有命中任何可检项——可能不是合同，或正文没读到。</div>';
+    }
+
+    var rank = {high:0, mid:1, low:2, info:3};
+    order.forEach(function(g){
+      var list = groups[g];
+      var hard = list.filter(function(r){ return r.hit && !r.soft; }).sort(function(a,b){ return rank[a.level] - rank[b.level]; });
+      var soft = list.filter(function(r){ return r.hit && r.soft; }).sort(function(a,b){ return rank[a.level] - rank[b.level]; });
+      var miss = list.filter(function(r){ return !r.hit; });
+      var hitN = hard.length + soft.length;
+
+      html += '<div class="group"><h3>' + g + ' · 命中 ' + hitN + ' / 适用 ' + list.length + '</h3>';
+      hard.forEach(function(r){ html += itemHtml(r, seenEv); });
+      if (soft.length) {
+        html += '<details class="fold"><summary>建议核对 ' + soft.length + ' 项（措辞含糊，需人工判断）</summary>';
+        soft.forEach(function(r){ html += itemHtml(r, seenEv); });
+        html += '</details>';
+      }
+      if (miss.length) {
+        html += '<details class="fold"' + (SHOW_ALL ? ' open' : '') + '><summary>未命中 ' + miss.length + ' 项</summary>';
+        miss.forEach(function(r){ html += itemHtml(r); });
+        html += '</details>';
+      }
+      html += '</div>';
+    });
+
+    $('#result').innerHTML = html;
+    /* AI 已独立成页：这里只把合同与命中项存成本机快照，那边读它干活。
+     * 存快照失败不影响审查——try 包住，存储满／隐私模式都不会让结果出不来。 */
+    saveSnapshot(res, ta.value.trim());
+    var tgl = document.getElementById('showAll');
+    if (tgl) tgl.addEventListener('change', function(){ SHOW_ALL = this.checked; if (LAST) render(LAST, true); });
+    if (!noScroll && window.innerWidth < 940) $('#resultPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+      .replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>');
+  }
+
+  /* ---------- 云服务（可选；未连接时自动降级为纯本地，不影响审查） ---------- */
+  var PUBLIC_CONFIG = {
+    endpoint: 'https://contract-checkup-10523.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_aUi5V314pha5AtUSpEEgf4_q2ZgM2A7fU7ZFGKnAHzQLUbOJTqWeDxE'
+  };
+  var CLOUD = null, CLOUD_STATE = 'loading', CLOUD_TOTAL = 0;
+
+  function paintCloud(msg){
+    var b = document.getElementById('cloudBadge');
+    var s = document.getElementById('cloudStat');
+    if (CLOUD_STATE === 'on') {
+      if (b) b.textContent = '正文不出本机 · 云已连接';
+      if (s) s.textContent = msg || '云服务已连接';
+    } else if (CLOUD_STATE === 'off') {
+      if (b) b.textContent = '正文不出本机 · 纯本地';
+      if (s) s.textContent = '云服务未连接——不影响审查，只是不记统计、沿用本地阈值';
+    }
+  }
+
+  /* 只产出一个粗粒度枚举，不含任何原文片段 */
+  function guessKind(t){
+    if (/劳动|用人单位|劳动者|试用期/.test(t)) return '劳动';
+    if (/房屋租赁|出租|承租|租\s*金/.test(t)) return '租赁';
+    if (/商品房|出卖人|买受人|不动产/.test(t)) return '商品房';
+    if (/建设工程|施工|承包|监理|竣工/.test(t)) return '建设工程';
+    if (/食品|预包装|保质期|配\s*料|餐饮/.test(t)) return '食品';
+    if (/医疗器械|药\s*品|注册证|临床|处方/.test(t)) return '药械医疗';
+    if (/股权|增资|并购|投资|基金/.test(t)) return '股权投融资';
+    if (/服务|委托|代运营|运营/.test(t)) return '服务';
+    return '其他';
+  }
+
+  /* 读云端规则阈值；失败就沿用本地默认值 */
+  function loadRemoteRules(){
+    return CLOUD.database.from('rule_config')
+      .select('version, payload').eq('is_active', true).order('id', { ascending: false }).limit(1)
+      .then(function(r){
+        if (r.error || !r.data || !r.data.length) return;
+        var row = r.data[0], payload = row.payload || {};
+        payload.version = row.version;
+        TijianRules.setThresholds(payload);
+        var _tot = TijianRules.RULES.length + TijianRules.INDUSTRY_LIBS.reduce(function(n, l){ return n + l.rules.length; }, 0);
+        document.getElementById('ruleStat').textContent = _tot + '（阈值 ' + row.version + '）';
+      }).catch(function(){});
+  }
+
+  function loadCloudStats(){
+    return CLOUD.database.from('review_stats').select('*', { count: 'exact', head: true })
+      .then(function(r){
+        if (r.error) { paintCloud('云服务已连接'); return; }
+        CLOUD_TOTAL = r.count || 0;
+        paintCloud('云服务已连接 · 累计审查 ' + CLOUD_TOTAL + ' 份');
+      }).catch(function(){ paintCloud('云服务已连接'); });
+  }
+
+  /* 只写数字：合同类型枚举 + 各档计数 + 用时；不写正文、不写文件名 */
+  function pushStats(res, ms){
+    if (!CLOUD || CLOUD_STATE !== 'on') return Promise.resolve(false);
+    if (/[?&]s=[12]/.test(location.search) && !/[?&]count=1/.test(location.search)) return Promise.resolve(false);   /* 演示样例默认不计入统计 */
+    var app = res.results.filter(function(x){ return !x.na; });
+    var c = { high: 0, mid: 0, low: 0, info: 0 }, soft = 0;
+    app.forEach(function(x){ if (!x.hit) return; if (x.soft) soft++; else c[x.level]++; });
+    return CLOUD.database.from('review_stats').insert({
+      kind: guessKind(ta.value),
+      rule_version: TijianRules.TH.version,
+      n_applied: app.length,
+      n_high: c.high, n_mid: c.mid, n_low: c.low, n_info: c.info,
+      n_soft: soft, elapsed_ms: ms
+    }).then(function(r){
+      if (r && r.error) { console.warn('统计未写入：' + r.error.message); return false; }
+      CLOUD_TOTAL++;
+      paintCloud('云服务已连接 · 累计审查 ' + CLOUD_TOTAL + ' 份');
+      return true;
+    }).catch(function(e){ console.warn('统计写入异常：' + e.message); return false; });
+  }
+
+  function pushFeedback(ruleId, reason){
+    if (!CLOUD || CLOUD_STATE !== 'on') return Promise.resolve(false);
+    return CLOUD.database.from('rule_feedback').insert({
+      rule_id: ruleId, reason: reason, rule_version: TijianRules.TH.version
+    }).then(function(r){ return !(r && r.error); }).catch(function(){ return false; });
+  }
+
+  function initCloud(){
+    if (typeof WorkBuddyCloud === 'undefined' || !WorkBuddyCloud.createWorkBuddyCloud) {
+      CLOUD_STATE = 'off'; paintCloud(); return;
+    }
+    try {
+      CLOUD = WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: PUBLIC_CONFIG.endpoint,
+        oauthRelayBaseUrl: PUBLIC_CONFIG.oauthRelayBaseUrl,
+        publishableKey: PUBLIC_CONFIG.publishableKey
+      });
+      CLOUD_STATE = 'on';
+      paintCloud();
+      loadRemoteRules();
+      loadCloudStats();
+    } catch (e) {
+      CLOUD = null; CLOUD_STATE = 'off'; paintCloud();
+      console.warn('云服务初始化失败：' + e.message);
+    }
+  }
+
+  (function bootCloud(){
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js';
+    s.onload = initCloud;
+    s.onerror = function(){ CLOUD_STATE = 'off'; paintCloud(); };
+    document.head.appendChild(s);
+  })();
+
+  /* ---------- 事件 ---------- */
+  var ta = $('#ta'), status = $('#status');
+
+  /* ================= 三层：行业库勾选 + 私有层本地存取 ================= */
+  var ACTIVE_IND = [], IND_TOUCHED = false, PRIV = [];
+  var PRIV_KEY = 'tijian.private.v1';
+  var MK = {high:'★★★', mid:'★★', low:'★'};
+
+  function loadPriv(){
+    try { var a = JSON.parse(localStorage.getItem(PRIV_KEY) || '[]'); PRIV = Array.isArray(a) ? a : []; }
+    catch(e){ PRIV = []; }
+  }
+  function savePriv(){ try { localStorage.setItem(PRIV_KEY, JSON.stringify(PRIV)); } catch(e){} }
+
+  function detectInd(text){
+    return TijianRules.INDUSTRY_LIBS.filter(function(l){ return l.detect.test(text); })
+      .map(function(l){ return l.slug; });
+  }
+
+  function paintLibPicker(){
+    var auto = detectInd(ta.value);
+    var h = '';
+    TijianRules.INDUSTRY_LIBS.forEach(function(l){
+      var on = ACTIVE_IND.indexOf(l.slug) >= 0;
+      h += '<label class="libchk' + (auto.indexOf(l.slug) >= 0 ? ' auto' : '') + '">'
+        + '<input type="checkbox" data-slug="' + l.slug + '"' + (on ? ' checked' : '') + '>'
+        + l.name + '<i>' + l.rules.length + '</i></label>';
+    });
+    $('#libList').innerHTML = h;
+    $('#btnPriv').textContent = '私有库（' + PRIV.length + '）';
+  }
+
+  function paintPriv(){
+    $('#btnPriv').textContent = '私有库（' + PRIV.length + '）';
+    if (!PRIV.length) {
+      $('#privList').innerHTML = '<div class="empty">还没有私有规则。上面填一条，或导入技能里的 private/rules.md。</div>';
+      return;
+    }
+    var h = '';
+    PRIV.forEach(function(p, i){
+      h += '<div class="privrow"><span class="mk ' + p.level + '" style="font-weight:700">' + (MK[p.level] || '★★') + '</span>'
+        + '<span class="pn"><b>' + esc(p.name || p.id) + '</b>'
+        + '<span>' + esc(p.id) + ' · 触发 含:' + esc((p.any || []).join('｜') || '—')
+        + ((p.none || []).length ? '；不含:' + esc(p.none.join('｜')) : '')
+        + (p.override ? ' · 覆盖 ' + esc(p.override) : '') + '</span>'
+        + (p.stance ? '<span>' + esc(p.stance) + '</span>' : '')
+        + '</span><button class="mini pvdel" data-i="' + i + '">删除</button></div>';
+    });
+    $('#privList').innerHTML = h;
+  }
+
+  function nextPrivId(){
+    var n = 1;
+    while (PRIV.some(function(p){ return p.id === 'PR-' + String(n).padStart(2, '0'); })) n++;
+    return 'PR-' + String(n).padStart(2, '0');
+  }
+
+  function normWords(str){
+    return String(str || '').split(/[|｜、,，;；\s]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+
+  function addPriv(){
+    var name = $('#pvName').value.trim();
+    var any = normWords($('#pvAny').value);
+    if (!name) { status.textContent = '私有规则要给个名字。'; return; }
+    if (!any.length) { status.textContent = '私有规则至少要有一个触发词，否则永远不会命中。'; return; }
+    PRIV.push({
+      id: nextPrivId(), name: name, level: $('#pvLevel').value,
+      any: any, none: normWords($('#pvNone').value),
+      legal: $('#pvLegal').value.trim(), override: $('#pvOverride').value.trim(),
+      stance: $('#pvStance').value.trim()
+    });
+    savePriv(); paintPriv();
+    ['pvName','pvAny','pvNone','pvLegal','pvOverride','pvStance'].forEach(function(id){ $('#' + id).value = ''; });
+    status.textContent = '已加入私有库（存本机，不上传）。下次审查会自动加载。';
+  }
+
+  function escMd(x){ return String(x == null ? '' : x).replace(/\|/g, '\\|'); }
+
+  function privToMd(){
+    var L = ['# 私有库 · 内控规则（文档合规审查助手AI合同网页版导出）', '',
+      '> 触发条件写法：含:A｜B；不含:C。评级 ★★★/★★/★ 对应高/中/低。来源列写「覆盖:<库内ID>」表示压制该库规则。', '',
+      '| ID | 触发条件 | 评级 | 我方标准立场 | 标准话术 | 来源 |', '|---|---|---|---|---|---|'];
+    PRIV.forEach(function(p){
+      var trig = '含:' + (p.any || []).join('｜') + ((p.none || []).length ? '；不含:' + p.none.join('｜') : '');
+      L.push('| ' + p.id + ' | ' + escMd(trig) + ' | ' + (MK[p.level] || '★★') + ' | '
+        + escMd(p.stance) + ' | ' + escMd(p.phrase) + ' | ' + (p.override ? '覆盖:' + p.override : '自建') + ' |');
+    });
+    return L.join('\n');
+  }
+
+  function parseTrig(cell){
+    var any = [], none = [];
+    String(cell || '').split(/[；;]/).forEach(function(seg){
+      var t = seg.trim();
+      if (/^含\s*[:：]/.test(t)) any = normWords(t.replace(/^含\s*[:：]/, ''));
+      else if (/^不含\s*[:：]/.test(t)) none = normWords(t.replace(/^不含\s*[:：]/, ''));
+    });
+    return { any: any, none: none };
+  }
+
+  function importMd(text){
+    var added = 0;
+    text.split(/\r?\n/).forEach(function(line){
+      if (line.indexOf('|') < 0) return;
+      if (/^\s*\|[\s\-:|]+\|\s*$/.test(line)) return;
+      var cells = line.split('|').map(function(x){ return x.trim(); });
+      if (cells.length && cells[0] === '') cells.shift();
+      if (cells.length && cells[cells.length - 1] === '') cells.pop();
+      if (cells.length < 3) return;
+      if (/^ID$/i.test(cells[0])) return;
+      var id = cells[0], trig = cells[1], lv = cells[2];
+      var t = parseTrig(trig);
+      if (!t.any.length) return;
+      var level = lv.indexOf('★★★') >= 0 ? 'high' : (lv.indexOf('★') >= 0 && lv.indexOf('★★') < 0 ? 'low' : 'mid');
+      var src = cells[5] || '';
+      var ov = /覆盖\s*[:：]\s*([A-Za-z0-9\-]+)/.exec(src);
+      PRIV.push({
+        id: id, name: (cells[3] || id).slice(0, 40), level: level,
+        any: t.any, none: t.none, legal: '', override: ov ? ov[1] : '',
+        stance: [cells[3], cells[4]].filter(Boolean).join(' ｜ ')
+      });
+      added++;
+    });
+    if (added) { savePriv(); paintPriv(); }
+    status.textContent = added ? ('已导入 ' + added + ' 条私有规则（存本机）。') : '没解析到可用的规则行——检查六列表格式。';
+  }
+
+  function runCheck(){
+    var text = ta.value.trim();
+    if(text.length < 40){ status.textContent = '文本太短（不足 40 字），先放完整一点的合同。'; return; }
+    if(!LAWS_READY){ status.textContent = '法条库还在加载，稍等一秒再点。'; loadLaws(); return; }
+    $('#btnRun').disabled = true;
+    status.textContent = '正在逐项检查……';
+    setTimeout(function(){
+      try{
+        if (!IND_TOUCHED) ACTIVE_IND = detectInd(text);
+        paintLibPicker();
+        var t0 = performance.now();
+        var res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: PRIV });
+        render(res);
+        var ms = Math.max(1, Math.round(performance.now() - t0));
+        status.textContent = '检查完成：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。';
+        pushStats(res, ms);
+      }catch(e){
+        status.textContent = '检查出错：' + e.message;
+        console.error(e);
+      }finally{
+        $('#btnRun').disabled = false;
+      }
+    }, 30);
+  }
+
+  $('#btnRun').addEventListener('click', runCheck);
+
+  /* 行业库勾选：手动改过之后不再自动跟随文本 */
+  $('#libList').addEventListener('change', function(ev){
+    var t = ev.target;
+    if (!t || t.type !== 'checkbox') return;
+    IND_TOUCHED = true;
+    var slug = t.getAttribute('data-slug');
+    if (t.checked) { if (ACTIVE_IND.indexOf(slug) < 0) ACTIVE_IND.push(slug); }
+    else ACTIVE_IND = ACTIVE_IND.filter(function(x){ return x !== slug; });
+    paintLibPicker();
+  });
+
+  $('#btnRedetect').addEventListener('click', function(){
+    IND_TOUCHED = false;
+    ACTIVE_IND = detectInd(ta.value);
+    paintLibPicker();
+    status.textContent = ACTIVE_IND.length
+      ? ('按当前文本识别到行业库：' + ACTIVE_IND.map(function(x){ return TijianRules.IND_BY_SLUG[x].name; }).join('、'))
+      : '当前文本没有识别出行业库，只跑通用层。';
+  });
+
+  $('#btnPriv').addEventListener('click', function(){
+    var p = $('#privPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  $('#pvAdd').addEventListener('click', addPriv);
+
+  $('#privList').addEventListener('click', function(ev){
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('pvdel')) return;
+    var i = parseInt(t.getAttribute('data-i'), 10);
+    if (!isFinite(i)) return;
+    PRIV.splice(i, 1);
+    savePriv(); paintPriv();
+    status.textContent = '已删除该条私有规则。';
+  });
+
+  $('#pvExport').addEventListener('click', function(){
+    if (!PRIV.length) { status.textContent = '私有库是空的，没有可导出的规则。'; return; }
+    var blob = new Blob([privToMd()], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'private-rules.md';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    status.textContent = '已导出 private-rules.md（' + PRIV.length + ' 条）。';
+  });
+
+  $('#pvImport').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){ importMd(String(reader.result || '')); };
+    reader.readAsText(f, 'utf-8');
+    this.value = '';
+  });
+
+  $('#pvClear').addEventListener('click', function(){
+    if (!PRIV.length) return;
+    if (!confirm('清空本机私有库（' + PRIV.length + ' 条）？清空前建议先导出 md。')) return;
+    PRIV = []; savePriv(); paintPriv();
+    status.textContent = '私有库已清空。';
+  });
+
+  /* 文本变化时自动跟随识别（未被手动改过时） */
+  ta.addEventListener('input', function(){
+    if (IND_TOUCHED) return;
+    ACTIVE_IND = detectInd(ta.value);
+    paintLibPicker();
+  });
+
+  /* 误报反馈：只上传规则编号与预设原因，不收任何自由文本 */
+  $('#result').addEventListener('click', function(ev){
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('fb')) {
+      var id = t.getAttribute('data-id');
+      t.parentNode.innerHTML = '<span class="fbt">哪个原因？</span>'
+        + '<button class="fb2" data-id="' + id + '" data-r="not_violation">不算违规</button>'
+        + '<button class="fb2" data-id="' + id + '" data-r="misjudged">判断有误</button>'
+        + '<button class="fb2" data-id="' + id + '" data-r="context">上下文不同</button>';
+      return;
+    }
+    if (t.classList.contains('fb2')) {
+      var rid = t.getAttribute('data-id'), rsn = t.getAttribute('data-r');
+      var row = t.parentNode;
+      row.innerHTML = '<span class="fbt">已记录，谢谢——下次改规则时会看这条</span>';
+      pushFeedback(rid, rsn).then(function(ok){
+        if (!ok) row.innerHTML = '<span class="fbt">没记上（云服务未连接），已忽略</span>';
+      });
+    }
+  });
+
+  $('#file').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    status.textContent = '正在读取 ' + f.name + ' ……';
+    var fr = new FileReader();
+    fr.onload = function(){
+      unzipDocx(fr.result).then(function(u8){
+        var text = xmlToText(u8);
+        if(!text || text.length < 20) throw new Error('正文为空，可能是扫描件或加密文档');
+        ta.value = text;
+        status.textContent = '已读取 ' + f.name + '：' + text.length + ' 字。可以点「开始审查」了。';
+        runCheck();
+      }).catch(function(e){
+        status.textContent = '读取失败：' + e.message + '（可改粘贴文本）';
+      });
+    };
+    fr.onerror = function(){ status.textContent = '文件读取失败，请重试。'; };
+    fr.readAsArrayBuffer(f);
+    this.value = '';
+  });
+
+  $('#btnClear').addEventListener('click', function(){
+    ta.value = '';
+    clearSnapshot();
+    $('#result').innerHTML = '<div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div>';
+    $('#countLabel').textContent = '';
+    status.textContent = '已清空。全文只在浏览器内存里，关掉页面即消失。';
+  });
+
+  $('#btnSample').addEventListener('click', function(){
+    ta.value = SAMPLE_RENT;
+    status.textContent = '已载入租赁样例（故意埋了十几处问题）。点「开始审查」。';
+  });
+
+  $('#btnSample2').addEventListener('click', function(){
+    ta.value = SAMPLE_FOOD;
+    status.textContent = '已载入食品采购样例（定金超限、治疗宣称、背靠背付款）。点「开始审查」。';
+  });
+
+  /* ---------- 样例一：房屋租赁（通用项为主） ---------- */
+  var SAMPLE_RENT = [
+'房屋租赁合同',
+'',
+'甲方（出租方）：某某物业管理有限公司',
+'乙方（承租方）：张三',
+'',
+'第一条 租赁标的',
+'甲方将其位于某市某区某路 1 号 2 单元 301 室的房屋出租给乙方作居住使用。',
+'',
+'第二条 租金及支付',
+'月租金人民币 5000 元（大写：人民币伍仟元整），乙方应于每月 5 日前支付。逾期支付的，按日万分之五支付违约金，同时按一年期 LPR 的 6 倍计付利息。',
+'',
+'第三条 押金',
+'乙方于签约时支付押金人民币 10000 元（大写：人民币壹万元整）。',
+'',
+'第四条 验收与异议',
+'乙方应于收房当日验收，如有异议应于 2 日内提出，逾期视为认可。',
+'',
+'第五条 违约责任',
+'乙方逾期支付租金超过 3 日的，甲方有权随时解除合同，并不承担任何责任；乙方应赔偿甲方一切损失，包括但不限于律师费、诉讼费。甲方不承担乙方因房屋瑕疵产生的间接损失。',
+'',
+'第六条 其他',
+'本合同的最终解释权归甲方所有。',
+'本合同期满自动续期一年。',
+'',
+'甲方（盖章）：　　　　　　乙方（签字）：',
+'签订日期：2026 年 3 月 10 日'
+  ].join('\n');
+
+  /* ---------- 样例二：食品采购（触发行业项） ---------- */
+  var SAMPLE_FOOD = [
+'食品采购框架合同',
+'',
+'甲方（需方）：某某连锁超市有限公司  统一社会信用代码：91330000XXXXXXXXXX',
+'乙方（供方）：某某食品有限公司  统一社会信用代码：91330100YYYYYYYYYY',
+'',
+'第一条 标的',
+'乙方向甲方供应预包装食品（坚果炒货类），规格见附件一清单。',
+'',
+'第二条 价格与定金',
+'合同总金额人民币 100 万元（大写：人民币壹佰万元整）。甲方于签约时支付定金人民币 30 万元（大写：人民币叁拾万元整）。',
+'',
+'第三条 交付',
+'乙方应于 2026 年 4 月 30 日前交付，甲方收到第三方卖场回款后再向乙方支付剩余货款。',
+'',
+'第四条 质量与验收',
+'产品应符合国家标准。乙方保证本品可辅助治疗高血糖、改善睡眠。甲方验收以甲方化验结果确认为准。异议应于 2 日内提出，逾期视为认可。',
+'',
+'第五条 发票与税费',
+'本合同项下所有税费由乙方承担。',
+'',
+'第六条 其他',
+'本合同自双方盖章后生效，一式两份。',
+'甲方（盖章）：      乙方（盖章）：',
+'签订日期：2026 年 3 月 1 日'
+  ].join('\n');
+
+  loadPriv();
+  paintPriv();
+  ACTIVE_IND = detectInd(ta.value);
+  paintLibPicker();
+
+  var IND_TOTAL = TijianRules.INDUSTRY_LIBS.reduce(function(n, l){ return n + l.rules.length; }, 0);
+  document.getElementById('ruleStat').textContent = TijianRules.RULES.length + IND_TOTAL;
+
+
+  /* 带 ?s=1 或 ?s=2 打开时自动跑样例：便于演示、截图与分享 */
+
+  loadLaws().then(function(){
+    var m = /[?&]s=([12])/.exec(location.search);
+    if (!m) return;
+    document.getElementById(m[1] === '2' ? 'btnSample2' : 'btnSample').click();
+    runCheck();
+  });
+})();
+</script>
+<script>
+/* 2026-12-14：「依据」链接 -> 通知外壳切到法规视图并定位 */
+document.addEventListener('click', function(e){
+  var a = e.target && e.target.closest ? e.target.closest('.lawlink') : null;
+  if (!a) return;
+  e.preventDefault();
+  var law = a.getAttribute('data-law'), no = a.getAttribute('data-no');
+  if (window.parent !== window) {
+    window.parent.postMessage({type:'open-law', law:law, no:no}, '*');
+  }
+});
+</script>
+<script src="../_shared/tabs.js" data-tab="review"></script>
+</body>
+</html>
