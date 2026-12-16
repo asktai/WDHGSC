@@ -99,6 +99,7 @@ table.diff tr.eq td{color:var(--text-2)}
     <table class="diff"><tbody id="diffBody"></tbody></table>
   </div>
 </div>
+<script src="../_shared/cloud.js"></script>
 <script src="../_shared/tabs.js" data-tab="compare"></script>
 <script>
 (function(){
@@ -234,9 +235,22 @@ table.diff tr.eq td{color:var(--text-2)}
     $('#diffBody').innerHTML = rows || '<tr><td class="muted" colspan="2">两份内容一模一样，无差异。</td></tr>';
     $('#result').hidden = false;
     statusEl.textContent = '比对完成：' + (nAdd + nDel + nMod) + ' 处差异（新增 ' + nAdd + ' / 删除 ' + nDel + ' / 修改 ' + nMod + '）';
+    pushCompareStats(nAdd, nDel, nMod, nEq);
   }
 
-  $('#btnRun').addEventListener('click', paint);
+  /* 只写数字（差异计数＋用时），不带任何正文 */
+  var _t0 = Date.now();
+  function pushCompareStats(nAdd, nDel, nMod, nEq){
+    if (!window.WDCloud) return;
+    window.WDCloud.init().then(function(c){
+      if (!c) return;
+      return c.database.from('compare_stats').insert({ n_add: nAdd, n_del: nDel, n_mod: nMod, n_eq: nEq, elapsed_ms: Date.now() - _t0 })
+        .then(function(r){ if (r && r.error) console.warn('[cloud] compare_stats 写入失败：' + r.error.message); })
+        .catch(function(e){ console.warn('[cloud] compare_stats 异常：' + e.message); });
+    });
+  }
+
+  $('#btnRun').addEventListener('click', function(){ _t0 = Date.now(); paint(); });
   $('#btnSwap').addEventListener('click', function(){ var x = ta.value; ta.value = tb.value; tb.value = x; });
   $('#btnSample').addEventListener('click', function(){
     ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 5% 计算。';

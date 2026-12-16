@@ -383,6 +383,14 @@
     <section class="panel" id="resultPanel">
       <h2>② 审查结果 <span class="n" id="countLabel"></span></h2>
       <div id="result"><div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div></div>
+      <div class="cloudsave" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px">
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button id="btnCloudSave" disabled>存到云端（需登录）</button>
+          <button id="btnCloudList">看我的云端存档</button>
+          <span id="cloudSaveStat" style="font-size:12px;color:var(--text-3)"></span>
+        </div>
+        <div id="cloudList" style="margin-top:10px"></div>
+      </div>
     </section>
   </div>
 
@@ -421,6 +429,7 @@
   </footer>
 </main>
 
+<script src="../_shared/cloud.js"></script>
 <script src="rules.js"></script>
 <script src="ai.js"></script>
 <script>
@@ -692,6 +701,7 @@
     /* AI 已独立成页：这里只把合同与命中项存成本机快照，那边读它干活。
      * 存快照失败不影响审查——try 包住，存储满／隐私模式都不会让结果出不来。 */
     saveSnapshot(res, ta.value.trim());
+    enableCloudSave(res, ta.value.trim());
     var tgl = document.getElementById('showAll');
     if (tgl) tgl.addEventListener('change', function(){ SHOW_ALL = this.checked; if (LAST) render(LAST, true); });
     if (!noScroll && window.innerWidth < 940) $('#resultPanel').scrollIntoView({behavior:'smooth', block:'start'});
@@ -704,9 +714,9 @@
 
   /* ---------- 云服务（可选；未连接时自动降级为纯本地，不影响审查） ---------- */
   var PUBLIC_CONFIG = {
-    endpoint: 'https://contract-checkup-10523.app.workbuddy.host',
+    endpoint: 'https://doc-review-web.app.workbuddy.host',
     oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
-    publishableKey: 'wbpk_aUi5V314pha5AtUSpEEgf4_q2ZgM2A7fU7ZFGKnAHzQLUbOJTqWeDxE'
+    publishableKey: 'wbpk_nv9uTxMRv67k41jGrwKN2b_QdztHbfIiLwuNOEr6VfiF1yQfo10q2EB'
   };
   var CLOUD = null, CLOUD_STATE = 'loading', CLOUD_TOTAL = 0;
 
@@ -784,6 +794,98 @@
     return CLOUD.database.from('rule_feedback').insert({
       rule_id: ruleId, reason: reason, rule_version: TijianRules.TH.version
     }).then(function(r){ return !(r && r.error); }).catch(function(){ return false; });
+  }
+
+  /* ---------- 云存档（Storage，需登录）：只存「审查结果摘要」不存合同正文 ---------- */
+  var CLOUD_SESSION = null;
+  function cloudArchiveReady(){ return !!(CLOUD && CLOUD_STATE === 'on' && CLOUD_SESSION); }
+  function refreshCloudSaveBtn(res){
+    var b = document.getElementById('btnCloudSave');
+    var st = document.getElementById('cloudSaveStat');
+    if (!b) return;
+    b.disabled = !(res && cloudArchiveReady());
+    if (st) st.textContent = !CLOUD_SESSION ? '（云存档需登录；审查本身不需要登录）'
+      : (res ? '' : '（先审一遍再存）');
+  }
+  function enableCloudSave(res, text){
+    LAST_TXT = text || '';
+    refreshCloudSaveBtn(res);
+  }
+  var LAST_TXT = '';
+  function buildArchive(res, text){
+    var c = { high:0, mid:0, low:0, info:0, soft:0 };
+    (res.results || []).forEach(function(x){ if (x.hit && !x.mergedAway) { if (x.soft) c.soft++; else c[x.level] = (c[x.level]||0)+1; } });
+    return {
+      v: 1, savedAt: new Date().toISOString(),
+      kind: guessKind(text || ''), chars: (text||'').length,
+      counts: c,
+      items: (res.results || []).filter(function(x){ return x.hit && !x.mergedAway; })
+        .map(function(x){ return { id: x.id, name: x.name, level: x.level, legal: x.legal || '' }; })
+    };
+  }
+  function cloudSave(){
+    if (!CLOUD_SESSION || !LAST) return;
+    var btn = document.getElementById('btnCloudSave'), st = document.getElementById('cloudSaveStat');
+    btn.disabled = true; if (st) st.textContent = '正在存云端…';
+    var payload = buildArchive(LAST, LAST_TXT);
+    var name = 'reviews/' + new Date().toISOString().replace(/[:.]/g,'-') + '.json';
+    var path = CLOUD.storage.userPath(CLOUD_SESSION.user.id, name);
+    var body = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    Promise.resolve(CLOUD.storage.upload(path, body, { contentType: 'application/json', upsert: false }))
+      .then(function(r){
+        btn.disabled = false;
+        if (r && r.error) { if (st) st.textContent = '存云端失败：' + (r.error.message || r.error); return; }
+        if (st) st.textContent = '已存到云端（仅结果摘要，不含合同正文）';
+      }).catch(function(e){
+        btn.disabled = false;
+        if (st) st.textContent = '存云端失败：' + ((e && e.message) || e);
+      });
+  }
+  function cloudList(){
+    if (!CLOUD_SESSION) { alert('请先登录（页面右上角登录入口）'); return; }
+    var box = document.getElementById('cloudList'); if (!box) return;
+    box.textContent = '正在读取云端存档…';
+    var prefix = 'users/' + CLOUD_SESSION.user.id + '/reviews';
+    Promise.resolve(CLOUD.storage.list(prefix, { limit: 50 })).then(function(r){
+      if (r && r.error) { box.textContent = '读取失败：' + (r.error.message || r.error); return; }
+      var arr = (r && r.data) || [];
+      arr = Array.isArray(arr) ? arr : (arr.objects || arr.items || []);
+      if (!arr.length) { box.innerHTML = '<span style="font-size:12px;color:var(--text-3)">云端还没有存档。</span>'; return; }
+      box.innerHTML = '<div style="font-size:12px;color:var(--text-3);margin-bottom:4px">我的云端存档（' + arr.length + ' 份）：</div>' +
+        arr.map(function(o){
+          var p = o.path || o.key || o.name;
+          var nm = (p || '').split('/').pop();
+          return '<div style="font-size:12px;padding:3px 0">' +
+            '<a href="#" data-cloud-path="' + p + '" style="color:var(--primary);text-decoration:none;font-weight:600">' + nm + '</a></div>';
+        }).join('');
+      box.querySelectorAll('a[data-cloud-path]').forEach(function(a){
+        a.addEventListener('click', function(ev){
+          ev.preventDefault();
+          var pth = this.getAttribute('data-cloud-path');
+          Promise.resolve(CLOUD.storage.download(pth)).then(function(r){
+            var blob = r && (r.data || r);
+            if (blob && blob.text) return blob.text();
+            if (blob && blob.arrayBuffer) return blob.arrayBuffer().then(function(ab){ return new TextDecoder().decode(ab); });
+            return JSON.stringify(r);
+          }).then(function(txt){
+            alert('云端存档：\n' + txt.slice(0, 2000));
+          }).catch(function(e){ alert('下载失败：' + (e && e.message)); });
+        });
+      });
+    }).catch(function(e){ box.textContent = '读取失败：' + (e && e.message); });
+  }
+  /* 登录态：读 + 按钮 */
+  function bootCloudAuth(){
+    if (!window.WDCloud) return;
+    var st = document.getElementById('cloudSaveStat');
+    window.WDCloud.bootstrap().then(function(s){
+      CLOUD_SESSION = s || null;
+      refreshCloudSaveBtn(LAST);
+      var b = document.getElementById('btnCloudList'); if (b) b.disabled = !CLOUD_SESSION;
+    });
+    window.WDCloud.onAuth(function(s){ CLOUD_SESSION = s || null; refreshCloudSaveBtn(LAST); });
+    var bs = document.getElementById('btnCloudSave'); if (bs) bs.addEventListener('click', cloudSave);
+    var bl = document.getElementById('btnCloudList'); if (bl) bl.addEventListener('click', cloudList);
   }
 
   function initCloud(){
@@ -1177,6 +1279,7 @@
     document.getElementById(m[1] === '2' ? 'btnSample2' : 'btnSample').click();
     runCheck();
   });
+  bootCloudAuth();
 })();
 </script>
 <script>

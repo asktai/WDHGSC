@@ -150,7 +150,14 @@
 <div class="wrap">
 
   <h1>AI 助手</h1>
-  <p class="lead">四件事：四段摘要 · 逐条解释 · 改法建议 · 另提疑点。全部走你自己填的模型 key，正文只发给你填的那家服务商。</p>
+  <p class="lead">四件事：四段摘要 · 逐条解释 · 改法建议 · 另提疑点。可选「云模型」（用平台的，免 Key，需登录）或「自带 Key」（发给你自己填的服务商）。</p>
+
+  <!-- 登录状态条 -->
+  <div class="srcbar" id="loginBar" style="display:flex">
+    <span class="grow" id="loginText">正在读取登录状态…</span>
+    <button class="mini" id="btnLogin" type="button" style="display:none">登录</button>
+    <button class="mini" id="btnLogout" type="button" style="display:none">退出</button>
+  </div>
 
   <!-- 数据来源 -->
   <div class="srcbar" id="srcBar"></div>
@@ -171,7 +178,12 @@
   <details class="fold" id="cfgCard">
     <summary id="cfgSummary">AI 设置 · 用你自己的 API key（未配好时不发任何请求）</summary>
     <div>
-      <div class="usekey"><b>用自己的 API，不是作者的。</b>服务商、地址、模型、密钥都由你自己填，费用你和服务商结算；作者不中转、不收费、也拿不到你的 key。不配就一次请求也不发。</div>
+      <div class="rowin" style="margin-bottom:10px">
+        <label class="chk"><input type="radio" name="aiProvider" id="provCloud" value="cloud"> 云模型（免 Key，需登录）</label>
+        <label class="chk"><input type="radio" name="aiProvider" id="provByok" value="byok" checked> 自带 Key</label>
+      </div>
+      <p class="stat" style="margin-top:0">云模型走 WorkBuddy 云服务（登录后可调，不扣你的 Key）；自带 Key 则一切照旧。</p>
+      <div class="usekey" id="byokBox"><b>用自己的 API，不是作者的。</b>服务商、地址、模型、密钥都由你自己填，费用你和服务商结算；作者不中转、不收费、也拿不到你的 key。不配就一次请求也不发。</div>
       <div class="aiform">
         <label class="fld"><span>服务商</span><select id="aiPreset"></select></label>
         <label class="fld"><span>模型名</span><input type="text" id="aiModel" placeholder="deepseek-chat" spellcheck="false" autocomplete="off"></label>
@@ -219,6 +231,7 @@
   </footer>
 </div>
 
+<script src="../_shared/cloud.js"></script>
 <script src="../contract-checkup/ai.js"></script>
 <script>
 (function(){
@@ -285,6 +298,7 @@
 
   function cfgFromForm(){
     return {
+      provider: ($('#provCloud') && $('#provCloud').checked) ? 'cloud' : 'byok',
       preset: $('#aiPreset').value,
       base: $('#aiBase').value.trim(),
       model: $('#aiModel').value.trim(),
@@ -300,18 +314,31 @@
     refreshCfg();
   }
 
+  var CLOUD_SESSION = null;   /* 登录态（云模型用） */
   function refreshCfg(){
     CFG = cfgFromForm();
-    var g = TijianAI.canUseFor(CFG);
-    AI_OK = !!g.ok;
     var p = TijianAI.presetOf(CFG.preset);
-    $('#cfgSummary').textContent = AI_OK
-      ? ('AI 设置 · 已配 ' + p.name + '（' + (CFG.model || p.model || '') + '）· 用你自己的 API')
-      : 'AI 设置 · 用你自己的 API key（未配好时不发任何请求）';
-    $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
-    $('#aiStat').textContent = AI_OK
-      ? ('已配置：' + p.name + ' · ' + (CFG.model || p.model || '') + ' · ' + TijianAI.keyWhere())
-      : '未配置。填好服务商、地址、模型、Key，点「测试连接」。';
+    if (CFG.provider === 'cloud') {
+      AI_OK = !!CLOUD_SESSION;
+      $('#cfgSummary').textContent = AI_OK
+        ? 'AI 设置 · 云模型（WorkBuddy 云服务 · 免 Key · 已登录）'
+        : 'AI 设置 · 云模型（需先登录）';
+      $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
+      $('#aiStat').textContent = AI_OK
+        ? '云模型已就绪：调用走 WorkBuddy 云服务，不消耗你自己的 Key。'
+        : '云模型需要先登录（点页面顶部「登录」）。';
+    } else {
+      var g = TijianAI.canUseFor(CFG);
+      AI_OK = !!g.ok;
+      $('#cfgSummary').textContent = AI_OK
+        ? ('AI 设置 · 已配 ' + p.name + '（' + (CFG.model || p.model || '') + '）· 用你自己的 API')
+        : 'AI 设置 · 用你自己的 API key（未配好时不发任何请求）';
+      $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
+      $('#aiStat').textContent = AI_OK
+        ? ('已配置：' + p.name + ' · ' + (CFG.model || p.model || '') + ' · ' + TijianAI.keyWhere())
+        : '未配置。填好服务商、地址、模型、Key，点「测试连接」。';
+    }
+    $('#byokBox').style.display = (CFG.provider === 'cloud') ? 'none' : '';
     /* 卡片**不按 key 隐藏**：藏起来使用者不知道配好之后有什么。
        改为常显、按钮禁用、给一句「先填 key」，配好了自然点亮。 */
     $('#cardSum').hidden = !(TEXT.length > 40);
@@ -333,6 +360,7 @@
   function initCfg(){
     fillPresets();
     var c = TijianAI.loadCfg();
+    if (c && c.provider === 'cloud' && $('#provCloud')) { $('#provCloud').checked = true; $('#provByok').checked = false; }
     $('#aiPreset').value = c.preset;
     $('#aiBase').value = c.base || '';
     $('#aiModel').value = c.model || '';
@@ -376,12 +404,41 @@
     refreshCfg();
     $('#aiStat').textContent = 'Key 已清除（已保存到本机的那份也删了）。';
   });
+  /* ---------- 模型来源切换 + 登录 ---------- */
+  function refreshLoginBar(){
+    var txt=$('#loginText'), b=$('#btnLogin'), o=$('#btnLogout');
+    if (!txt) return;
+    if (CLOUD_SESSION) {
+      var nm = (CLOUD_SESSION.user && CLOUD_SESSION.user.name) || '已登录';
+      txt.textContent = '已登录：' + nm + '（云模型可用）';
+      b.style.display='none'; o.style.display='inline-block';
+    } else {
+      txt.textContent = '未登录（云模型需要登录；自带 Key 不需要）';
+      b.style.display='inline-block'; o.style.display='none';
+    }
+  }
+  function bootAuth(){
+    if (!window.WDCloud) return;
+    window.WDCloud.bootstrap().then(function(s){ CLOUD_SESSION=s||null; refreshLoginBar(); refreshCfg(); });
+    window.WDCloud.onAuth(function(s){ CLOUD_SESSION=s||null; refreshLoginBar(); refreshCfg(); });
+  }
+  if ($('#btnLogin')) $('#btnLogin').addEventListener('click', function(){ if(window.WDCloud) window.WDCloud.signIn(); });
+  if ($('#btnLogout')) $('#btnLogout').addEventListener('click', function(){ if(window.WDCloud) window.WDCloud.signOut(); });
+  if ($('#provCloud')) $('#provCloud').addEventListener('change', function(){ if(this.checked){ $('#provByok').checked=false; persist(); } });
+  if ($('#provByok')) $('#provByok').addEventListener('change', function(){ if(this.checked){ $('#provCloud').checked=false; persist(); } });
+
   $('#aiTest').addEventListener('click', function(){
     var btn = this;
     btn.disabled = true;
     $('#aiStat').className = 'stat';
     $('#aiStat').textContent = '正在测试…';
     var c = cfgFromForm();
+    if (c.provider === 'cloud') {
+      TijianAI.cloudChat([{role:'system',content:'你是连通性测试助手，只回答四个字：连接正常。'},{role:'user',content:'ping'}], {})
+        .then(function(txt){ btn.disabled=false; $('#aiStat').className='stat ok'; $('#aiStat').textContent='云模型连接成功：' + (txt||'').slice(0,40); },
+              function(e){ btn.disabled=false; $('#aiStat').className='stat bad'; $('#aiStat').textContent='云模型连接失败：'+((e&&e.message)||e); });
+      return;
+    }
     if ($('#aiKey').value) c.key = $('#aiKey').value;
     TijianAI.testConnect(c).then(function(r){
       btn.disabled = false;
@@ -605,6 +662,7 @@
   if (SNAP) TEXT = SNAP.text;
   initCfg();
   paintAll();
+  bootAuth();
 })();
 </script>
 <script src="../_shared/tabs.js" data-tab="ai"></script>

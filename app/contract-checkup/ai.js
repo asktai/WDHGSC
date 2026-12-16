@@ -258,8 +258,66 @@
   }
 
   /* 统一入口：没有 key 就当场拒绝，不会退到任何平台的模型上 */
+  /* ---------- 云模型（WorkBuddy Cloud LLM，免 Key；需登录） ---------- */
+  function cloudChat(messages, opts) {
+    opts = opts || {};
+    if (!window.WDCloud) return Promise.reject(aiErr('cloud', '云模块未加载'));
+    return window.WDCloud.init().then(function (c) {
+      if (!c) throw aiErr('cloud', '云服务未连接（SDK 加载失败）');
+      return c.llm.models.list().then(function (list) {
+        var arr = Array.isArray(list) ? list : (list && list.data) || [];
+        if (!arr.length) throw aiErr('cloud', '当前没有可用的云端模型');
+        var want = (opts.cloudModel || cfgCloudModel() || '').trim();
+        var m = arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false && (!want || x.id === want); })[0]
+              || arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false; })[0];
+        if (!m) throw aiErr('cloud', '没有可用的云端模型');
+        var msgs = messages.slice();
+        if (!msgs.length || msgs[0].role !== 'system') {
+          msgs.unshift({ role: 'system', content: 'You are a helpful assistant. Be concise and helpful.' });
+        }
+        var out = '';
+        return (function run() {
+          var p = c.llm.chat.completions.create({
+            model: m.id,
+            messages: msgs,
+            stream: true,
+            stream_options: { include_usage: true },
+            signal: opts.signal
+          });
+          var it = p[Symbol.asyncIterator] ? p[Symbol.asyncIterator]() : null;
+          if (!it) {
+            /* 某些打包形态 create 返回 Promise<Iterable> */
+            return Promise.resolve(p).then(function (stream) { return drain(stream[Symbol.asyncIterator]()); });
+          }
+          return drain(it);
+          function drain(iterator) {
+            return (function step() {
+              return iterator.next().then(function (r) {
+                if (r.done) return out;
+                var chunk = r.value;
+                var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+                if (delta && delta.content) out += delta.content;
+                return step();
+              });
+            })();
+          }
+        })();
+      });
+    }).catch(function (e) {
+      if (e && e.code) throw e;
+      var code = (e && e.error && e.error.code) || '';
+      if (code === 'login_required') throw aiErr('cloud_login', '云模型需要先登录（点击「登录」后用 WorkBuddy 账号登录）');
+      if (code === 'capability_disabled') throw aiErr('cloud', '云模型未开启');
+      if (code === 'model_not_granted') throw aiErr('cloud', '该模型未开放');
+      if (code === 'quota_rate_limited') throw aiErr('rate', '调用太频繁，稍后再试');
+      throw aiErr('cloud', '云端模型调用失败：' + ((e && e.message) || String(e)));
+    });
+  }
+  function cfgCloudModel() { try { return (loadCfg() || {}).cloudModel || ''; } catch (e) { return ''; } }
+
   function chat(cfg, messages, opts) {
     opts = opts || {};
+    if (cfg && cfg.provider === 'cloud') return cloudChat(messages, opts);
     var key = opts.key != null ? opts.key : getKey(cfg.remember);
     if (!key && !isLocalBase(cfg.base)) return Promise.reject(aiErr('nokey', MSG.nokey));
     if (!String(cfg.model || '').trim()) return Promise.reject(aiErr('nomodel', MSG.nomodel));
@@ -967,6 +1025,7 @@
     isLocalBase: isLocalBase,
     canUseFor: canUseFor,
     chat: chat,
+    cloudChat: cloudChat,
     testConnect: testConnect,
     summarize: summarize,
     splitForSummary: splitForSummary,
