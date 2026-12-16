@@ -3,200 +3,382 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>文档合规审查助手AI合同 · 发布页</title>
+<meta name="theme-color" content="#EEF7F2">
+<title>文档合规审查助手AI合同 · 关于</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  :root{
-    --bg:#EEF7F2;      /* 月白 */
-    --ink:#314A43;     /* 绿灰 */
-    --pri:#579572;     /* 蛋白石绿 */
-    --acc:#1BA784;     /* 竹绿 */
-    --aux:#22A2C3;     /* 海青 */
-    --line:#D6E6DE;
+:root{
+  --bg:#EEF7F2;      /* 月白 */
+  --paper:#FFFFFF;
+  --pri:#579572;     /* 蛋白石绿 */
+  --pri-deep:#4A8370;
+  --acc:#1BA784;     /* 竹绿 */
+  --aux:#22A2C3;     /* 海青 */
+  --ink:#314A43;     /* 绿灰 */
+  --ink-2:#4E6B60;
+  --ink-3:#7C9A8E;
+  --line:#D6E6DE;
+  --teal-soft:#E3EEEB;
+  --r:14px;
+  --shadow:0 2px 10px rgba(49,74,67,.07);
+  --bar:rgba(255,255,255,.96);
+  --field:#F7FBF9;
+  --on-pri:#fff;
+  --tab-h:58px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:15.5px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
+  -webkit-text-size-adjust:100%;
+}
+img{max-width:100%}
+a{color:var(--pri)}
+
+/* ── 顶栏 ── */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:12px 18px;
+  background:var(--bar);backdrop-filter:saturate(1.2) blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.02em}
+.seal{
+  width:26px;height:26px;border-radius:7px;
+  display:grid;place-items:center;
+  background:linear-gradient(160deg,var(--pri),var(--pri-deep));
+  color:var(--on-pri);font-size:13px;font-weight:700;
+}
+.ver{font-size:12px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--paper)}
+.topright{display:flex;align-items:center;gap:8px}
+.who{
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-2);
+  font:inherit;font-size:12px;line-height:1;padding:5px 10px;border-radius:999px;
+  cursor:pointer;max-width:7.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.who:active{opacity:.7}
+
+/* 更多菜单（算金额收进来） */
+.morewrap{position:relative}
+.menu{
+  position:absolute;right:0;top:calc(100% + 6px);z-index:40;
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 8px 26px rgba(49,74,67,.14);padding:6px;min-width:150px;
+}
+.menu[hidden]{display:none}
+.menu button{
+  display:block;width:100%;text-align:left;border:0;background:transparent;
+  font:inherit;font-size:13.5px;color:var(--ink);padding:9px 10px;border-radius:8px;cursor:pointer;
+}
+.menu button:hover{background:var(--teal-soft)}
+
+/* ── 主体 ── */
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+
+/* 关于页组件（照知薇关于 tab 的布局） */
+.sect{margin:22px 0 8px;display:flex;align-items:baseline;gap:8px}
+.sect:first-child{margin-top:6px}
+.sect h2{margin:0;font-size:15px;letter-spacing:.02em}
+.sect .sub{font-size:12px;color:var(--ink-3)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.panel + .panel{margin-top:12px}
+.hint{color:var(--ink-3);font-size:12.5px;line-height:1.6}
+.claim{font-size:12.5px;line-height:1.85;color:var(--ink-2)}
+.claim p{margin:0 0 9px}
+.claim p:last-child{margin-bottom:0}
+.claim b{color:var(--ink)}
+.chk{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.chk:last-child{border-bottom:0}
+.chk .st{flex:0 0 20px;font-size:12px;line-height:1.7;font-weight:700}
+.chk .st.ok{color:var(--pri)}
+.chk .tx{flex:1}
+.chk .tx b{display:block;font-weight:600;font-size:13px}
+.chk .tx span{display:block;color:var(--ink-3);font-size:12px;line-height:1.5}
+
+/* 二维码格子 + 作品卡 */
+.qrgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.qrgrid.three{grid-template-columns:repeat(3,1fr);gap:9px}
+.qrgrid.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.qrbox{text-align:center;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--field)}
+.qrbox img{display:block;width:100%;max-width:180px;height:auto;margin:0 auto;border-radius:8px;background:#fff;padding:6px}
+.qrbox b{display:block;font-size:13px;margin-top:8px}
+.qrbox span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:2px}
+.qrbox .qlinks{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.qrbox .qlinks a{font-size:12.5px;color:#1a73e8;font-weight:700;text-decoration:none;line-height:1.5}
+.qrbox .qlinks a:active{opacity:.7}
+.qrgrid.three .qrbox{padding:8px 5px}
+.qrgrid.three .qrbox b{font-size:11.5px}
+.qrgrid.four .qrbox{padding:8px 4px}
+.qrgrid.four .qrbox b{font-size:11px}
+.qrgrid.four .qrbox span{font-size:10.5px}
+
+.works{display:grid;gap:12px;margin-top:12px}
+.work{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.work img{display:block;width:100%;height:148px;object-fit:cover;object-position:top center}
+.work a.imglink{display:block;margin:0;line-height:0;cursor:pointer}
+.work a.imglink:active{opacity:.85}
+.work .wb{padding:10px 12px}
+.work b{display:block;font-size:13.5px}
+.work span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:3px}
+.work a{display:inline-block;margin-top:7px;font-size:11.5px;color:#1a73e8;font-weight:700;word-break:break-all}
+.work a.alt{display:block;margin-top:3px;color:#1a73e8;font-weight:700}
+@media (min-width:640px){ .works{grid-template-columns:repeat(2,1fr)} }
+
+/* 功能页 */
+.btn{appearance:none;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:10px;padding:11px 16px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.kv{margin-top:12px;font-size:13.5px}
+.kv:first-child{margin-top:0}
+.kv .kb{display:block;font-size:12px;font-weight:700;color:var(--pri);letter-spacing:.04em;margin-bottom:2px}
+.kv .vb{color:var(--ink-2);line-height:1.65}
+
+/* ── 底部 tab ── */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  height:calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--bar);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+}
+.tab{
+  appearance:none;border:0;background:transparent;font:inherit;color:var(--ink-3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11px;cursor:pointer;padding:0;
+}
+.tab .g{font-size:16px;line-height:1}
+.tab.on{color:var(--pri);font-weight:700}
+
+/* 宽屏：底栏改左侧竖栏 */
+@media (min-width:900px){
+  :root{ --tab-h:0px }
+  body{padding-bottom:0;padding-left:220px}
+  main{max-width:820px;padding:22px 30px 52px}
+  .tabbar{
+    top:0;bottom:0;right:auto;left:0;width:220px;height:100vh;
+    grid-template-columns:1fr;grid-auto-rows:50px;align-content:start;gap:3px;padding:18px 12px;
+    border-top:0;border-right:1px solid var(--line);
   }
-  html,body{max-width:100%;overflow-x:hidden}
-  body{
-    background:var(--bg);color:var(--ink);line-height:1.7;
-    font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    min-height:100vh;overflow-wrap:anywhere;word-break:normal;
-  }
-  .wrap{max-width:720px;width:100%;margin:0 auto;padding:0 20px 48px;box-sizing:border-box}
-
-  /* 微信提示条 */
-  .wxbar{background:#FFF8E1;border-bottom:1px solid #F0DFA8;color:#6B5410;font-size:13.5px;padding:11px 20px;line-height:1.6}
-  .wxbar[hidden]{display:none !important}
-  .wxbar b{color:#4F3E08}
-
-  header{padding:44px 0 26px;text-align:center}
-  .badge{display:inline-block;border:1px solid var(--pri);color:var(--pri);border-radius:999px;
-    font-size:11.5px;letter-spacing:2px;padding:4px 14px;margin-bottom:18px}
-  h1{font-size:27px;font-weight:800;letter-spacing:.5px;line-height:1.35;overflow-wrap:anywhere}
-  h1 em{font-style:normal;color:var(--acc)}
-  .sub{margin-top:12px;font-size:14px;color:#5C7A70;overflow-wrap:anywhere}
-
-  .dls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}
-  .dl{display:block;min-width:0;text-decoration:none;text-align:center;border-radius:16px;padding:17px 14px;
-    background:var(--pri);color:#fff;box-shadow:0 10px 24px rgba(87,149,114,.26)}
-  .dl.alt{background:#4A8370}
-  .dl.uni{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
-  .dl:active{transform:scale(.985)}
-  .dl em{display:block;font-style:normal;font-size:11px;letter-spacing:1.4px;opacity:.85;margin-bottom:3px}
-  .dl b{display:block;font-size:17px;font-weight:800}
-  .dl span{display:block;font-size:11.5px;opacity:.82;margin-top:5px;font-weight:400;letter-spacing:0;overflow-wrap:anywhere}
-  .dl.uni span{opacity:1;color:#6B8578}
-
-  .note{margin-top:16px;font-size:12.5px;color:#5C7A70;text-align:center;line-height:1.85}
-  .note b{color:var(--ink)}
-
-  h2{font-size:16px;margin:34px 0 12px;display:flex;align-items:center;gap:9px}
-  h2::before{content:"";width:5px;height:17px;border-radius:3px;background:var(--acc)}
-  ol.steps{list-style:none;counter-reset:s}
-  ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 34px;font-size:14px;
-    border-bottom:1px dashed var(--line);color:#40594F}
-  ol.steps li:last-child{border-bottom:0}
-  ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:23px;height:23px;
-    border-radius:50%;background:var(--pri);color:#fff;font-size:12.5px;font-weight:800;
-    display:grid;place-items:center}
-  ol.steps b{color:var(--ink)}
-  code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;overflow-wrap:anywhere}
-
-  .copybtn{width:100%;margin-top:14px;border:1.5px solid var(--pri);background:#fff;color:var(--pri);
-    border-radius:12px;padding:12px;font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
-  .copybtn.ok{background:#E7F5EE;color:var(--ink)}
-
-  footer{text-align:center;padding:34px 20px 10px;color:#7C9A8E;font-size:12px;line-height:1.9}
-
-  /* 微信内点下载后的指引层 */
-  .mask{position:fixed;inset:0;background:rgba(20,48,40,.55);display:flex;align-items:center;
-    justify-content:center;padding:22px;z-index:99}
-  .mask[hidden]{display:none !important}
-  .box{background:#fff;border-radius:20px;padding:24px 20px 18px;max-width:360px;width:100%;
-    box-shadow:0 18px 50px rgba(0,0,0,.26)}
-  .box h3{font-size:17.5px;line-height:1.45;margin-bottom:4px}
-  .box p.tip{font-size:12.5px;color:#5C7A70;line-height:1.65;margin-top:10px}
-  .box .arrow{text-align:right;margin-bottom:2px}
-  .box ol.steps{margin-top:8px}
-  .box .close{width:100%;margin-top:16px;border:0;background:var(--pri);color:#fff;border-radius:12px;
-    padding:13px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
-
-  @media (min-width:700px){
-    .dls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-    .dl.uni{grid-column:1 / -1}
-    h1{font-size:32px}
-  }
-
-  /* 其它作品卡片（照知薇工坊 H5 作品卡） */
-  .works{display:grid;gap:12px;margin-top:12px}
-  @media(min-width:640px){ .works{grid-template-columns:repeat(3,1fr)} }
-  .work{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
-  .work img{display:block;width:100%;height:148px;object-fit:cover;object-position:top center}
-  @media(max-width:430px){ .work img{height:176px} }
-  .work .wb{padding:10px 12px}
-  .work b{display:block;font-size:13.5px}
-  .work span{display:block;font-size:11.5px;color:#5C7A70;line-height:1.55;margin-top:3px}
-  .work a{display:inline-block;margin-top:7px;font-size:11.5px;color:#1a73e8;font-weight:700;word-break:break-all}
-  .work a.alt{display:block;margin-top:3px;color:#1a73e8;font-weight:700}
-  .work .wlinks{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-  .work a.raw{display:block;margin-top:4px;font-size:10.5px;color:#1a73e8;font-weight:700;word-break:break-all;line-height:1.45}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:10px;font-size:14px}
+  .tab .g{width:22px;text-align:center;font-size:15px}
+  .tab.on{background:var(--teal-soft)}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="badge">WORKBUDDY SKILL</div>
-    <h1>文档合规审查助手AI合同<br><em>最新版 v3.68.3</em></h1>
-    <p class="sub">合同与商务文档逐条审查 · 风险三色分级 · 批量校稿（V6）· 2026-12-16</p>
-  </header>
 
-  <div class="dls">
-    <a class="dl" href="./dl.html">
-      <em>去下载页</em>
-      <b>下载技能包</b>
-      <span>.skill / .zip / 通用版 zip 三件 · 约 2.2 MB</span>
-    </a>
-    <a class="dl alt" href="https://github.com/asktai/WDHGSC/releases">
-      <em>GitHub Releases</em>
-      <b>查看历史版本</b>
-      <span>asktai/WDHGSC · releases</span>
-    </a>
-  </div>
-
-
-  <h2>其它作品</h2>
-  <p class="note" style="text-align:left;margin-top:0">
-    同一个工坊做出来的其它东西——不是演示，是能打开就用的。<br>
-    链接<b style="color:#1a73e8;font-weight:700">蓝色加粗</b>，点击文字即可跳转（新页打开）；微信里点不开新页时，按微信规则用浏览器打开。
-  </p>
-  <div class="works">
-    <div class="work">
-      <img src="img/work-laohuangli.png" alt="老皇历 · 协纪辨方版">
-      <div class="wb">
-        <b>老皇历 · 协纪辨方版</b>
-        <span>200 年宜忌，81 项宜、79 项忌；能按日子查，也能按条件择日。</span>
-        <a class="raw" href="https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA" target="_blank" rel="noopener">主站：laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA（点击这里）</a>
-        <a class="raw alt" href="https://asktai.github.io/LHLXJ" target="_blank" rel="noopener">备用：asktai.github.io/LHLXJ（点击这里）</a>
-      </div>
-    </div>
-    <div class="work">
-      <img src="img/work-zhuxiaomiao.png" alt="竹小苗计算出题机">
-      <div class="wb">
-        <b>竹小苗计算出题机</b>
-        <span>小学口算 22 种题型，一个 6 位码全班同卷，交卷自动出成绩单。</span>
-        <a class="raw" href="https://zhuxiaomiao-quiz.app.workbuddy.host/?sharecode=56WSXVD45D" target="_blank" rel="noopener">主站：zhuxiaomiao-quiz.app.workbuddy.host/?sharecode=56WSXVD45D（点击这里）</a>
-        <a class="raw alt" href="https://asktai.github.io/KSCTJ/" target="_blank" rel="noopener">备用：asktai.github.io/KSCTJ/（点击这里）</a>
-      </div>
-    </div>
-    <div class="work">
-      <img src="img/work-legalcalc.png" alt="法律计算器大全">
-      <div class="wb">
-        <b>法律计算器大全</b>
-        <span>45 个计算项，诉讼费、利息、工伤一站算；四套主题，数据不出本机。</span>
-        <a class="raw" href="https://legal-calc-mobile.app.workbuddy.host/?sharecode=XRDPVSG335" target="_blank" rel="noopener">主站：legal-calc-mobile.app.workbuddy.host/?sharecode=XRDPVSG335（点击这里）</a>
-        <a class="raw alt" href="https://asktai.github.io/FAJSQDQ" target="_blank" rel="noopener">备用：asktai.github.io/FAJSQDQ（点击这里）</a>
+<header class="topbar">
+  <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
+  <div class="topright">
+    <span class="ver">v3.68.3</span>
+    <div class="morewrap">
+      <button class="who" id="moreBtn" type="button">更多 ▾</button>
+      <div class="menu" id="moreMenu" hidden>
+        <button type="button" data-go="calc">算金额</button>
+        <button type="button" data-go="dl">下载技能包</button>
+        <button type="button" data-go="works">更多作品</button>
       </div>
     </div>
   </div>
+</header>
 
-  <h2>本版要点（v3.68.3）</h2>
-  <ul class="steps">
-    <li>V6 批量校稿规则：相似表述内容保留原文、仅格式对齐蓝本；不相似对齐用浅蓝色突出显示、冲突保留目标用浅绿色突出显示。</li>
-    <li>页眉页脚整个区域由使用者选择是否对齐蓝本；封面封底（第 17 项）默认对齐蓝本；原样保真（格式随文字带过来）。</li>
-    <li>对齐注意项：页眉页脚 6 条（奇偶页/首页不同/页码域/图片位置与图文混排/横线 pgBorders bottom/分页符）；编号正确性与连续性、引用对应。</li>
-    <li>新增扩展指引（spec-07 第二十九：如何新增引擎/能力）。</li>
-  </ul>
+<main id="view"></main>
 
-  <h2>说明</h2>
-  <p class="note" style="text-align:left">
-    本页为 GitHub Pages 发布站；下载包随版更新，下载页按钮永远是最新版。<br>
-    个人使用免费；商业使用须取得书面授权。
-  </p>
+<nav class="tabbar">
+  <button class="tab" data-go="review"><span class="g">审</span><span>审合同</span></button>
+  <button class="tab" data-go="draft"><span class="g">写</span><span>写合同</span></button>
+  <button class="tab" data-go="law"><span class="g">法</span><span>查法规</span></button>
+  <button class="tab" data-go="ai"><span class="g">问</span><span>问AI</span></button>
+  <button class="tab on" data-go="about"><span class="g">关</span><span>关于</span></button>
+</nav>
 
-  <footer>
-    文档合规审查助手AI合同 · GitHub 发布页<br>
-    本页不收集任何信息
-  </footer>
-</div>
 <script>
-(function () {
-  // 微信内置浏览器只有一个窗口：target="_blank" 会被忽略、在当前页打开（按微信规则）。
-  // 这里只在微信里加一句提示，不拦跳转；微信外点击 _blank 正常新页打开。
-  var ua = navigator.userAgent || '';
-  var inWx = /MicroMessenger|wxwork|DingTalk|Weibo|QQ\//i.test(ua);
-  if (!inWx) return;
-  document.querySelectorAll('a[target="_blank"]').forEach(function (a) {
-    a.addEventListener('click', function () {
-      var tip = document.getElementById('wxtip');
-      if (!tip) {
-        tip = document.createElement('div');
-        tip.id = 'wxtip';
-        tip.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;background:#FFF8E1;border:1px solid #F0DFA8;color:#6B5410;font-size:13px;line-height:1.6;border-radius:10px;padding:9px 12px;z-index:99;box-shadow:0 6px 18px rgba(0,0,0,.12)';
-        tip.textContent = '微信里只有一个窗口：点击链接会在当前页打开（新页面请用浏览器打开本页后再点）。';
-        document.body.appendChild(tip);
-        setTimeout(function () { tip.remove(); }, 4000);
-      }
-    });
+/* ===== 数据 ===== */
+var APP_INFO = { version: 'v3.68.3', date: '2026-12-16', name: '文档合规审查助手AI合同' };
+
+var A_WORKS = [
+  { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
+    desc:'200 年宜忌，81 项宜、79 项忌；能按日子查，也能按条件择日。',
+    url:'https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA',
+    backup:'https://asktai.github.io/LHLXJ' },
+  { img:'img/work-zhuxiaomiao.png', short:'竹小苗', name:'竹小苗计算出题机',
+    desc:'小学口算 22 种题型，一个 6 位码全班同卷，交卷自动出成绩单。',
+    url:'https://zhuxiaomiao-quiz.app.workbuddy.host/?sharecode=56WSXVD45D',
+    backup:'https://asktai.github.io/KSCTJ/' },
+  { img:'img/work-legalcalc.png', short:'计算器', name:'法律计算器大全',
+    desc:'45 个计算项，诉讼费、利息、工伤一站算；四套主题，数据不出本机。',
+    url:'https://legal-calc-mobile.app.workbuddy.host/?sharecode=XRDPVSG335',
+    backup:'https://asktai.github.io/FAJSQDQ' }
+];
+
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function $(s){return document.querySelector(s);}
+function mount(html){$('#view').innerHTML=html;}
+
+/* ===== 关于 tab：照知薇关于页布局 ===== */
+function renderAbout(){
+  var works = A_WORKS.map(function(w){return '' +
+    '<div class="work">' +
+      '<a class="imglink" href="'+w.url+'" target="_blank" rel="noopener" aria-label="打开 '+esc(w.name)+' 主站"><img src="'+w.img+'" alt="'+esc(w.name)+'"></a>' +
+      '<div class="wb">' +
+        '<b>'+esc(w.name)+'</b>' +
+        '<span>'+esc(w.desc)+'</span>' +
+        '<a href="'+w.url+'" target="_blank" rel="noopener">打开看看 →</a>' +
+        (w.backup ? '<a class="alt" href="'+w.backup+'" target="_blank" rel="noopener">备用入口 · GitHub</a>' : '') +
+      '</div>' +
+    '</div>';}).join('');
+
+  mount('' +
+  '<div class="sect"><h2>关于</h2><span class="sub">合同与商务文档的合规审查助手</span></div>' +
+
+  '<div class="panel">' +
+    '<div style="display:flex;gap:12px;align-items:center">' +
+      '<span class="seal" style="width:40px;height:40px;border-radius:12px;font-size:17px;flex:0 0 auto">合</span>' +
+      '<div style="min-width:0">' +
+        '<b style="font-size:15.5px">文档合规审查助手AI合同</b>' +
+        '<div class="hint" style="margin:1px 0 0">逐条审查 · 风险三色分级 · 批量校稿 · 写合同 · 查法规 · 算金额</div>' +
+        '<div class="hint" style="margin:3px 0 0">版本 '+esc(APP_INFO.version)+' ｜ '+esc(APP_INFO.date)+'</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>' +
+
+  '<div class="sect"><h2>声明</h2><span class="sub">该说在前头的</span></div>' +
+  '<div class="panel">' +
+    '<div class="claim">' +
+      '<p><b>给的是辅助，不是替你判断。</b>逐条把风险摊开、给依据、给改法；<b>签不签、改不改，判断还在人手里</b>。</p>' +
+      '<p><b>不构成法律意见。</b>产出须经执业律师复核；所引法条以现行有效版本为准，使用者应自行核验。</p>' +
+      '<p><b>正文不上传。</b>规则比对在你自己的环境里跑；上云的只有「审了几份、各风险各几项」这类数字，不含正文、不含文件名。</p>' +
+      '<p><b>许可：</b>个人使用免费；商业使用须取得书面授权。</p>' +
+    '</div>' +
+  '</div>' +
+
+  '<div class="sect"><h2>下载</h2><span class="sub">一个在线用，一个装进 WorkBuddy</span></div>' +
+  '<div class="panel">' +
+    '<p class="hint">三件包内容同源，只是扩展名与用途不同；下载页按钮永远是最新版。</p>' +
+    '<div class="btn-row">' +
+      '<a class="btn" href="./dl.html">打开下载页</a>' +
+      '<a class="btn ghost" href="https://asktai.github.io/WDHGSC/dl.html" target="_blank" rel="noopener">备用站 · GitHub</a>' +
+      '<a class="btn ghost" href="https://github.com/asktai/WDHGSC/releases" target="_blank" rel="noopener">Releases</a>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:10px">GitHub 备用站（主站打不开时走这个，内容相同）：<br>' +
+      '<a href="https://asktai.github.io/WDHGSC/" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:700;word-break:break-all">asktai.github.io/WDHGSC（点击这里）</a></p>' +
+  '</div>' +
+
+  '<div class="sect"><h2>更多作品</h2><span class="sub">同一工坊出品，都能直接用</span></div>' +
+  '<div class="panel">' +
+    '<div class="works">'+works+'</div>' +
+  '</div>' +
+
+  '<div class="panel" style="text-align:center">' +
+    '<div class="hint" style="margin:0">文档合规审查助手AI合同 '+esc(APP_INFO.version)+'</div>' +
+    '<div class="hint" style="margin:4px 0 0">本页不收集任何信息</div>' +
+  '</div>');
+}
+
+function renderReview(){
+  mount('' +
+  '<div class="sect"><h2>审合同</h2><span class="sub">159 条通用规则逐条过</span></div>' +
+  '<div class="panel">' +
+    '<div class="kv"><span class="kb">通用 159 条 + 行业 10 库</span><span class="vb">通用层永远生效；行业层按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）。</span></div>' +
+    '<div class="kv"><span class="kb">三色分级</span><span class="vb">★★★ 高风险 / ★★ 中风险 / ★ 提示；每条给到原句、依据和能直接抄的改法。</span></div>' +
+    '<div class="kv"><span class="kb">怎么审</span><span class="vb">网页版贴合同就能查；或装技能包，在 WorkBuddy 里逐条审查、红线修订、两版比对台账、审查意见。</span></div>' +
+    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
+  '</div>');
+}
+
+function renderDraft(){
+  mount('' +
+  '<div class="sect"><h2>写合同</h2><span class="sub">六类骨架，填要素出草案</span></div>' +
+  '<div class="panel">' +
+    '<div class="kv"><span class="kb">6 类模板</span><span class="vb">选类型、填要素、出草案；缺什么标什么，不编造金额和当事人名称。</span></div>' +
+    '<div class="kv"><span class="kb">撰写向导</span><span class="vb">按要素清单起草完整合同；未填项按标准立场兜底，标「待定」不编造。</span></div>' +
+    '<div class="kv"><span class="kb">模板版</span><span class="vb">转模板 / 撰写模板：占位符说明表 ＋ 模板正文（占位符蓝色加粗）。</span></div>' +
+    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
+  '</div>');
+}
+
+function renderLaw(){
+  mount('' +
+  '<div class="sect"><h2>查法规</h2><span class="sub">27 部法 1442 条原文，本地可查</span></div>' +
+  '<div class="panel">' +
+    '<div class="kv"><span class="kb">本地原文</span><span class="vb">27 部法 1442 条原文在本地，断网也能查；每条带来源、抓取日期、指纹。</span></div>' +
+    '<div class="kv"><span class="kb">一句话问</span><span class="vb">不用先想好关键词——「合同违约金太高可以要求减少吗」，按相关度给条文。</span></div>' +
+    '<div class="kv"><span class="kb">联网查找</span><span class="vb">库里没有的给「联网查找」，标来源非官方，查到可下载 .md 或存进本机。</span></div>' +
+    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
+  '</div>');
+}
+
+function renderAI(){
+  mount('' +
+  '<div class="sect"><h2>问AI</h2><span class="sub">审完之后那四件事</span></div>' +
+  '<div class="panel">' +
+    '<div class="kv"><span class="kb">四段摘要</span><span class="vb">交易结构 · 双方义务 · 期限与金额 · 明显缺口。只描述不评价，不改审查结论。</span></div>' +
+    '<div class="kv"><span class="kb">逐条解释</span><span class="vb">每条命中问一句「为什么算问题」；点一次只发这一条。</span></div>' +
+    '<div class="kv"><span class="kb">改法建议</span><span class="vb">按原句改写，改完还会自己核一遍数字有没有被改掉。</span></div>' +
+    '<div class="kv"><span class="kb">另提疑点</span><span class="vb">规则没覆盖、模型看着不对劲的，单独列，不进三色结论。</span></div>' +
+    '<p class="hint" style="margin-top:10px">全程用你自己的模型 API key：服务商、地址、模型、密钥都由你填，费用你和服务商结。作者不中转、不收费，也拿不到你的 key。不配，一次请求都不发。</p>' +
+  '</div>');
+}
+
+function renderCalc(){
+  mount('' +
+  '<div class="sect"><h2>算金额</h2><span class="sub">45 个计算项，算完可组装成报告</span></div>' +
+  '<div class="panel">' +
+    '<div class="kv"><span class="kb">45 个计算项</span><span class="vb">诉讼费、保全费、律师费、利息违约金、劳动争议……分项算，口径写在页面上，可逐条对。</span></div>' +
+    '<div class="kv"><span class="kb">组装报告</span><span class="vb">算完勾选条目，导出一份报告。</span></div>' +
+    '<div class="kv"><span class="kb">数据不出本机</span><span class="vb">计算在你自己的环境里跑完，不上传。</span></div>' +
+    '<div class="btn-row"><a class="btn" href="./dl.html">下载技能包</a></div>' +
+  '</div>');
+}
+
+/* ===== 路由（hash） ===== */
+var ROUTES = {
+  about: renderAbout,
+  review: renderReview,
+  draft: renderDraft,
+  law: renderLaw,
+  ai: renderAI,
+  calc: renderCalc
+};
+
+function route(){
+  var h = (location.hash || '#/about').replace(/^#\/?/, '');
+  if (h === 'works') h = 'about';
+  if (!ROUTES[h]) h = 'about';
+  ROUTES[h]();
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.classList.toggle('on', t.getAttribute('data-go') === h);
+  });
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('[data-go]');
+  if (btn) {
+    var target = btn.getAttribute('data-go');
+    if (target === 'dl') { location.href = './dl.html'; return; }
+    if (target === 'works') { target = 'about'; }
+    location.hash = '#/' + target;
+    var m = $('#moreMenu'); if (m) m.hidden = true;
+  }
+});
+
+/* 更多菜单（算金额收进来） */
+(function(){
+  var b = $('#moreBtn'), m = $('#moreMenu');
+  if (!b || !m) return;
+  b.addEventListener('click', function(e){ e.stopPropagation(); m.hidden = !m.hidden; });
+  document.addEventListener('click', function(e){
+    if (!e.target.closest || !e.target.closest('.morewrap')) m.hidden = true;
   });
 })();
+
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>
