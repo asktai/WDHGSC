@@ -25,7 +25,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="../index.html"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
+    d.innerHTML = '<a href="../../index.html"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
     document.body.insertBefore(d, document.body.firstChild);
   }
   function tabs() {
@@ -34,7 +34,7 @@
       ['draft', '写', '写合同', '../draft/index.html'],
       ['law', '法', '查法规', '../law-search/index.html'],
       ['ai', '问', '问AI', '../ai/index.html'],
-      ['about', '关', '关于', '../index.html#/about']
+      ['about', '关', '关于', '../../index.html#/about']
     ];
     var nav = document.createElement('nav');
     nav.className = 'wdtabs';
