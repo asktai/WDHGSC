@@ -371,6 +371,13 @@ function aPaintDocs(){
 
 function gotoApp(path){
   // 对应 tab 跳到 app/ 下的原功能页（整页跳转：原生页面自己的样式+功能逻辑全保留）
+  // 线上发布站要求 sharecode：跳转与链接都要带上它（否则 403「链接不完整」）
+  try {
+    var sc = new URLSearchParams(location.search).get('sharecode');
+    if (sc && path.indexOf('sharecode=') < 0) {
+      path += (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc);
+    }
+  } catch (e) {}
   location.href = path;
 }
 
@@ -409,7 +416,11 @@ document.addEventListener('click', function(e){
   var btn = e.target.closest('[data-go]');
   if (btn) {
     var target = btn.getAttribute('data-go');
-    if (target === 'dl') { location.href = './dl.html'; return; }
+    if (target === 'dl') {
+      var sc2 = ''; try { sc2 = new URLSearchParams(location.search).get('sharecode') || ''; } catch (e) {}
+      location.href = './dl.html' + (sc2 ? '?sharecode=' + encodeURIComponent(sc2) : '');
+      return;
+    }
     if (target === 'works') { target = 'about'; }
     location.hash = '#/' + target;
     var m = $('#moreMenu'); if (m) m.hidden = true;

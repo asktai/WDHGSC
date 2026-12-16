@@ -557,7 +557,9 @@
      「AI 助手已独立成页 →」链接与标题栏那颗胶囊，走同一条路。 */
   function goAI(e){
     if (e) e.preventDefault();
-    try { parent.postMessage({ type: 'dcr:nav', view: 'ai' }, '*'); } catch (err) {}
+    /* 现在不是 iframe（独立整页）：直接跳到 AI 助手页，保留 sharecode */
+    var sc = ''; try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (err) {}
+    location.href = '../ai/index.html' + (sc ? '?sharecode=' + encodeURIComponent(sc) : '');
   }
   var _toAI = $('#btnToAI');
   if (_toAI) _toAI.addEventListener('click', goAI);

@@ -25,7 +25,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="../../index.html"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
     document.body.insertBefore(d, document.body.firstChild);
   }
   function tabs() {
@@ -37,10 +37,20 @@
       ['compare', '比', '比对', '../compare/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];
+    /* 线上发布站要求 sharecode：站内链接与顶栏链接都要带上 */
+    var SC = '';
+    try { SC = new URLSearchParams(location.search).get('sharecode') || ''; } catch (e) {}
+    function withSC(u) {
+      if (!SC) return u;
+      var i = u.indexOf('#');
+      var hash = i >= 0 ? u.slice(i) : '';
+      var base = i >= 0 ? u.slice(0, i) : u;
+      return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(SC) + hash;
+    }
     var nav = document.createElement('nav');
     nav.className = 'wdtabs';
     nav.innerHTML = items.map(function (it) {
-      return '<a class="' + (it[0] === me ? 'on' : '') + '" href="' + it[3] + '"><span class="g">' + it[1] + '</span><span>' + it[2] + '</span></a>';
+      return '<a class="' + (it[0] === me ? 'on' : '') + '" href="' + withSC(it[3]) + '"><span class="g">' + it[1] + '</span><span>' + it[2] + '</span></a>';
     }).join('');
     document.body.appendChild(nav);
   }
