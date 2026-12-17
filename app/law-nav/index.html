@@ -58,7 +58,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 <div class="wrap">
   <header class="hero">
     <h1>法律网址导航</h1>
-    <div class="sub">法律人常用站点 · 1070+ 链接，按类别整理，点开即跳</div>
+    <div class="sub">法律人常用站点 · 1000+ 链接，含主流 AI 与搜索引擎，按类别整理，点开即跳</div>
     <div class="q">
       <input id="q" type="search" placeholder="搜站点名 / 关键词，如：裁判文书、仲裁、工商、北大法宝…" autocomplete="off">
       <button class="clr" id="qclr" title="清空" hidden>✕</button>
@@ -82,7 +82,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   /* 大类按数量排序 */
   var gCount = {};
   DATA.forEach(function(d){ gCount[d.g] = (gCount[d.g]||0)+1; });
-  var gOrder = Object.keys(gCount).sort(function(a,b){ return gCount[b]-gCount[a]; });
+  /* AI 助手 / 搜索引擎 置顶，其余按数量排 */
+  var PIN = ['AI 助手', '搜索引擎'];
+  var gOrder = Object.keys(gCount).sort(function(a,b){
+    var pa = PIN.indexOf(a), pb = PIN.indexOf(b);
+    if (pa !== pb) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+    return gCount[b]-gCount[a];
+  });
 
   var catsEl = document.getElementById('cats');
   catsEl.innerHTML = '<button data-g="全部" class="on">全部<span class="n">'+DATA.length+'</span></button>'
