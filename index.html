@@ -185,6 +185,29 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .chip.on{background:var(--teal-soft);border-color:var(--pri);color:var(--pri);font-weight:700}
 .fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
+<link rel="stylesheet" href="./app/_shared/theme.css?v=20261217c">
+<script>
+/* 四套主题（关于页）：读本机 dcr.theme → data-theme；外壳切主题时经 postMessage 通知 */
+(function(){
+  var OK={lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t='lvse';
+  try{ t=localStorage.getItem('dcr.theme')||'lvse'; }catch(e){}
+  if(!OK[t]) t='lvse';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d=e.data; if(d && d.type==='dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme);
+  });
+})();
+</script>
+<style>
+/* 关于页自有变量 → 跟随四套主题（theme.css 给的是 --primary/--bg/--text/--border/--surface/--text-2/--text-3/--primary-soft/--primary-hover） */
+html[data-theme]{}
+html[data-theme] body{background:var(--bg);color:var(--text)}
+:root{ --pri:var(--primary); --pri-deep:var(--primary-hover); --acc:var(--primary); --aux:var(--primary-line);
+       --ink:var(--text); --ink-2:var(--text-2); --ink-3:var(--text-3); --line:var(--border);
+       --paper:var(--surface); --teal-soft:var(--primary-soft); --bar:var(--surface); --field:var(--surface); --on-pri:#fff; }
+html[data-theme="yelan"]{ --on-pri:#0B2745; }
+</style>
 </head>
 <body>
 
