@@ -137,6 +137,7 @@ button.x:hover{border-color:var(--primary)}
         <button class="x" type="button" id="expXlsx">Excel 逐条（.xlsx）</button>
         <button class="x" type="button" id="expMd">Markdown（.md）</button>
         <button class="x" type="button" id="expImg">图片（PNG）</button>
+        <button class="x" type="button" id="expHtml">HTML（方便分享）</button>
       </div>
       <div class="hint" id="expStat">报告只在本地生成，不上传。</div>
     </div>
@@ -607,6 +608,33 @@ button.x:hover{border-color:var(--primary)}
     expMsg('已生成 Markdown 报告。');
   }
 
+  /* ---------- HTML（单文件、自带样式、可发链接/发给别人看） ---------- */
+  function exportHtmlReport(){
+    if(!needDiff()) return;
+    var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>文档比对报告 · ' + esc(nowStr()) + '</title><style>' +
+      'body{margin:0;background:#EEF7F2;color:#314A43;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
+      '.wrap{max-width:900px;margin:0 auto;padding:24px 16px 60px}' +
+      'h2{font-size:19px;margin:0 0 4px}.rmeta{color:#666;font-size:12px;margin-bottom:14px}' +
+      'table{width:100%;border-collapse:collapse;font-size:13px}td{border-bottom:1px solid #D6E6DE;padding:7px 9px;vertical-align:top;white-space:pre-wrap;word-break:break-word}' +
+      'tr.add td{background:#E9F2EC} tr.del td{background:#FBEEE9} tr.mod td{background:#FBF3E2} tr.eq td{color:#4E6B60}' +
+      '.rtag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;margin-right:5px;border:1px solid #ccc}' +
+      '.rtag.add{background:#E9F2EC;color:#2F6B47;border-color:#BBDBC6}.rtag.del{background:#FBEEE9;color:#B4452F;border-color:#EBC7BC}' +
+      '.rtag.mod{background:#FBF3E2;color:#8A6418;border-color:#E7D3A8}.rtag.eq{background:#f1f5f9;color:#64748b}' +
+      '.n{width:32px;color:#7C9A8E;text-align:right}.foot{color:#7C9A8E;font-size:11.5px;margin-top:14px}' +
+      '</style></head><body><div class="wrap">' +
+      '<h2>文档比对报告</h2>' +
+      '<div class="rmeta">比对时间：' + esc(nowStr()) + ' ｜ 差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处（新增 ' + LAST_DIFF.nAdd + ' / 删除 ' + LAST_DIFF.nDel + ' / 修改 ' + LAST_DIFF.nMod + ' / 未变 ' + LAST_DIFF.nEq + '）｜ 原文行数 ' + LAST_DIFF.a.length + ' ｜ 新文行数 ' + LAST_DIFF.b.length + '</div>' +
+      '<table><tbody>' + allRows().map(function(r){
+        var body = r.t==='mod' ? '<div><b>旧：</b>'+esc(r.la)+'</div><div><b>新：</b>'+esc(r.lb)+'</div>' : esc(r.t==='del' ? r.la : (r.t==='add' ? r.lb : r.la));
+        return '<tr class="'+r.t+'"><td class="n">'+r.no+'</td><td><span class="rtag '+r.t+'">'+r.tag+'</span>'+body+'</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<div class="foot">本报告由「文档合规审查助手」比对页本地生成，未上传。</div>' +
+      '</div></body></html>';
+    downloadBlob(new Blob([html], {type:'text/html;charset=utf-8'}), stampName('html'));
+    expMsg('已生成 HTML 报告（单文件，浏览器直接打开，可发给别人看）。');
+  }
+
   /* ---------- Excel 逐条（.xlsx，SheetJS） ---------- */
   function exportXlsx(){
     if(!needDiff()) return;
@@ -729,6 +757,7 @@ button.x:hover{border-color:var(--primary)}
   if (_aiBtn) _aiBtn.addEventListener('click', goAIUp);
 
   $('#expWord').addEventListener('click', exportWord);
+  $('#expHtml').addEventListener('click', exportHtmlReport);
   $('#expPdf').addEventListener('click', exportPdf);
   $('#expXlsx').addEventListener('click', exportXlsx);
   $('#expMd').addEventListener('click', exportMd);
