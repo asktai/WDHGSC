@@ -20,6 +20,14 @@
     + '.wdtop a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#314A43;font-weight:600}'
     + '.wdtop .seal{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(160deg,#579572,#4A8370);color:#fff;font-size:11px;font-weight:700}'
     + '.wdtop .ver{margin-left:auto;font-size:11px;color:#7C9A8E;border:1px solid #D6E6DE;border-radius:999px;padding:1px 8px}'
+    + '.wdtop .wdbtn{appearance:none;background:#fff;border:1px solid #D6E6DE;border-radius:999px;padding:1px 9px;font:inherit;font-size:11px;color:#4E6B60;cursor:pointer}'
+    + '.wdtop .wdbtn:hover{border-color:#579572;color:#579572}'
+    + '.wdtop .wdbtn.on{background:#E3EEEB;border-color:#579572;color:#579572;font-weight:700}'
+    + '.wdthemepop{position:fixed;right:10px;top:44px;z-index:10001;background:#fff;border:1px solid #D6E6DE;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;min-width:120px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}'
+    + '.wdthemepop[hidden]{display:none !important}'
+    + '.wdthemepop button{appearance:none;border:0;background:transparent;font:inherit;font-size:13px;color:#4E6B60;padding:8px 12px;border-radius:8px;text-align:left;cursor:pointer}'
+    + '.wdthemepop button:hover{background:#f1f5f9}'
+    + '.wdthemepop button.on{font-weight:700}'
     + '@media(min-width:900px){.wdtabs{top:0;right:auto;left:0;width:220px;height:100vh;grid-template-columns:1fr;grid-auto-rows:50px;align-content:start;gap:3px;padding:14px 12px;border-top:0;border-right:1px solid #D6E6DE}'
     + '.wdtabs a{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:10px;font-size:13px}'
     + '.wdtabs a.on{background:#E3EEEB}'
@@ -32,8 +40,60 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.4</span>';
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.4</span>'
+      + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
+      + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';
     document.body.insertBefore(d, document.body.firstChild);
+
+    /* ---- 主题按钮：四主题面板 ---- */
+    var themes = [['ink','墨绿'],['indigo','海青'],['crimson','绛红'],['ochre','赭石']];
+    var pop = document.createElement('div');
+    pop.className = 'wdthemepop'; pop.id = 'wdThemePop'; pop.hidden = true;
+    pop.innerHTML = themes.map(function (x) {
+      return '<button type="button" data-theme="' + x[0] + '">' + x[1] + '</button>';
+    }).join('');
+    document.body.appendChild(pop);
+    function curTheme(){ try { return localStorage.getItem('dcr.theme') || 'ink'; } catch(e){ return 'ink'; } }
+    function markTheme(){
+      var c = curTheme();
+      pop.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme') === c); });
+      document.documentElement.setAttribute('data-theme', c);
+    }
+    var tb = d.querySelector('#wdThemeBtn');
+    if (tb) {
+      tb.addEventListener('click', function(e){ e.stopPropagation(); pop.hidden = !pop.hidden; markTheme(); });
+      pop.querySelectorAll('button').forEach(function(b){
+        b.addEventListener('click', function(){
+          var th = this.getAttribute('data-theme');
+          try { localStorage.setItem('dcr.theme', th); } catch(e){}
+          document.documentElement.setAttribute('data-theme', th);
+          pop.hidden = true;
+        });
+      });
+      document.addEventListener('click', function(e){
+        if (e.target && e.target.closest && e.target.closest('#wdThemePop')) return;
+        pop.hidden = true;
+      });
+    }
+    markTheme();
+
+    /* ---- 登录按钮：WDCloud.signIn / 已登录点一下退出 ---- */
+    var lb = d.querySelector('#wdLoginBtn');
+    if (lb) {
+      var sess = null;
+      function paintLogin(){
+        if (sess && sess.user) { lb.textContent = '退出'; lb.classList.add('on'); lb.title = '已登录（点一下退出）'; }
+        else { lb.textContent = '登录'; lb.classList.remove('on'); lb.title = '用 WorkBuddy 账号登录'; }
+      }
+      lb.addEventListener('click', function(){
+        if (!window.WDCloud) { lb.title = '云服务未加载'; return; }
+        if (sess && sess.user) window.WDCloud.signOut(); else window.WDCloud.signIn();
+      });
+      if (window.WDCloud) {
+        window.WDCloud.bootstrap().then(function(s){ sess = s || null; paintLogin(); });
+        window.WDCloud.onAuth(function(s){ sess = s || null; paintLogin(); });
+      }
+    }
   }
   function tabs() {
     /* 底部只放 5 个：审合同 / 写合同 / 问AI / 读文档 / 更多（查法规、比对、关于 收进「更多」） */
