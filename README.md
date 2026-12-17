@@ -17,7 +17,7 @@ GitHub Pages 发布站，内容随版更新（与 WorkBuddy 资料库同一版�
 | `downloads/doc-compliance-review.zip` | 纯 ZIP（解压得 `doc-compliance-review/` 文件夹） |
 | `downloads/doc-compliance-review-universal.zip` | 通用版（平台校验 name 为 ASCII 时用） |
 
-当前版本：**v3.68.3**（2026-12-16）
+当前版本：**v3.68.4**（2026-12-16）
 
 ## 说明
 
