@@ -139,12 +139,18 @@ button.x:hover{border-color:var(--primary)}
         <button class="x" type="button" id="expImg">图片（PNG）</button>
         <button class="x" type="button" id="expHtml">HTML（方便分享）</button>
       </div>
+      <div class="exportrow" style="margin-top:6px">
+        <button class="x" type="button" id="shCopyRich">复制（富文本·粘微信/飞书）</button>
+        <button class="x" type="button" id="shCopyMd">复制 Markdown</button>
+        <button class="x" type="button" id="shLink">生成分享链接</button>
+      </div>
       <div class="hint" id="expStat">报告只在本地生成，不上传。</div>
     </div>
   </div>
 </div>
 <div id="reportWrap" aria-hidden="true"></div>
 <script src="../_shared/cloud.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/tabs.js" data-tab="compare"></script>
 <script>
 (function(){
@@ -755,6 +761,73 @@ button.x:hover{border-color:var(--primary)}
   }
   var _aiBtn = document.getElementById('btnAIUp');
   if (_aiBtn) _aiBtn.addEventListener('click', goAIUp);
+
+
+  /* ================= 分享：复制富文本 / 复制 MD / 生成分享链接 ================= */
+  function reportPlainText(){
+    var rs = allRows(), L = [];
+    L.push('文档比对报告');
+    L.push('比对时间：' + nowStr() + '　差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处（新增 ' + LAST_DIFF.nAdd + ' / 删除 ' + LAST_DIFF.nDel + ' / 修改 ' + LAST_DIFF.nMod + ' / 未变 ' + LAST_DIFF.nEq + '）');
+    L.push('');
+    rs.forEach(function(r){
+      L.push('[' + r.no + '] ' + r.tag + '　' + (r.t==='mod' ? ('旧：' + r.la + ' ／ 新：' + r.lb) : (r.t==='del' ? r.la : r.lb)));
+    });
+    return L.join('\n');
+  }
+  if ($('#shCopyRich')) $('#shCopyRich').addEventListener('click', function(){
+    if (!needDiff()) return;
+    var html = '<h2>文档比对报告</h2>' + buildReportHtml();
+    WDShare.copyHtml(html, reportPlainText()).then(function(){ expMsg('已复制富文本（可直接粘到微信／飞书／钉钉／邮件）。'); });
+  });
+  if ($('#shCopyMd')) $('#shCopyMd').addEventListener('click', function(){
+    if (!needDiff()) return;
+    var rs = allRows(), L = ['# 文档比对报告', '', '- 比对时间：' + nowStr(), '- 差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处'];
+    rs.forEach(function(r){
+      L.push('- ' + r.tag + '：' + (r.t==='mod' ? ('旧：' + r.la + ' → 新：' + r.lb) : (r.t==='del' ? r.la : r.lb)));
+    });
+    WDShare.copyText(L.join('\n')).then(function(){ expMsg('已复制 Markdown。'); });
+  });
+  if ($('#shLink')) $('#shLink').addEventListener('click', function(){
+    if (!needDiff()) return;
+    var payload = { kind:'compare', title:'文档比对报告', text: reportPlainText(), at: nowStr() };
+    WDShare.makeShareUrl(payload).then(function(url){
+      /* 取 content 放剪贴板 + 弹出框展示 */
+      var box = document.getElementById('shBox');
+      if (!box) {
+        box = document.createElement('div'); box.id = 'shBox';
+        box.style.cssText = 'margin-top:8px;padding:8px 10px;border:1px dashed var(--border);border-radius:8px;font-size:12px;word-break:break-all';
+        document.querySelector('#expStat').parentNode.appendChild(box);
+      }
+      box.innerHTML = '<span style="color:var(--text-3)">分享链接（对方打开即看）：</span><br><input id="shUrlInput" readonly value="' + esc(url) + '" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-top:4px">' +
+        '<button class="x" type="button" id="shCopyUrl" style="margin-top:6px">复制链接</button>';
+      box.querySelector('#shCopyUrl').addEventListener('click', function(){
+        WDShare.copyText(url).then(function(){ expMsg('已复制分享链接。'); });
+      });
+      expMsg('分享链接已生成（内容已压进链接，无需上传）。');
+    }).catch(function(e){ expMsg('生成分享链接失败：' + e.message); });
+  });
+
+  /* 接收端：打开带 #sh= 的链接 → 直接展示分享内容 */
+  (function(){
+    var got = WDShare.readShared();
+    if (got && got._needLZ) {
+      WDShare.loadLZ().then(function(){ var g2 = WDShare.readShared(); if (g2 && !g2._needLZ) renderShared(g2); });
+      return;
+    }
+    if (got) renderShared(got);
+    function renderShared(s){
+      if (!s || !s.text) return;
+      var panel = document.getElementById('result');
+      if (panel) panel.hidden = false;
+      var div = document.createElement('div');
+      div.style.cssText = 'margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:#fff';
+      div.innerHTML = '<div style="font-weight:700;margin-bottom:6px">' + esc(s.title || '分享的内容') + '</div>' +
+        '<div style="font-size:11.5px;color:var(--text-3);margin-bottom:8px">' + esc(s.at || '') + ' ｜ 来自分享链接（内容在链接里，未上传）</div>' +
+        '<pre style="white-space:pre-wrap;word-break:break-word;font:13px/1.8 inherit;margin:0">' + esc(s.text) + '</pre>';
+      var host = document.querySelector('.wrap') || document.body;
+      host.insertBefore(div, host.firstChild);
+    }
+  })();
 
   $('#expWord').addEventListener('click', exportWord);
   $('#expHtml').addEventListener('click', exportHtmlReport);

@@ -326,6 +326,8 @@
           </div>
         </div>
         <div class="actions">
+          <button class="btn" id="btn-copy-rich" disabled>复制富文本（粘微信/飞书）</button>
+          <button class="btn" id="btn-share" disabled>生成分享链接</button>
           <button class="btn" id="btn-copy" disabled>复制全文</button>
           <button class="btn" id="btn-md" disabled>下载 .md</button>
           <button class="btn" id="btn-docx" disabled>下载 .docx</button>
@@ -796,7 +798,7 @@
     $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字"
       + (miss.length ? " · 未填：" + miss.join("、") + "（草稿中已标【待定】）" : " · 要素已齐");
 
-    ["btn-copy","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = false; });
+    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = false; });
   }
 
   // ---------- 操作 ----------
@@ -810,7 +812,7 @@
     $("out").innerHTML = '<div class="empty">填好左边的要素，点「生成草案」。</div>';
     $("meta").textContent = "";
     lastText = "";
-    ["btn-copy","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = true; });
+    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = true; });
   };
 
   $("btn-copy").onclick = function(){
@@ -841,6 +843,36 @@
   };
 
   $("btn-print").onclick = function(){ window.print(); };
+
+  /* 复制富文本（微信/飞书/钉钉/邮件可直接粘）/ 生成分享链接（内容压进 URL） */
+  $("btn-copy-rich").onclick = function(){
+    if (!lastText) return;
+    var html = WDShare.textToHtml(lastText, {title: draftBase()});
+    WDShare.copyHtml(html, lastText).then(function(){
+      var b = $("btn-copy-rich"), o = b.textContent;
+      b.textContent = "已复制（粘到微信/飞书即可）";
+      setTimeout(function(){ b.textContent = o; }, 1600);
+    });
+  };
+  $("btn-share").onclick = function(){
+    if (!lastText) return;
+    var payload = { kind:"draft", title: draftBase(), text: lastText, at: new Date().toLocaleString() };
+    WDShare.makeShareUrl(payload).then(function(url){
+      var box = document.getElementById("shBox");
+      if (!box) {
+        box = document.createElement("div"); box.id = "shBox";
+        box.style.cssText = "margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:12px;word-break:break-all;background:#fff";
+        document.querySelector(".actions").parentNode.appendChild(box);
+      }
+      box.innerHTML = '<span style="color:#7C9A8E">分享链接（对方打开即看全部内容）：</span><br>' +
+        '<input id="shUrlInput" readonly value="' + WDShare.esc(url) + '" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-top:4px">' +
+        '<button class="btn" type="button" id="shCopyUrl" style="margin-top:6px">复制链接</button>';
+      box.querySelector("#shCopyUrl").addEventListener("click", function(){
+        WDShare.copyText(url).then(function(){ var b=this; this.textContent="已复制"; setTimeout(function(){},600); }.bind(this));
+      });
+    }).catch(function(e){ alert("生成分享链接失败：" + e.message); });
+  };
+
 
   /* ---------- 新增导出：.txt / .html / .docx / .xlsx（纯前端，零上传） ---------- */
   var CDN_ZIP='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
@@ -1210,11 +1242,28 @@
 
   $("btn-ai").onclick = aiPolish;
 
+  /* 接收端：打开带 #sh= 的分享链接 → 直接把内容塞进草案区 */
+  (function(){
+    function applyShared(s){
+      if (!s || !s.text) return;
+      var out = document.getElementById("out");
+      if (!out) return;
+      out.classList.remove("empty");
+      out.textContent = s.text;
+      var meta = document.getElementById("meta");
+      setTimeout(function(){ if (meta) meta.textContent = "来自分享链接：" + (s.title || "草案") + " ｜ " + (s.at || "") + "（可直接点「打印 / 存 PDF」或「下载 .docx」）"; }, 0);
+    }
+    var got = window.WDShare ? WDShare.readShared() : null;
+    if (got && got._needLZ) { WDShare.loadLZ().then(function(){ var g2=WDShare.readShared(); if (g2 && !g2._needLZ) applyShared(g2); }); }
+    else if (got) applyShared(got);
+  })();
+
   // 初始化
   syncLabels();
   aiInit();
 })();
 </script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/tabs.js" data-tab="draft"></script>
 </body>
 </html>
