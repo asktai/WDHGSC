@@ -104,12 +104,12 @@
       ['read', '读', '读文档', '../read/index.html']
     ];
     var moreItems = [
+      ['desens', '脱', '脱敏', '../desensitize/index.html'],
+      ['compare', '比', '比对', '../compare/index.html'],
       ['law', '法', '查法规', '../law-search/index.html'],
       ['calc', '算', '算金额', '../legal-calc/index.html'],
-      ['compare', '比', '比对', '../compare/index.html'],
       ['calendar', '历', '老皇历', '../calendar/index.html'],
       ['wizard', '知', '知薇工坊', '../wizard/index.html'],
-      ['desens', '脱', '脱敏', '../desensitize/index.html'],
       ['nav', '导', '法律网址导航', '../law-nav/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];
