@@ -141,7 +141,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   position:fixed;left:0;right:0;bottom:0;z-index:30;
   height:calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom:env(safe-area-inset-bottom, 0px);
-  display:grid;grid-template-columns:repeat(6,1fr);
+  display:grid;grid-template-columns:repeat(5,1fr);
   background:var(--bar);backdrop-filter:blur(10px);
   border-top:1px solid var(--line);
 }
@@ -152,6 +152,13 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 }
 .tab .g{font-size:16px;line-height:1}
 .tab.on{color:var(--pri);font-weight:700}
+  .moremenu{position:fixed;right:10px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 8px);
+    z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px;
+    box-shadow:0 8px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;min-width:150px}
+  .moremenu button{appearance:none;border:0;background:transparent;font:inherit;font-size:13px;
+    color:var(--ink-2);padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer}
+  .moremenu button:hover{background:var(--surface-2)}
+  .moremenu .g{font-size:14px;width:18px;text-align:center}
 
 /* 宽屏：底栏改左侧竖栏 */
 @media (min-width:900px){
@@ -201,12 +208,15 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 <nav class="tabbar">
   <button class="tab" data-go="review"><span class="g">审</span><span>审合同</span></button>
   <button class="tab" data-go="draft"><span class="g">写</span><span>写合同</span></button>
-  <button class="tab" data-go="law"><span class="g">法</span><span>查法规</span></button>
   <button class="tab" data-go="ai"><span class="g">问</span><span>问AI</span></button>
   <button class="tab" data-go="read"><span class="g">读</span><span>读文档</span></button>
-  <button class="tab" data-go="compare"><span class="g">比</span><span>比对</span></button>
-  <button class="tab on" data-go="about"><span class="g">关</span><span>关于</span></button>
+  <button class="tab" id="tabMore" type="button"><span class="g">⋯</span><span>更多</span></button>
 </nav>
+<div class="moremenu" id="tabMoreMenu" hidden>
+  <button type="button" data-go="law"><span class="g">法</span>查法规</button>
+  <button type="button" data-go="compare"><span class="g">比</span>比对</button>
+  <button type="button" data-go="about"><span class="g">关</span>关于</button>
+</div>
 
 <script src="./app/_shared/cloud.js"></script>
 <script>
@@ -429,8 +439,19 @@ document.addEventListener('click', function(e){
     if (target === 'works') { target = 'about'; }
     location.hash = '#/' + target;
     var m = $('#moreMenu'); if (m) m.hidden = true;
+    var tm = $('#tabMoreMenu'); if (tm) tm.hidden = true;
   }
 });
+
+/* 底部「更多」菜单：查法规 / 比对 / 关于 */
+(function(){
+  var b = $('#tabMore'), m = $('#tabMoreMenu');
+  if (!b || !m) return;
+  b.addEventListener('click', function(e){ e.stopPropagation(); m.hidden = !m.hidden; });
+  document.addEventListener('click', function(e){
+    if (!e.target.closest || !e.target.closest('#tabMoreMenu')) m.hidden = true;
+  });
+})();
 
 /* 更多菜单（算金额收进来） */
 (function(){
