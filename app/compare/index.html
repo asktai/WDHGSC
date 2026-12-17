@@ -100,6 +100,7 @@ button.x:hover{border-color:var(--primary)}
     <button type="button" id="btnRun">开始比对</button>
     <button class="ghost" type="button" id="btnSample">填入样例</button>
     <button class="ghost" type="button" id="btnSwap">交换左右</button>
+    <button class="ghost" type="button" id="btnReport">生成比对报告</button>
   </div>
   <div class="hint" id="status">支持 .docx（Word 2007+，读正文，不保留格式）。.</div>
 
@@ -285,6 +286,12 @@ button.x:hover{border-color:var(--primary)}
   }
 
   $('#btnRun').addEventListener('click', function(){ _t0 = Date.now(); paint(); });
+  $('#btnReport').addEventListener('click', function(){
+    if (!LAST_DIFF) paint();          /* 还没比对过：先跑一遍 */
+    var box = document.getElementById('expStat');
+    if (box) { box.scrollIntoView({behavior:'smooth', block:'center'}); }
+    expMsg('在下面选格式：Word / PDF / Excel 逐条 / MD / 图片。');
+  });
   $('#btnSwap').addEventListener('click', function(){ var x = ta.value; ta.value = tb.value; tb.value = x; });
   $('#btnSample').addEventListener('click', function(){
     ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 5% 计算。';
