@@ -50,6 +50,26 @@ table.diff tr.eq td{color:var(--text-2)}
 .tag.eq{background:#F1F5F9;color:#64748B;border:1px solid #E2E8F0}
 .muted{color:var(--text-3);font-size:12.5px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-bottom:8px}
+/* ---------- 导出区（Word / PDF / Excel 逐条 / MD / 图片） ---------- */
+.exportrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button.x{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:6px 12px;font-size:12.5px}
+button.x:hover{border-color:var(--primary)}
+#reportWrap{position:fixed;left:-99999px;top:0;background:#fff;width:1080px;padding:28px 32px;color:#222;font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#reportWrap h2{font-size:19px;margin:0 0 4px}
+#reportWrap .rmeta{color:#666;font-size:11.5px;margin-bottom:12px}
+#reportWrap table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+#reportWrap td{border-bottom:1px solid #e2e8f0;padding:5px 7px;vertical-align:top;white-space:pre-wrap;word-break:break-word}
+#reportWrap tr.add td{background:#E9F2EC}
+#reportWrap tr.del td{background:#FBEEE9}
+#reportWrap tr.mod td{background:#FBF3E2}
+#reportWrap tr.eq td{color:#555}
+#reportWrap .rtag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px;margin-right:5px;border:1px solid #ccc}
+#reportWrap .rtag.add{background:#E9F2EC;color:#2F6B47;border-color:#BBDBC6}
+#reportWrap .rtag.del{background:#FBEEE9;color:#B4452F;border-color:#EBC7BC}
+#reportWrap .rtag.mod{background:#FBF3E2;color:#8A6418;border-color:#E7D3A8}
+#reportWrap .rtag.eq{background:#f1f5f9;color:#64748b}
+#reportWrap .rstat{display:flex;gap:16px;font-size:12.5px;margin-bottom:10px}
+
 </style>
 </head>
 <body>
@@ -97,8 +117,20 @@ table.diff tr.eq td{color:var(--text-2)}
       <span><span class="tag eq">= 未变</span></span>
     </div>
     <table class="diff"><tbody id="diffBody"></tbody></table>
+    <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
+      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">生成比对报告</div>
+      <div class="exportrow">
+        <button class="x" type="button" id="expWord">Word（.doc）</button>
+        <button class="x" type="button" id="expPdf">PDF</button>
+        <button class="x" type="button" id="expXlsx">Excel 逐条（.xlsx）</button>
+        <button class="x" type="button" id="expMd">Markdown（.md）</button>
+        <button class="x" type="button" id="expImg">图片（PNG）</button>
+      </div>
+      <div class="hint" id="expStat">报告只在本地生成，不上传。</div>
+    </div>
   </div>
 </div>
+<div id="reportWrap" aria-hidden="true"></div>
 <script src="../_shared/cloud.js"></script>
 <script src="../_shared/tabs.js" data-tab="compare"></script>
 <script>
@@ -211,6 +243,7 @@ table.diff tr.eq td{color:var(--text-2)}
 
   function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
+  var LAST_DIFF = null;   /* 导出用：最近一次比对的数据 */
   function paint(){
     var a = splitLines(ta.value), b = splitLines(tb.value);
     var ops = diffLines(a, b);
@@ -235,6 +268,7 @@ table.diff tr.eq td{color:var(--text-2)}
     $('#diffBody').innerHTML = rows || '<tr><td class="muted" colspan="2">两份内容一模一样，无差异。</td></tr>';
     $('#result').hidden = false;
     statusEl.textContent = '比对完成：' + (nAdd + nDel + nMod) + ' 处差异（新增 ' + nAdd + ' / 删除 ' + nDel + ' / 修改 ' + nMod + '）';
+    LAST_DIFF = { a: a, b: b, ops: ops, nAdd: nAdd, nDel: nDel, nMod: nMod, nEq: nEq, at: new Date() };
     pushCompareStats(nAdd, nDel, nMod, nEq);
   }
 
@@ -256,6 +290,204 @@ table.diff tr.eq td{color:var(--text-2)}
     ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 5% 计算。';
     tb.value = '第一条 甲方应在合同签订后 15 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 10% 计算。\n第四条 争议由甲方所在地法院管辖。';
   });
+
+  /* ================= 生成比对报告（Word / PDF / Excel 逐条 / MD / 图片） ================= */
+  var expStat = $('#expStat');
+  function expMsg(m){ if (expStat) expStat.textContent = m; }
+
+  function safeName(s){ return String(s||'').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40) || '比对报告'; }
+  function nowStr(){
+    var d = LAST_DIFF && LAST_DIFF.at ? LAST_DIFF.at : new Date();
+    function z(n){ return n<10?'0'+n:''+n; }
+    return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());
+  }
+  function stampName(ext){
+    var d = new Date(); function z(n){return n<10?'0'+n:''+n;}
+    return '比对报告_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.'+ext;
+  }
+  function needDiff(){
+    if (!LAST_DIFF){ expMsg('请先点「开始比对」生成差异，再导出报告。'); return false; }
+    return true;
+  }
+  /* 一条操作 → {tag, 旧, 新} */
+  function rowOf(op){
+    var a=LAST_DIFF.a, b=LAST_DIFF.b;
+    var la = op.a !== undefined ? a[op.a] : '';
+    var lb = op.b !== undefined ? b[op.b] : '';
+    if (op.t==='eq')  return {t:'eq',  la:la, lb:lb, tag:'未变'};
+    if (op.t==='add') return {t:'add', la:'', lb:lb, tag:'新增'};
+    if (op.t==='del') return {t:'del', la:la, lb:'', tag:'删除'};
+    return {t:'mod', la:la, lb:lb, tag:'修改'};
+  }
+  function allRows(){
+    return LAST_DIFF.ops.map(function(op, i){
+      var r = rowOf(op); r.no = i+1; r.lineA = (op.a!==undefined?op.a+1:''); r.lineB=(op.b!==undefined?op.b+1:''); return r;
+    });
+  }
+  /* 报告 HTML（Word 与图片/PDF 共用同一份内容） */
+  function buildReportHtml(){
+    var rs = allRows();
+    var rows = rs.map(function(r){
+      var body;
+      if (r.t==='mod') body = '<div><b>旧：</b>'+esc(r.la)+'</div><div><b>新：</b>'+esc(r.lb)+'</div>';
+      else body = esc(r.t==='del' ? r.la : (r.t==='add' ? r.lb : r.la));
+      return '<tr class="'+r.t+'"><td style="width:30px;color:#888;text-align:right">'+r.no+'</td><td><span class="rtag '+r.t+'">'+r.tag+'</span>'+body+'</td></tr>';
+    }).join('');
+    return '<h2>文档比对报告</h2>' +
+      '<div class="rmeta">比对时间：'+esc(nowStr())+' ｜ 差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）｜ 本地生成，未上传</div>' +
+      '<div class="rstat"><span>原文行数 '+LAST_DIFF.a.length+'</span><span>新文行数 '+LAST_DIFF.b.length+'</span></div>' +
+      '<table><colgroup><col style="width:34px"><col></colgroup><tbody>'+rows+'</tbody></table>';
+  }
+  function downloadBlob(blob, name){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function loadScript(src, check){
+    return new Promise(function(res, rej){
+      if (window[check]) { res(window[check]); return; }
+      var s=document.createElement('script'); s.src=src;
+      s.onload=function(){ res(window[check]); }; s.onerror=function(){ rej(new Error('加载失败：'+src.split('/').pop())); };
+      document.head.appendChild(s);
+    });
+  }
+  var CDN_H2C='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+  var CDN_PDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+  var CDN_XLS='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+
+  /* ---------- Word（.doc：带样式 HTML，Word/WPS 打开即为文档） ---------- */
+  function exportWord(){
+    if(!needDiff()) return;
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
+      '<style>' +
+      'body{font:12pt "宋体",SimSun,sans-serif;line-height:1.6}' +
+      'h2{font-size:15pt;margin:0 0 6pt}' +
+      '.rmeta{font-size:9pt;color:#666;margin-bottom:8pt}' +
+      'table{width:100%;border-collapse:collapse}' +
+      'td{border:1px solid #ccc;padding:4pt 6pt;vertical-align:top;font-size:10.5pt}' +
+      'tr.add td{background:#E9F2EC} tr.del td{background:#FBEEE9} tr.mod td{background:#FBF3E2}' +
+      '.rtag{font-weight:bold;margin-right:4px}' +
+      '.rtag.add{color:#2F6B47} .rtag.del{color:#B4452F} .rtag.mod{color:#8A6418} .rtag.eq{color:#64748b}' +
+      '</style></head><body>'+buildReportHtml()+'</body></html>';
+    var blob = new Blob(['\ufeff'+html], {type:'application/msword'});
+    downloadBlob(blob, stampName('doc'));
+    expMsg('已生成 Word 报告（.doc，可用 Word/WPS 打开）。');
+  }
+
+  /* ---------- Markdown ---------- */
+  function exportMd(){
+    if(!needDiff()) return;
+    var rs = allRows();
+    var lines = [];
+    lines.push('# 文档比对报告');
+    lines.push('');
+    lines.push('- 比对时间：'+nowStr());
+    lines.push('- 差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）');
+    lines.push('- 原文行数：'+LAST_DIFF.a.length+' ｜ 新文行数：'+LAST_DIFF.b.length);
+    lines.push('');
+    lines.push('| # | 类型 | 原文行 | 新文行 | 内容 |');
+    lines.push('|---|---|---|---|---|');
+    rs.forEach(function(r){
+      var content = r.t==='mod' ? ('旧：'+r.la.replace(/\|/g,'\\|')+' <br> 新：'+r.lb.replace(/\|/g,'\\|'))
+                  : (r.t==='del' ? r.la.replace(/\|/g,'\\|') : (r.t==='add' ? r.lb.replace(/\|/g,'\\|') : r.la.replace(/\|/g,'\\|')));
+      lines.push('| '+r.no+' | '+r.tag+' | '+r.lineA+' | '+r.lineB+' | '+content.replace(/\n/g,' ') +' |');
+    });
+    lines.push('');
+    lines.push('*本报告由「文档合规审查助手」比对页本地生成，未上传。*');
+    downloadBlob(new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'}), stampName('md'));
+    expMsg('已生成 Markdown 报告。');
+  }
+
+  /* ---------- Excel 逐条（.xlsx，SheetJS） ---------- */
+  function exportXlsx(){
+    if(!needDiff()) return;
+    expMsg('正在加载 Excel 组件…');
+    loadScript(CDN_XLS, 'XLSX').then(function(X){
+      var rs = allRows();
+      var data = [['序号','类型','原文行','新文行','原文','新版','说明']];
+      rs.forEach(function(r){
+        data.push([r.no, r.tag, r.lineA, r.lineB, r.la, r.lb,
+          r.t==='eq'?'未变化':(r.t==='add'?'新增行':(r.t==='del'?'删除行':'修改'))]);
+      });
+      var ws = X.utils.aoa_to_sheet(data);
+      ws['!cols'] = [ {wch:6},{wch:8},{wch:8},{wch:8},{wch:60},{wch:60},{wch:12} ];
+      var wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, ws, '比对逐条');
+      X.writeFile(wb, stampName('xlsx'));
+      expMsg('已生成 Excel 报告（.xlsx，逐条在列）。');
+    }).catch(function(e){ expMsg('Excel 组件加载失败：' + e.message); });
+  }
+
+  /* ---------- PNG 图片 / PDF（html2canvas 截图 → PNG 或 jsPDF 嵌图） ---------- */
+  function renderReportPng(){
+    var wrap = document.getElementById('reportWrap');
+    wrap.innerHTML = buildReportHtml();
+    wrap.style.display = 'block';
+    return loadScript(CDN_H2C, 'html2canvas').then(function(h2c){
+      return h2c(wrap, {backgroundColor:'#FFFFFF', scale:1.5, logging:false}).then(function(canvas){
+        wrap.style.display='none';
+        return canvas;
+      });
+    }).catch(function(e){
+      wrap.style.display='none';
+      throw e;
+    });
+  }
+  function exportPng(){
+    if(!needDiff()) return;
+    expMsg('正在生成图片…');
+    renderReportPng().then(function(canvas){
+      canvas.toBlob(function(blob){
+        if(!blob){ expMsg('图片生成失败。'); return; }
+        downloadBlob(blob, stampName('png'));
+        expMsg('已生成图片报告（PNG）。');
+      }, 'image/png');
+    }).catch(function(e){ expMsg('图片生成失败：' + e.message); });
+  }
+  function exportPdf(){
+    if(!needDiff()) return;
+    expMsg('正在生成 PDF…');
+    renderReportPng().then(function(canvas){
+      return loadScript(CDN_PDF, 'jspdf').then(function(jsPDFNS){
+        var J = (jsPDFNS && jsPDFNS.jsPDF) ? jsPDFNS : (window.jspdf && window.jspdf.jsPDF ? window.jspdf : null);
+        if(!J) throw new Error('jsPDF 未就绪');
+        var pdf = new J.jsPDF({unit:'pt', format:'a4', orientation:'p'});
+        var pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+        var margin = 24;
+        var imgW = pageW - margin*2;
+        var ratio = canvas.height / canvas.width;
+        var drawH = imgW * ratio;
+        var img = canvas.toDataURL('image/jpeg', 0.85);
+        if (drawH <= pageH - margin*2) {
+          pdf.addImage(img, 'JPEG', margin, margin, imgW, drawH);
+        } else {
+          /* 长图切片分页 */
+          var pxPerPt = canvas.height / drawH;
+          var sliceH = (pageH - margin*2) * pxPerPt;
+          var y = 0, first = true;
+          while (y < canvas.height) {
+            var h = Math.min(sliceH, canvas.height - y);
+            var c = document.createElement('canvas');
+            c.width = canvas.width; c.height = h;
+            c.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+            if (!first) pdf.addPage();
+            first = false;
+            pdf.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', margin, margin, imgW, h / pxPerPt);
+            y += h;
+          }
+        }
+        pdf.save(stampName('pdf'));
+        expMsg('已生成 PDF 报告。');
+      });
+    }).catch(function(e){ expMsg('PDF 生成失败：' + e.message); });
+  }
+
+  $('#expWord').addEventListener('click', exportWord);
+  $('#expPdf').addEventListener('click', exportPdf);
+  $('#expXlsx').addEventListener('click', exportXlsx);
+  $('#expMd').addEventListener('click', exportMd);
+  $('#expImg').addEventListener('click', exportPng);
 })();
 </script>
 </body>
