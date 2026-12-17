@@ -67,6 +67,13 @@
           var th = this.getAttribute('data-theme');
           try { localStorage.setItem('dcr.theme', th); } catch(e){}
           document.documentElement.setAttribute('data-theme', th);
+          /* 通知所有 iframe / 子页（同一 origin 与跨 origin 都发）——子页监听了 dcr:theme */
+          try {
+            var fr = document.querySelectorAll('iframe');
+            for (var i = 0; i < fr.length; i++) {
+              try { fr[i].contentWindow && fr[i].contentWindow.postMessage({type:'dcr:theme', theme:th}, '*'); } catch(e2){}
+            }
+          } catch(e){}
           pop.hidden = true;
         });
       });
