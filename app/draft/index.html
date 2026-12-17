@@ -114,10 +114,10 @@
   button.btn.warn:hover{background:#fef3c7;border-color:#f59e0b;color:#7c2d12}
 
   @media print{
-    body{background:#fff}
+    body{background:var(--surface)}
     .layout{display:block}
     .left,.actions,.hint,.warnbox,.aipanel,.aifold,header.top .lead{display:none!important}
-    .preview{border:0;background:#fff;max-height:none;padding:0;font-size:12pt}
+    .preview{border:0;background:var(--surface);max-height:none;padding:0;font-size:12pt}
     .card{border:0;box-shadow:none}
     .card .hd{display:none}
   }
@@ -126,10 +126,10 @@
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
-  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
-  var t = 'ink';
-  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
-  if (!OK[t]) t = 'ink';
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
     var d = e.data;
@@ -861,7 +861,7 @@
       var box = document.getElementById("shBox");
       if (!box) {
         box = document.createElement("div"); box.id = "shBox";
-        box.style.cssText = "margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:12px;word-break:break-all;background:#fff";
+        box.style.cssText = "margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:12px;word-break:break-all;background:var(--surface)";
         document.querySelector(".actions").parentNode.appendChild(box);
       }
       box.innerHTML = '<span style="color:#7C9A8E">分享链接（对方打开即看全部内容）：</span><br>' +
@@ -908,7 +908,7 @@
     var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>' + dEsc(draftBase()) + '</title><style>' +
       'body{margin:0;background:#EEF7F2;color:#314A43;font:15px/1.95 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
-      '.wrap{max-width:820px;margin:0 auto;padding:26px 18px 60px;background:#fff;min-height:100vh}' +
+      '.wrap{max-width:820px;margin:0 auto;padding:26px 18px 60px;background:var(--surface);min-height:100vh}' +
       'h1{font-size:20px;text-align:center;margin:0 0 18px}' +
       'p{margin:0 0 8px;white-space:pre-wrap;word-break:break-word}' +
       'p.clause{font-weight:700;margin-top:14px}' +

@@ -46,14 +46,14 @@
     document.body.insertBefore(d, document.body.firstChild);
 
     /* ---- 主题按钮：四主题面板 ---- */
-    var themes = [['ink','墨绿'],['indigo','海青'],['crimson','绛红'],['ochre','赭石']];
+    var themes = [['lvse','青出于蓝'],['shuilv','水绿'],['chenxuan','陈宣'],['yelan','暗夜蓝']];
     var pop = document.createElement('div');
     pop.className = 'wdthemepop'; pop.id = 'wdThemePop'; pop.hidden = true;
     pop.innerHTML = themes.map(function (x) {
       return '<button type="button" data-theme="' + x[0] + '">' + x[1] + '</button>';
     }).join('');
     document.body.appendChild(pop);
-    function curTheme(){ try { return localStorage.getItem('dcr.theme') || 'ink'; } catch(e){ return 'ink'; } }
+    function curTheme(){ try { return localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){ return 'lvse'; } }
     function markTheme(){
       var c = curTheme();
       pop.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme') === c); });

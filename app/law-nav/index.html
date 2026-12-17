@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23579572'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E法%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../_shared/theme.css?v=20261217">
 <script>
-(function(){ var OK={ink:1,indigo:1,crimson:1,ochre:1}; var t='ink'; try{ t=localStorage.getItem('dcr.theme')||'ink'; }catch(e){} if(!OK[t]) t='ink'; document.documentElement.setAttribute('data-theme',t);
+(function(){ var OK={lvse:1,shuilv:1,chenxuan:1,yelan:1}; var t='lvse'; try{ t=localStorage.getItem('dcr.theme')||'lvse'; }catch(e){} if(!OK[t]) t='lvse'; document.documentElement.setAttribute('data-theme',t);
   window.addEventListener('message', function(e){ var d=e.data; if (d && d.type==='dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme); });
 })();
 </script>
@@ -20,13 +20,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .hero h1{font-size:20px;letter-spacing:.5px}
 .hero .sub{font-size:12px;color:var(--text-3);margin-top:4px}
 .q{position:relative;margin:12px auto 0;max-width:520px}
-.q input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:24px;font:inherit;font-size:14px;background:#fff;color:var(--text);outline:none;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.q input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:24px;font:inherit;font-size:14px;background:var(--surface);color:var(--text);outline:none;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .q input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
 .q .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--text-3);font-size:16px;cursor:pointer;padding:4px 8px}
 .stat{text-align:center;font-size:12px;color:var(--text-3);margin:10px 0 2px}
 /* 折叠式分类（手风琴） */
 .acc{margin-top:8px}
-.sec{border:1px solid var(--border);border-radius:10px;background:#fff;margin-bottom:8px;overflow:hidden}
+.sec{border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:8px;overflow:hidden}
 .sec>.h{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 .sec>.h:hover{background:#FAFDFB}
 .sec>.h .nm{font-size:14px;font-weight:600;color:var(--text)}
@@ -37,7 +37,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .sec.open>.b{display:block}
 /* 卡片网格：更紧凑 */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.link{display:block;text-decoration:none;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;transition:box-shadow .15s,border-color .15s}
+.link{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;transition:box-shadow .15s,border-color .15s}
 .link:hover{box-shadow:0 3px 12px rgba(15,23,42,.12);border-color:var(--pri)}
 .link .t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
 .link .d{font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

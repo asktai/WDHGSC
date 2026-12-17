@@ -43,10 +43,10 @@ header .sub{font-size:.8rem;opacity:.85;margin-top:.35rem}
 .btn{padding:.62rem 1rem;border:1px solid var(--primary);background:var(--primary);color:#fff;
   border-radius:8px;font-size:.87rem;cursor:pointer;font-family:inherit;white-space:nowrap}
 .btn:hover{background:var(--primary-hover)}
-.btn.ghost{background:#fff;color:var(--primary)}
+.btn.ghost{background:var(--surface);color:var(--primary)}
 .btn.ghost:hover{background:#f0fdfa}
 .filters{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem}
-.filters button{padding:.3rem .62rem;border:1px solid var(--border);background:#fff;border-radius:16px;
+.filters button{padding:.3rem .62rem;border:1px solid var(--border);background:var(--surface);border-radius:16px;
   font-size:.78rem;cursor:pointer;color:var(--text-3);font-family:inherit}
 .filters button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .stat{font-size:.78rem;color:var(--text-3);margin-bottom:.7rem}
@@ -60,7 +60,7 @@ header .sub{font-size:.8rem;opacity:.85;margin-top:.35rem}
 .lawbox .meta{font-size:.72rem;color:var(--text-3);font-weight:400;text-align:right;
   flex-shrink:0;line-height:1.45}
 .lawbox[open]>summary{background:#f0fdfa}
-.arts{border-top:1px solid var(--border);background:#fff}
+.arts{border-top:1px solid var(--border);background:var(--surface)}
 .art{padding:.5rem .8rem;border-bottom:1px solid #f1f5f9;font-size:.84rem;display:flex;gap:.6rem}
 .art:last-child{border-bottom:none}
 .art .no{color:var(--primary);font-weight:600;flex-shrink:0;min-width:3.2rem}
@@ -102,10 +102,10 @@ footer a{color:var(--primary)}
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
-  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
-  var t = 'ink';
-  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
-  if (!OK[t]) t = 'ink';
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
     var d = e.data;

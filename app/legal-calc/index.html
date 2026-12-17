@@ -8,14 +8,14 @@
   :root{ --pri:#579572; --pri-soft:#E3EEEB; --line:#D6E6DE; --ink-2:#4E6B60; --ink-3:#7C9A8E; }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:#fff}
+  body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:var(--surface)}
   /* 顶栏（与 tabs.js 注入的 .wdtop 呼应，这里自带一个轻量顶栏） */
   .lcbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);flex-wrap:wrap}
   .lcbar a.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#314A43;font-weight:600;font-size:13px}
   .lcbar .seal{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(160deg,#579572,#4A8370);color:#fff;font-size:11px;font-weight:700}
   .lcbar .sp{flex:1 1 auto}
   .lcbar .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .lcbar .seg button{appearance:none;border:0;background:#fff;font:inherit;font-size:12px;padding:5px 10px;cursor:pointer;color:var(--ink-2)}
+  .lcbar .seg button{appearance:none;border:0;background:var(--surface);font:inherit;font-size:12px;padding:5px 10px;cursor:pointer;color:var(--ink-2)}
   .lcbar .seg button.on{background:var(--pri);color:#fff;font-weight:600}
   .lcbar .tag{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
   #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 150px);height:calc(100dvh - 150px)}
@@ -25,10 +25,10 @@
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
-  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
-  var t = 'ink';
-  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
-  if (!OK[t]) t = 'ink';
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
     var d = e.data;
@@ -50,7 +50,7 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
   <span style="flex:1 1 auto"></span>
   <div class="seg" style="display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden">
     <button type="button" id="srcOnline" class="on" style="appearance:none;border:0;background:#579572;color:#fff;font-weight:600;padding:5px 10px;font-size:12px;cursor:pointer">在线版（最新）</button>
-    <button type="button" id="srcSnap" style="appearance:none;border:0;background:#fff;color:var(--ink-2);padding:5px 10px;font-size:12px;cursor:pointer">快照 v1.16.0</button>
+    <button type="button" id="srcSnap" style="appearance:none;border:0;background:var(--surface);color:var(--ink-2);padding:5px 10px;font-size:12px;cursor:pointer">快照 v1.16.0</button>
   </div>
 </div>
 

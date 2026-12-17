@@ -60,10 +60,10 @@
 <script>
 /* 四套主题：尽早设 data-theme */
 (function(){
-  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
-  var t = 'ink';
-  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
-  if (!OK[t]) t = 'ink';
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
     var d = e.data;
