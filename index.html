@@ -215,6 +215,9 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 <div class="moremenu" id="tabMoreMenu" hidden>
   <button type="button" data-go="law"><span class="g">法</span>查法规</button>
   <button type="button" data-go="compare"><span class="g">比</span>比对</button>
+  <button type="button" data-go="calc"><span class="g">算</span>算金额</button>
+  <button type="button" data-go="calendar"><span class="g">历</span>老皇历</button>
+  <button type="button" data-go="wizard"><span class="g">知</span>知薇工坊</button>
   <button type="button" data-go="about"><span class="g">关</span>关于</button>
 </div>
 
@@ -404,6 +407,8 @@ function renderCalc(){ gotoApp('./app/legal-calc/index.html'); }
 
 /* ===== 路由（hash） ===== */
 function renderCompare(){ gotoApp('./app/compare/index.html'); }
+function renderCalendar(){ gotoApp('./app/calendar/index.html'); }
+function renderWizard(){ gotoApp('./app/wizard/index.html'); }
 
 var ROUTES = {
   compare: renderCompare,
@@ -413,7 +418,9 @@ var ROUTES = {
   law: renderLaw,
   ai: renderAI,
   read: renderRead,
-  calc: renderCalc
+  calc: renderCalc,
+  calendar: renderCalendar,
+  wizard: renderWizard
 };
 
 function route(){

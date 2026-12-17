@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知薇工坊 · 文档合规审查助手</title>
+<style>
+  :root{ --pri:#579572; --line:#D6E6DE; --ink-2:#4E6B60; --ink-3:#7C9A8E; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:#fff}
+  #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 100px);height:calc(100dvh - 100px)}
+  .wait{max-width:560px;margin:60px auto;padding:0 20px;text-align:center;color:var(--ink-3);font-size:13px}
+  .wait b{display:block;color:var(--ink-2);font-size:15px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<!-- 知薇工坊：等在线版地址填入下面的 src 即生效（照算金额/老皇历同款 iframe 壳） -->
+<div class="wait" id="wizardWait"><b>知薇工坊</b>待接入：请提供在线版地址（https://…app.workbuddy.host/?sharecode=…）后填入本页即可内嵌。</div>
+<iframe id="lcFrame" title="知薇工坊" src="" allow="clipboard-write; fullscreen" style="display:none"></iframe>
+<script>
+(function(){
+  var WIZARD_URL = '';   /* 待填：知薇工坊在线版地址 */
+  if (WIZARD_URL) {
+    var f = document.getElementById('lcFrame');
+    f.src = WIZARD_URL; f.style.display = 'block';
+    document.getElementById('wizardWait').style.display = 'none';
+  }
+})();
+</script>
+<script src="../_shared/tabs.js" data-tab="wizard"></script>
+</body>
+</html>

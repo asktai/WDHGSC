@@ -51,6 +51,9 @@
     var moreItems = [
       ['law', '法', '查法规', '../law-search/index.html'],
       ['compare', '比', '比对', '../compare/index.html'],
+      ['calc', '算', '算金额', '../legal-calc/index.html'],
+      ['calendar', '历', '老皇历', '../calendar/index.html'],
+      ['wizard', '知', '知薇工坊', '../wizard/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];
     /* 线上发布站要求 sharecode：站内链接与顶栏链接都要带上 */
