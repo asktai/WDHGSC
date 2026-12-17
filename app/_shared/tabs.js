@@ -34,6 +34,7 @@
       ['draft', '写', '写合同', '../draft/index.html'],
       ['law', '法', '查法规', '../law-search/index.html'],
       ['ai', '问', '问AI', '../ai/index.html'],
+      ['read', '读', '读文档', '../read/index.html'],
       ['compare', '比', '比对', '../compare/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];

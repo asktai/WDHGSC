@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>读文档 · 文档合规审查助手</title>
+<style>
+  :root{
+    --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --primary:#0f766e; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --warn:#b45309; --warn-bg:#fffbeb; --danger:#b91c1c; --danger-bg:#fef2f2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 70px}
+  h1{font-size:18px;margin:0 0 4px;letter-spacing:-.2px}
+  .lead{color:var(--text-2);font-size:12.5px;margin:0 0 16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(15,23,42,.04);padding:16px;margin-bottom:14px}
+  .card>h2{font-size:14.5px;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card>h2 .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+              font-size:11px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+  .card>p.sub{margin:0 0 12px;font-size:12px;color:var(--text-3)}
+  textarea{width:100%;min-height:180px;border:1px solid var(--border);border-radius:10px;padding:10px;
+           font:13px/1.7 inherit;color:var(--text);background:var(--surface);resize:vertical}
+  textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .rowin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  button{font:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);
+         background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){background:var(--surface-2)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:#0d6a63}
+  button.mini{padding:5px 10px;font-size:12px}
+  .stat{font-size:12.5px;margin-top:10px;color:var(--text-2)}
+  .stat.bad{color:var(--danger)}
+  .stat.ok{color:#065f46}
+  .out{margin-top:14px}
+  .out h3{font-size:13.5px;margin:14px 0 6px;color:var(--text)}
+  .out p{margin:0 0 8px;font-size:13px;line-height:1.8}
+  .out ul{margin:0 0 8px;padding-left:20px;font-size:13px}
+  .out li{margin-bottom:4px}
+  .out .kv{font-size:12.5px;color:var(--text-2)}
+  .seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:10px;overflow:hidden;margin-bottom:12px}
+  .seg button{border:0;border-radius:0;padding:8px 16px;background:var(--surface);font-size:13px}
+  .seg button.on{background:var(--primary);color:#fff;font-weight:600}
+  .tipbox{border:1px solid var(--primary-line);background:var(--primary-soft);border-radius:10px;
+          padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#065f46}
+  .muted{font-size:12px;color:var(--text-3)}
+  .docbox{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2);
+          font-size:13px;line-height:1.8;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  @media(max-width:640px){ .wrap{padding:16px 12px 60px} }
+</style>
+<link rel="stylesheet" href="../_shared/theme.css">
+<script>
+/* 四套主题：尽早设 data-theme */
+(function(){
+  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
+  var t = 'ink';
+  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
+  if (!OK[t]) t = 'ink';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme);
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>读文档</h1>
+  <p class="lead">把文档放进来，两档读法：<b>快速读</b>（只读不评 · 纯本地、马上出）与 <b>精读</b>（AI 逐段详解 / 可追问，需先配 AI）。</p>
+
+  <!-- 放文档 -->
+  <div class="card">
+    <h2><span class="n">1</span>放文档进来 <span class="sub" style="font-weight:400">粘贴文本，或上传 .docx</span></h2>
+    <textarea id="ta" placeholder="把要读的文档（合同/制度/通知…）粘贴到这里……&#10;&#10;也可以上传 .docx 文件（只读正文）。"></textarea>
+    <div class="rowin">
+      <label class="file" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:7px 12px;cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx" style="display:none"></label>
+      <button class="mini" id="btnSample" type="button">样例</button>
+      <button class="mini" id="btnClear" type="button">清空</button>
+      <span class="stat" id="docStat" style="margin-top:0"></span>
+    </div>
+  </div>
+
+  <!-- 读法 -->
+  <div class="card">
+    <h2><span class="n">2</span>选读法</h2>
+    <div class="seg">
+      <button type="button" id="segQuick" class="on">快速读</button>
+      <button type="button" id="segDeep">精读（AI）</button>
+    </div>
+    <p class="muted" id="modeHint">快速读：只读不评——分段摘要 + 关键信息 + 拿不准的地方。纯本地，立即出，不上传。</p>
+    <div class="rowin">
+      <button class="primary" id="btnRun">开始快速读</button>
+      <span class="stat" id="stat" style="margin-top:0"></span>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card out" id="out" hidden></div>
+</div>
+
+<script src="../_shared/cloud.js"></script>
+<script src="../contract-checkup/ai.js"></script>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var ta = $('#ta'), statEl = $('#stat'), out = $('#out');
+  var MODE = 'quick';   /* quick | deep */
+  var DOC_TXT = '';
+
+  /* ---------- docx 读取（极简 unzip，取 word/document.xml） ---------- */
+  function unzipDocx(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), p = 0, end = u8.length, out = {};
+    function u16(o){ return dv.getUint16(o, true); }
+    function u32(o){ return dv.getUint32(o, true); }
+    while (p < end - 4) {
+      if (u32(p) !== 0x04034b50) { p++; continue; }
+      var method = u16(p+8), csize = u32(p+18), nlen = u16(p+26), elen = u16(p+28);
+      var name = '';
+      for (var i = 0; i < nlen; i++) name += String.fromCharCode(u8[p+30+i]);
+      var dataStart = p + 30 + nlen + elen;
+      if (/word\/document\.xml$/.test(name)) {
+        var data = u8.subarray(dataStart, dataStart + csize);
+        if (method === 0) out[name] = data;
+        else if (method === 8) { out[name] = inflateRaw(data); }
+        break;
+      }
+      p = dataStart + csize;
+    }
+    return out;
+  }
+  function inflateRaw(data){
+    try {
+      if (typeof DecompressionStream !== 'undefined') {
+        return new Uint8Array(0); /* 用下方异步兜底 */
+      }
+    } catch(e){}
+    return new Uint8Array(0);
+  }
+  function docxText(buf){
+    return new Promise(function(resolve){
+      /* 用 DecompressionStream 异步解压 */
+      var u8 = new Uint8Array(buf), dv = new DataView(buf), p = 0, end = u8.length;
+      function u16(o){ return dv.getUint16(o, true); }
+      function u32(o){ return dv.getUint32(o, true); }
+      function dec(bytes){
+        if (typeof DecompressionStream === 'undefined') return Promise.resolve(new Uint8Array(0));
+        try {
+          var ds = new DecompressionStream('deflate-raw');
+          var w = ds.writable.getWriter(); w.write(bytes); w.close();
+          return new Response(ds.readable).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+        } catch(e){ return Promise.resolve(new Uint8Array(0)); }
+      }
+      (function loop(){
+        while (p < end - 4) {
+          if (u32(p) !== 0x04034b50) { p++; continue; }
+          var method = u16(p+8), csize = u32(p+18), nlen = u16(p+26), elen = u16(p+28);
+          var name = '';
+          for (var i = 0; i < nlen; i++) name += String.fromCharCode(u8[p+30+i]);
+          var dataStart = p + 30 + nlen + elen;
+          var data = u8.subarray(dataStart, dataStart + csize);
+          if (/word\/document\.xml$/.test(name)) {
+            var getXml = method === 0 ? Promise.resolve(data) : dec(data);
+            getXml.then(function(xmlBytes){
+              var xml = new TextDecoder().decode(xmlBytes);
+              var txt = xml.replace(/<w:p[ >]/g, '\n<w:p ').replace(/<[^>]+>/g, '')
+                .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')
+                .replace(/&#\d+;/g,'').replace(/\n+/g,'\n').trim();
+              resolve(txt);
+            });
+            return;
+          }
+          p = dataStart + csize;
+        }
+        resolve('');
+      })();
+    });
+  }
+
+  /* ---------- 快速读（纯本地） ---------- */
+  function splitPara(t){ return t.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean); }
+  function splitSent(t){
+    return t.split(/[。；！？\n]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 0; });
+  }
+  function quickRead(text){
+    var paras = splitPara(text);
+    var sents = splitSent(text);
+    var chars = text.replace(/\s/g,'').length;
+    var nums = text.match(/\d+(?:\.\d+)?%/g) || [];
+    var money = text.match(/(?:人民币|RMB|￥|¥)?\s*\d[\d,]*(?:\.\d+)?\s*(?:万元|元|万|千|亿)/g) || [];
+    var dates = text.match(/\d{4}\s*[-/年]\s*\d{1,2}\s*[-/月]\s*\d{1,2}\s*日?/g) || [];
+    var days = text.match(/\d+\s*(?:个)?(?:工作日|日|天|个月|月|年)/g) || [];
+    var h = '';
+    h += '<h2>快速读结果 <span class="muted" style="font-weight:400">· 只读不评 · 纯本地</span></h2>';
+    h += '<p class="kv">共 ' + chars + ' 字 · ' + paras.length + ' 段 · ' + sents.length + ' 句</p>';
+    h += '<h3>分段摘要</h3>';
+    paras.forEach(function(p, i){
+      var s = splitSent(p)[0] || p;
+      h += '<div class="docbox" style="margin-bottom:8px"><b>第 ' + (i+1) + ' 段</b>（' + p.length + ' 字）<br>' + esc(s.slice(0, 120)) + (p.length > 120 ? '…' : '') + '</div>';
+    });
+    h += '<h3>关键信息（自动挑）</h3><ul>';
+    if (money.length) h += '<li>金额：' + money.slice(0, 12).map(esc).join('、') + '</li>';
+    if (nums.length) h += '<li>百分比：' + nums.slice(0, 12).map(esc).join('、') + '</li>';
+    if (days.length) h += '<li>期限：' + days.slice(0, 16).map(esc).join('、') + '</li>';
+    if (dates.length) h += '<li>日期：' + dates.slice(0, 10).map(esc).join('、') + '</li>';
+    if (!money.length && !nums.length && !days.length && !dates.length) h += '<li class="muted">未挑出数字/日期/金额（可能不是合同，或写法特殊）</li>';
+    h += '</ul>';
+    h += '<h3>拿不准 / 需要留意</h3><ul>';
+    var flags = [];
+    if (/(?:违约金|赔偿|损失)/.test(text)) flags.push('出现违约责任/赔偿条款——快速读只挑出来，不在本地评）。');
+    if (/(?:管辖|法院|仲裁)/.test(text)) flags.push('出现争议解决/管辖条款——留意管辖地是否明确。');
+    if (/(?:自动|顺延|续签)/.test(text)) flags.push('出现自动续期/顺延类表述——留意通知期限。');
+    if (/(?:空白|待定|另行约定|另行商定|空白处)/.test(text)) flags.push('出现「另行约定/待定」类表述——注意是否留空。');
+    if (!flags.length) flags.push('未发现明显关键词，建议用「精读」细看。');
+    flags.forEach(function(f){ h += '<li>' + esc(f) + '</li>'; });
+    h += '</ul>';
+    return h;
+  }
+  function esc(s){ return String(s||'').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  /* ---------- 精读（AI；走问AI页同一套 AI 配置） ---------- */
+  function aiReady(){
+    if (typeof TijianAI === 'undefined') return { ok:false, msg:'AI 组件未加载' };
+    var cfg = TijianAI.loadCfg();
+    /* 云模型要登录；自带 Key 看 canUseFor */
+    if (cfg && cfg.provider === 'cloud') return { ok:true, cloud:true, cfg:cfg };
+    var g = TijianAI.canUseFor(cfg);
+    if (!g.ok) return { ok:false, msg:'还没配 AI：请到「问AI」tab 的「AI 设置」里选云模型（登录）或填自己的 Key。', cfg:cfg };
+    return { ok:true, cfg:cfg };
+  }
+  function deepRead(text){
+    var st = aiReady();
+    if (!st.ok) { out.hidden = false; out.innerHTML = '<div class="tipbox">' + esc(st.msg) + '</div>'; return; }
+    var cfg = st.cfg;
+    var msgs = [
+      { role:'system', content:'你是一名文档精读助手。逐段解释这份文档：每段说明它在讲什么、关键权利义务/数字、以及读者可能忽略的点。不评价风险、不给修改意见、不编造。用中文，分点列清楚。' },
+      { role:'user', content:'请精读下面这份文档（逐段解释，标出关键信息）：\n\n' + text.slice(0, 12000) }
+    ];
+    out.hidden = false;
+    out.innerHTML = '<h2>精读（AI）</h2><p class="muted">正在请 AI 精读…（首次用云模型需先登录）</p>';
+    TijianAI.chat(cfg, msgs, { maxTokens: 1500, timeout: 60000 }).then(function(txt){
+      out.innerHTML = '<h2>精读（AI）</h2><p class="muted">AI 精读结果（逐段详解）</p><div class="docbox" style="white-space:pre-wrap">' + esc(txt) + '</div>' +
+        '<div class="muted" style="margin-top:8px">想追问具体条款，去「问AI」tab 继续问。</div>';
+    }, function(e){
+      out.innerHTML = '<h2>精读（AI）</h2><div class="tipbox">精读失败：' + esc((e && e.message) || e) + '</div>';
+    });
+  }
+
+  /* ---------- 交互 ---------- */
+  function setMode(m){
+    MODE = m;
+    $('#segQuick').classList.toggle('on', m==='quick');
+    $('#segDeep').classList.toggle('on', m==='deep');
+    $('#modeHint').textContent = m==='quick'
+      ? '快速读：只读不评——分段摘要 + 关键信息 + 拿不准的地方。纯本地，立即出，不上传。'
+      : '精读（AI）：把文档交给 AI 逐段详解。需要先在「问AI」tab 的「AI 设置」里配好 AI（云模型登录，或自带 Key）。';
+    $('#btnRun').textContent = m==='quick' ? '开始快速读' : '开始精读（AI）';
+  }
+  function run(){
+    var t = ta.value.trim();
+    if (t.length < 20){ statEl.textContent = '文档太短（不足 20 字）。'; return; }
+    DOC_TXT = t;
+    if (MODE === 'quick') {
+      statEl.textContent = '快速读完成（纯本地）';
+      out.hidden = false; out.innerHTML = quickRead(t);
+    } else {
+      statEl.textContent = '正在精读…';
+      deepRead(t);
+    }
+  }
+
+  $('#segQuick').addEventListener('click', function(){ setMode('quick'); });
+  $('#segDeep').addEventListener('click', function(){ setMode('deep'); });
+  $('#btnRun').addEventListener('click', run);
+  $('#btnClear').addEventListener('click', function(){ ta.value=''; out.hidden=true; statEl.textContent=''; });
+  $('#btnSample').addEventListener('click', function(){
+    ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物，逾期按合同总额的 5% 支付违约金。\n第三条 争议由甲方所在地人民法院管辖。\n第四条 本合同自双方盖章之日起生效。';
+  });
+  $('#file').addEventListener('change', function(){
+    var f = this.files && this.files[0]; if (!f) return;
+    f.arrayBuffer().then(docxText).then(function(txt){
+      ta.value = txt || '';
+      statEl.textContent = '已读入 .docx：' + (txt||'').length + ' 字';
+    }).catch(function(e){ statEl.textContent = '读 .docx 失败：' + (e && e.message); });
+  });
+
+  setMode('quick');
+})();
+</script>
+<script src="../_shared/tabs.js" data-tab="read"></script>
+</body>
+</html>

@@ -203,6 +203,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
   <button class="tab" data-go="draft"><span class="g">写</span><span>写合同</span></button>
   <button class="tab" data-go="law"><span class="g">法</span><span>查法规</span></button>
   <button class="tab" data-go="ai"><span class="g">问</span><span>问AI</span></button>
+  <button class="tab" data-go="read"><span class="g">读</span><span>读文档</span></button>
   <button class="tab" data-go="compare"><span class="g">比</span><span>比对</span></button>
   <button class="tab on" data-go="about"><span class="g">关</span><span>关于</span></button>
 </nav>
@@ -388,6 +389,7 @@ function renderReview(){ gotoApp('./app/contract-checkup/index.html'); }
 function renderDraft(){ gotoApp('./app/draft/index.html'); }
 function renderLaw(){ gotoApp('./app/law-search/index.html'); }
 function renderAI(){ gotoApp('./app/ai/index.html'); }
+function renderRead(){ gotoApp('./app/read/index.html'); }
 function renderCalc(){ gotoApp('./app/legal-calc/index.html'); }
 
 /* ===== 路由（hash） ===== */
@@ -400,6 +402,7 @@ var ROUTES = {
   draft: renderDraft,
   law: renderLaw,
   ai: renderAI,
+  read: renderRead,
   calc: renderCalc
 };
 

@@ -663,6 +663,23 @@
   initCfg();
   paintAll();
   bootAuth();
+
+  /* 从「AI 增强审」跳来：先引导配置 AI（展开配置面板 + 顶部提示） */
+  (function(){
+    try {
+      var from = new URLSearchParams(location.search).get('from');
+      if (from !== 'aiup') return;
+      var card = document.getElementById('cfgCard');
+      if (card) card.open = true;
+      var wrap = document.querySelector('.wrap');
+      if (wrap) {
+        var tip = document.createElement('div');
+        tip.style.cssText = 'border:1px solid var(--primary-line);background:var(--primary-soft);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#065f46';
+        tip.textContent = 'AI 增强审需要先配好 AI：请在下方「AI 设置」里选云模型（登录免 Key）或填自己的 Key，然后回审合同页点「AI 增强审」。';
+        wrap.insertBefore(tip, wrap.firstChild);
+      }
+    } catch (e) {}
+  })();
 })();
 </script>
 <script src="../_shared/tabs.js" data-tab="ai"></script>

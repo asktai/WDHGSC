@@ -358,11 +358,25 @@
       <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件（只读正文，格式不保留）。"></textarea>
       <div class="row">
         <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx"></label>
-        <button id="btnRun" class="primary">开始审查</button>
-        <button id="btnAIUp" title="带着审查结果去 AI 助手页：摘要、逐条解释、改法、疑点（需自备模型 key）">AI 增强版 ✦</button>
+        <button id="btnRun" class="primary">快速审</button>
+        <button id="btnStd">标准审</button>
+        <button id="btnAIUp" title="在标准审基础上用 AI 参与（摘要/逐条解释/改法/疑点）——先到「问AI」tab 配好 AI">AI 增强审 ✦</button>
         <button id="btnSample">样例：租赁</button>
         <button id="btnSample2">样例：食品</button>
         <button id="btnClear">清空</button>
+      </div>
+      <div id="stdPanel" hidden style="margin-top:10px;border:1px dashed var(--border);border-radius:10px;padding:10px">
+        <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">标准审 · 选规则（勾选模式 + 手工输入）</div>
+        <div class="libh" style="font-size:12px;color:var(--text-3)">勾选要用的规则库（通用层始终生效；行业库可增减）</div>
+        <div class="liblist" id="stdLibList" style="margin-top:6px"></div>
+        <div class="libh" style="font-size:12px;color:var(--text-3);margin-top:10px">手工输入（可选：一行一条，格式「规则名称 | 搜索词 | 级别 high/mid/low」）</div>
+        <textarea id="stdManual" style="width:100%;min-height:70px;font-size:12.5px;margin-top:6px;border:1px solid var(--border);border-radius:8px;padding:8px" placeholder="例如：
+管辖地应为甲方所在地 | 管辖 | high
+付款周期不得超过60日 | 付款 | mid"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="btnStdRun" class="primary">按所选规则开始标准审</button>
+          <span class="hint" id="stdStat" style="margin-top:0"></span>
+        </div>
       </div>
       <p class="hint" id="status">支持 .docx（Word 2007+）。.doc 老格式与扫描件请先另存或转文字。</p>
       <p class="hint" id="aiJump" hidden>
@@ -557,9 +571,13 @@
      「AI 助手已独立成页 →」链接与标题栏那颗胶囊，走同一条路。 */
   function goAI(e){
     if (e) e.preventDefault();
-    /* 现在不是 iframe（独立整页）：直接跳到 AI 助手页，保留 sharecode */
+    /* 现在不是 iframe（独立整页）：直接跳到 AI 助手页，保留 sharecode；
+       带上 from=aiup：告诉 AI 页「我是从 AI 增强审来的，先引导我配置 AI」 */
     var sc = ''; try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (err) {}
-    location.href = '../ai/index.html' + (sc ? '?sharecode=' + encodeURIComponent(sc) : '');
+    var qs = [];
+    if (sc) qs.push('sharecode=' + encodeURIComponent(sc));
+    qs.push('from=aiup');
+    location.href = '../ai/index.html' + (qs.length ? ('?' + qs.join('&')) : '');
   }
   var _toAI = $('#btnToAI');
   if (_toAI) _toAI.addEventListener('click', goAI);
@@ -1072,6 +1090,82 @@
   }
 
   $('#btnRun').addEventListener('click', runCheck);
+
+  /* ================= 三档：快速审 / 标准审 / AI 增强审 ================= */
+  var STD_OPEN = false;
+  function paintStdLibs(){
+    var box = document.getElementById('stdLibList');
+    if (!box) return;
+    var auto = detectInd(ta.value || '');
+    var h = '';
+    TijianRules.INDUSTRY_LIBS.forEach(function(l){
+      var on = ACTIVE_IND.indexOf(l.slug) >= 0 || auto.indexOf(l.slug) >= 0;
+      h += '<label class="libchk' + (auto.indexOf(l.slug) >= 0 ? ' auto' : '') + '">'
+        + '<input type="checkbox" data-slug="' + l.slug + '"' + (on ? ' checked' : '') + '>'
+        + l.name + '<i>' + l.rules.length + '</i></label>';
+    });
+    box.innerHTML = h;
+    box.querySelectorAll('input[type=checkbox]').forEach(function(cb){
+      cb.addEventListener('change', function(){
+        var s = this.getAttribute('data-slug');
+        var i = ACTIVE_IND.indexOf(s);
+        if (this.checked && i < 0) ACTIVE_IND.push(s);
+        if (!this.checked && i >= 0) ACTIVE_IND.splice(i, 1);
+        IND_TOUCHED = true;
+        paintLibPicker();
+      });
+    });
+  }
+
+  /* 手工输入：一行一条「规则名 | 关键词 | 级别」→ 追加为 PRIV 私有规则 */
+  function parseManualRules(){
+    var el = document.getElementById('stdManual');
+    if (!el) return [];
+    var lines = el.value.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var out = [];
+    lines.forEach(function(line, k){
+      var parts = line.split('|').map(function(x){ return x.trim(); });
+      if (parts.length < 2 || !parts[1]) return;
+      var name = parts[0] || ('手工规则 ' + (k+1));
+      var words = parts[1].split(/[，,\s]+/).map(function(w){ return w.trim(); }).filter(Boolean);
+      var lvl = (parts[2] || 'mid').toLowerCase();
+      if (['high','mid','low'].indexOf(lvl) < 0) lvl = 'mid';
+      out.push({ id: 'MAN-' + (k+1), name: name, any: words, none: [], level: lvl,
+                 legal: '', stance: '命中手工输入规则：' + name });
+    });
+    return out;
+  }
+
+  function toggleStd(){
+    STD_OPEN = !STD_OPEN;
+    var p = document.getElementById('stdPanel');
+    if (!p) return;
+    p.hidden = !STD_OPEN;
+    if (STD_OPEN) paintStdLibs();
+  }
+  function runStd(){
+    var man = parseManualRules();
+    var allPriv = (PRIV || []).concat(man);
+    var text = ta.value.trim();
+    if (text.length < 40){ status.textContent = '文本太短（不足 40 字），先放完整一点的合同。'; return; }
+    if (!LAWS_READY){ status.textContent = '法条库还在加载，稍等一秒再点。'; loadLaws(); return; }
+    $('#stdStat').textContent = '标准审：已选行业库 ' + ACTIVE_IND.length + ' 个 + 手工规则 ' + man.length + ' 条';
+    /* 用标准审的库选择与私有规则跑一遍 */
+    try {
+      var t0 = performance.now();
+      var res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: allPriv });
+      render(res);
+      var ms = Math.max(1, Math.round(performance.now() - t0));
+      status.textContent = '标准审完成（按所选规则）：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。';
+      pushStats(res, ms);
+    } catch(e){ status.textContent = '标准审出错：' + e.message; }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var b1 = document.getElementById('btnStd'); if (b1) b1.addEventListener('click', toggleStd);
+    var b2 = document.getElementById('btnStdRun'); if (b2) b2.addEventListener('click', runStd);
+  });
+
 
   /* 行业库勾选：手动改过之后不再自动跟随文本 */
   $('#libList').addEventListener('change', function(ev){
