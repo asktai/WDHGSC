@@ -73,8 +73,11 @@
     document.body.appendChild(d);
   };
   if (/^https?:/.test(ONLINE)) {
-    fetch(ONLINE, {method:'HEAD'}).then(function(r){
-      if (r.status !== 200) snapFallback('HTTP ' + r.status);
+    /* 注意：fetch(HEAD) 跨域会被 CORS 拦（本站 origin 不在在线站允许列表/偶发无 ACAO），
+       会 .catch → 误判。故改用 no-cors 探活：只能拿 opaque（status 0）拿不到真实状态码，
+       但只要网络层通就不应误报；断网/超时才会 reject。 */
+    fetch(ONLINE, {method:'HEAD', mode:'no-cors'}).then(function(r){
+      /* opaque 响应（status 0）表示网络可达，不要按 status !== 200 判死 */
     }).catch(function(){});
   }
   /* 在线版加载失败（断网/被挡）→ 自动切到快照兜底 */
