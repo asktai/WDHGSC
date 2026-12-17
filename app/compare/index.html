@@ -119,6 +119,16 @@ button.x:hover{border-color:var(--primary)}
     </div>
     <table class="diff"><tbody id="diffBody"></tbody></table>
     <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
+      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿（以「① 原文 / 上一版」为蓝本，逐条采纳）</div>
+      <div class="row" style="margin-top:0">
+        <button class="x" type="button" id="btnProof">开始校稿</button>
+        <button class="x" type="button" id="btnProofApply">一键按蓝本采纳全部</button>
+        <button class="x" type="button" id="btnProofReset">恢复原样</button>
+        <span class="hint" id="proofStat" style="margin-top:0"></span>
+      </div>
+      <div id="proofPanel" hidden style="margin-top:10px"></div>
+    </div>
+    <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
       <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">生成比对报告</div>
       <div class="exportrow">
         <button class="x" type="button" id="expWord">Word（.docx）</button>
@@ -297,6 +307,119 @@ button.x:hover{border-color:var(--primary)}
     ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 5% 计算。';
     tb.value = '第一条 甲方应在合同签订后 15 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 10% 计算。\n第四条 争议由甲方所在地法院管辖。';
   });
+
+
+  /* ================= 校稿：以①原文为蓝本，逐条采纳差异改②目标 ================= */
+  var PROOF = null;   /* 冻结的校稿现场：{a, b, ops, decisions:{idx:'base'|'target'}} */
+  var proofStat = $('#proofStat'), proofPanel = $('#proofPanel');
+  function proofMsg(m){ if (proofStat) proofStat.textContent = m || ''; }
+
+  function snapshotProof(){
+    var a = splitLines(ta.value), b = splitLines(tb.value);
+    var ops = diffLines(a, b);
+    var dec = {};
+    ops.forEach(function(op, i){ if (op.t !== 'eq') dec[i] = (op.t === 'del' ? 'base' : 'target'); });
+    PROOF = { a:a, b:b, ops:ops, decisions:dec, originalTb: tb.value };
+  }
+  function proofItems(){
+    if (!PROOF) return [];
+    var out = [];
+    PROOF.ops.forEach(function(op, i){
+      if (op.t === 'eq') return;
+      out.push({
+        idx: i, t: op.t,
+        blue: op.a !== undefined ? PROOF.a[op.a] : '',
+        tgt:  op.b !== undefined ? PROOF.b[op.b] : ''
+      });
+    });
+    return out;
+  }
+
+  function buildNewTarget(){
+    if (!PROOF) return { text: tb.value, changed: 0 };
+    var out = [], n = 0;
+    PROOF.ops.forEach(function(op, i){
+      if (op.t === 'eq') { out.push(PROOF.a[op.a]); return; }
+      var sel = PROOF.decisions[i] || 'target';
+      if (sel === 'base') {
+        if (op.a !== undefined) out.push(PROOF.a[op.a]);
+        n++;
+      } else if (op.b !== undefined) {
+        out.push(PROOF.b[op.b]);
+      }
+    });
+    return { text: out.join('\n'), changed: n };
+  }
+  function applyProof(writeBack){
+    var r = buildNewTarget();
+    if (writeBack && tb) tb.value = r.text;
+    proofMsg('已按选择生成修订稿（采蓝本 ' + r.changed + ' 条 / 留目标 ' + (proofItems().length - r.changed) + ' 条）');
+    return r;
+  }
+
+  function paintProof(){
+    if (!proofPanel) return;
+    var items = proofItems();
+    if (!items.length){
+      proofPanel.innerHTML = '<div class="muted" style="font-size:12.5px">两份内容一致，没有需要校稿的差异。</div>';
+      proofPanel.hidden = false;
+      proofMsg('无差异');
+      return;
+    }
+    var h = '<div style="font-size:12px;color:var(--text-3);margin-bottom:6px">蓝本＝「① 原文 / 上一版」。逐条选：采蓝本（把目标改成蓝本）或留目标（保持目标原样）。</div>';
+    h += '<table class="diff" style="font-size:12.5px"><tbody>';
+    items.forEach(function(r, k){
+      var sel = PROOF.decisions[r.idx] || 'target';
+      var tag = { add:'+ 新增', del:'− 删除', mod:'~ 修改' }[r.t];
+      h += '<tr class="' + r.t + '" data-idx="' + r.idx + '"><td class="n">' + (k+1) + '</td><td>' +
+        '<span class="tag ' + r.t + '">' + tag + '</span>' +
+        (r.t === 'mod'
+          ? '<div><b>蓝本：</b>' + esc(r.blue) + '</div><div><b>目标：</b>' + esc(r.tgt) + '</div>'
+          : (r.t === 'del' ? '<div><b>蓝本：</b>' + esc(r.blue) + '</div>' : '<div><b>目标：</b>' + esc(r.tgt) + '</div>')) +
+        '<div class="row" style="margin-top:6px">' +
+          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="base"' + (sel === 'base' ? ' checked' : '') + '> 采蓝本</label>' +
+          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="target"' + (sel === 'target' ? ' checked' : '') + '> 留目标</label>' +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table>';
+    proofPanel.innerHTML = h;
+    proofPanel.hidden = false;
+
+    proofPanel.querySelectorAll('input[type=radio]').forEach(function(el){
+      el.addEventListener('change', function(){
+        var tr = this.closest('tr');
+        var idx = tr.getAttribute('data-idx');
+        if (!PROOF) return;
+        PROOF.decisions[idx] = this.value;
+        applyProof(true);
+      });
+    });
+  }
+
+  function startProof(){
+    if (!LAST_DIFF) paint();
+    snapshotProof();
+    paintProof();
+    proofMsg('校稿清单已生成：' + proofItems().length + ' 条差异');
+  }
+  function acceptAllBase(){
+    if (!LAST_DIFF) paint();
+    snapshotProof();
+    Object.keys(PROOF.decisions).forEach(function(k){ PROOF.decisions[k] = 'base'; });
+    paintProof();
+    applyProof(true);
+    proofMsg('已按蓝本采纳全部并写回②目标');
+  }
+  function resetProof(){
+    if (PROOF && PROOF.originalTb != null && tb) tb.value = PROOF.originalTb;   /* 恢复校稿前的目标原文 */
+    PROOF = null;
+    if (proofPanel) { proofPanel.hidden = true; proofPanel.innerHTML = ''; }
+    proofMsg('已恢复②目标为校稿前的原样');
+  }
+
+  if ($('#btnProof')) $('#btnProof').addEventListener('click', startProof);
+  if ($('#btnProofApply')) $('#btnProofApply').addEventListener('click', acceptAllBase);
+  if ($('#btnProofReset')) $('#btnProofReset').addEventListener('click', resetProof);
 
   /* ================= 生成比对报告（Word / PDF / Excel 逐条 / MD / 图片） ================= */
   var expStat = $('#expStat');
