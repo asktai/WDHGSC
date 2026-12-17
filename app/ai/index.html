@@ -269,8 +269,10 @@
     if (SNAP) {
       var n = (SNAP.items || []).length;
       bar.className = 'srcbar';
-      bar.innerHTML = '<span>来自合同审查：<b>' + esc(SNAP.kind || '合同') + '</b> · '
-        + ago(SNAP.ts) + ' · 原文 ' + SNAP.text.length + ' 字 · 命中 <b>' + n + '</b> 项</span>'
+      var srcName = /比对/.test(SNAP.kind || '') ? '来自比对' : '来自合同审查';
+      var nTxt = /比对/.test(SNAP.kind || '') ? '差异' : '命中';
+      bar.innerHTML = '<span>' + srcName + '：<b>' + esc(SNAP.kind || '合同') + '</b> · '
+        + ago(SNAP.ts) + ' · 原文 ' + SNAP.text.length + ' 字 · ' + nTxt + ' <b>' + n + '</b> 项</span>'
         + '<span class="grow"></span>'
         + '<a class="link" href="#" id="btnReload">重新读取</a>';
       $('#btnReload').addEventListener('click', function(e){
@@ -675,7 +677,7 @@
       if (wrap) {
         var tip = document.createElement('div');
         tip.style.cssText = 'border:1px solid var(--primary-line);background:var(--primary-soft);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#065f46';
-        tip.textContent = 'AI 增强审需要先配好 AI：请在下方「AI 设置」里选云模型（登录免 Key）或填自己的 Key，然后回审合同页点「AI 增强审」。';
+        tip.textContent = 'AI 增强审需要先配好 AI：请在下方「AI 设置」里选云模型（登录免 Key）或填自己的 Key，然后返回上一页点「AI 增强审」。';
         wrap.insertBefore(tip, wrap.firstChild);
       }
     } catch (e) {}

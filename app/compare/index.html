@@ -101,6 +101,7 @@ button.x:hover{border-color:var(--primary)}
     <button class="ghost" type="button" id="btnSample">填入样例</button>
     <button class="ghost" type="button" id="btnSwap">交换左右</button>
     <button class="ghost" type="button" id="btnReport">生成比对报告</button>
+    <button class="ghost" type="button" id="btnAIUp" title="带着比对结果去 AI 助手页：AI 解释差异、摘要、疑点——先到「问AI」tab 配好 AI">AI 增强审 ✦</button>
   </div>
   <div class="hint" id="status">支持 .docx（Word 2007+，读正文，不保留格式）。.</div>
 
@@ -689,6 +690,43 @@ button.x:hover{border-color:var(--primary)}
       });
     }).catch(function(e){ expMsg('PDF 生成失败：' + e.message); });
   }
+
+
+  /* ================= AI 增强审：把比对结果写成快照 → 跳「问AI」配 AI ================= */
+  var SNAP_KEY = 'dcr.review.snapshot';
+  function goAIUp(){
+    /* 没比对过先跑一遍 */
+    if (!LAST_DIFF) paint();
+    try {
+      var items = (LAST_DIFF.ops || []).map(function(op, i){
+        if (op.t === 'eq') return null;
+        var la = op.a !== undefined ? LAST_DIFF.a[op.a] : '';
+        var lb = op.b !== undefined ? LAST_DIFF.b[op.b] : '';
+        return {
+          key: 'cmp-' + i, id: 'D' + (i + 1),
+          name: (op.t === 'add' ? '新增' : (op.t === 'del' ? '删除' : '修改')) + '：' + ((op.t === 'add' ? lb : (op.t === 'del' ? la : la)).slice(0, 40)),
+          level: op.t === 'mod' ? 'mid' : (op.t === 'del' ? 'high' : 'mid'),
+          legal: '',
+          quote: (op.t === 'mod' ? ('旧：' + la + ' ／ 新：' + lb) : (op.t === 'add' ? lb : la)).slice(0, 300),
+          context: ''
+        };
+      }).filter(Boolean);
+      sessionStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, ts: Date.now(),
+        kind: '比对（A 蓝本 vs B 目标）',
+        text: '【A 蓝本 / 原文】\n' + LAST_DIFF.a.join('\n') + '\n\n【B 目标 / 新版】\n' + LAST_DIFF.b.join('\n'),
+        items: items,
+        diff: { nAdd: LAST_DIFF.nAdd, nDel: LAST_DIFF.nDel, nMod: LAST_DIFF.nMod, nEq: LAST_DIFF.nEq }
+      }));
+    } catch (e) {}
+    var sc = ''; try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (e) {}
+    var qs = [];
+    if (sc) qs.push('sharecode=' + encodeURIComponent(sc));
+    qs.push('from=aiup');
+    location.href = '../ai/index.html' + (qs.length ? ('?' + qs.join('&')) : '');
+  }
+  var _aiBtn = document.getElementById('btnAIUp');
+  if (_aiBtn) _aiBtn.addEventListener('click', goAIUp);
 
   $('#expWord').addEventListener('click', exportWord);
   $('#expPdf').addEventListener('click', exportPdf);
