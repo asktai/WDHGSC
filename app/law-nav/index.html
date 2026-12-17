@@ -55,7 +55,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 <div class="wrap">
   <header class="hero">
     <h1>法律网址导航</h1>
-    <div class="sub">法律人常用精华站点 · 91 个权威入口，14 个大类，点开即跳</div>
+    <div class="sub">法律人常用精华站点 · 99 个权威入口，16 个大类，点开即跳</div>
     <div class="q">
       <input id="q" type="search" placeholder="搜站点名 / 关键词，如：裁判文书、仲裁、工商、北大法宝…" autocomplete="off">
       <button class="clr" id="qclr" title="清空" hidden>✕</button>
@@ -77,7 +77,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   var Q = '';
   var OPEN = {};          // 展开状态
   /* 分类固定顺序：常用在前 */
-  var ORDER = ['AI 助手','搜索引擎','法律法规','司法检索','查企业 / 信用','查资质 / 知识产权','法条 / 案例工具','仲裁','律师 / 律协','公证 / 存证','政府机构','合同 / 文书范本','法考 / 培训','涉外 / 港澳台'];
+  var ORDER = ['AI 助手','搜索引擎','法律法规','司法检索','诚信执行','破产重整','查企业 / 信用','查资质 / 知识产权','法条 / 案例工具','仲裁','律师 / 律协','公证 / 存证','政府机构','合同 / 文书范本','法考 / 培训','涉外 / 港澳台'];
   var PIN = ['AI 助手', '搜索引擎'];   // 默认展开
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
