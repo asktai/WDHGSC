@@ -191,7 +191,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 <header class="topbar">
   <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
   <div class="topright">
-    <span class="ver">v3.68.5</span>
+    <span class="ver">v1.68.5</span>
     <button class="who" id="authBtn" type="button">登录</button>
     <div class="morewrap">
       <button class="who" id="moreBtn" type="button">更多 ▾</button>
@@ -225,7 +225,9 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 <script src="./app/_shared/cloud.js"></script>
 <script>
 /* ===== 数据 ===== */
-var APP_INFO = { version: 'v3.68.5', date: '2026-12-17', name: '文档合规审查助手AI合同' };
+/* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
+   version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
+var APP_INFO = { version: 'v1.68.5', date: '2026-12-17', name: '文档合规审查助手AI合同', core: 'v3.68.5' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -275,7 +277,7 @@ function renderAbout(){
       '<div style="min-width:0">' +
         '<b style="font-size:15.5px">文档合规审查助手AI合同</b>' +
         '<div class="hint" style="margin:1px 0 0">逐条审查 · 风险三色分级 · 批量校稿 · 写合同 · 查法规 · 算金额</div>' +
-        '<div class="hint" style="margin:3px 0 0">网页 ｜ 本体 '+esc(APP_INFO.version)+' ｜ '+esc(APP_INFO.date)+'</div>' +
+        '<div class="hint" style="margin:3px 0 0">网页版 '+esc(APP_INFO.version)+' ｜ 基于内核 '+esc(APP_INFO.core)+' ｜ '+esc(APP_INFO.date)+'</div>' +
       '</div>' +
     '</div>' +
   '</div>' +
@@ -331,7 +333,7 @@ function renderAbout(){
   '</div>' +
 
   '<div class="panel" style="text-align:center">' +
-    '<div class="hint" style="margin:0">基于「文档合规审查助手AI合同」内核 '+esc(APP_INFO.version)+'</div>' +
+    '<div class="hint" style="margin:0">网页版 '+esc(APP_INFO.version)+' ｜ 基于「文档合规审查助手AI合同」内核 '+esc(APP_INFO.core)+'</div>' +
     '<div class="hint" style="margin:4px 0 0">本页不收集任何信息</div>' +
   '</div>');
 
