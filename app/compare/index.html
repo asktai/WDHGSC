@@ -121,7 +121,7 @@ button.x:hover{border-color:var(--primary)}
     <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
       <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">生成比对报告</div>
       <div class="exportrow">
-        <button class="x" type="button" id="expWord">Word（.doc）</button>
+        <button class="x" type="button" id="expWord">Word（.docx）</button>
         <button class="x" type="button" id="expPdf">PDF</button>
         <button class="x" type="button" id="expXlsx">Excel 逐条（.xlsx）</button>
         <button class="x" type="button" id="expMd">Markdown（.md）</button>
@@ -363,23 +363,100 @@ button.x:hover{border-color:var(--primary)}
   var CDN_PDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
   var CDN_XLS='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 
-  /* ---------- Word（.doc：带样式 HTML，Word/WPS 打开即为文档） ---------- */
+  /* ---------- Word（真 .docx：OOXML zip，JSZip 手打包） ---------- */
+  var CDN_ZIP='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+  function xEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function wRun(text, bold, color, shade){
+    var rPr = '<w:rPr>' + (bold?'<w:b/>':'') + (color?'<w:color w:val="'+color+'"/>':'') + '</w:rPr>';
+    return '<w:r>'+rPr+'<w:t xml:space="preserve">'+xEsc(text)+'</w:t></w:r>';
+  }
+  function wPara(text, opts){
+    opts = opts||{};
+    var pPr = '<w:pPr>' + (opts.spacing!=null?'<w:spacing w:after="'+opts.spacing+'"/>':'') + (opts.jc?'<w:jc w:val="'+opts.jc+'"/>':'') + '</w:pPr>';
+    return '<w:p>'+pPr+wRun(text, opts.bold, opts.color)+'</w:p>';
+  }
+  function wTbl(rows){
+    /* rows: [{t, cells:[{text, shade, color, bold}], shadeKey}] */
+    var borders = '<w:tblBorders>' +
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>' +
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>' +
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/></w:tblBorders>';
+    var out = '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>'+borders+'</w:tblPr>';
+    rows.forEach(function(row){
+      var sh = row.shade ? '<w:shd w:val="clear" w:color="auto" w:fill="'+row.shade+'"/>' : '';
+      out += '<w:tr>';
+      row.cells.forEach(function(c, idx){
+        var w = idx===0 ? '<w:tcW w:w="600" w:type="dxa"/>' : '';
+        out += '<w:tc><w:tcPr>'+w+sh+'</w:tcPr>' + wPara(c.text, {bold:c.bold, color:c.color, spacing:0}) + '</w:tc>';
+      });
+      out += '</w:tr>';
+    });
+    out += '</w:tbl>';
+    return out;
+  }
+  function buildDocxXml(){
+    var rs = allRows();
+    var COLORS = {add:'2F6B47', del:'B4452F', mod:'8A6418', eq:'64748B'};
+    var SHADES = {add:'E9F2EC', del:'FBEEE9', mod:'FBF3E2', eq:null};
+    var body = '';
+    body += wPara('文档比对报告', {bold:true, spacing:120});
+    body += wPara('比对时间：'+nowStr()+'　差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）', {color:'666666', spacing:60});
+    body += wPara('原文行数 '+LAST_DIFF.a.length+'　新文行数 '+LAST_DIFF.b.length+'　本地生成，未上传', {color:'666666', spacing:120});
+    /* 表头 */
+    var rows = [{cells:[{text:'#',bold:true},{text:'类型',bold:true},{text:'原文行',bold:true},{text:'新文行',bold:true},{text:'内容',bold:true}]}];
+    rs.forEach(function(r){
+      var content;
+      if (r.t==='mod') content = '旧：'+r.la+'\n新：'+r.lb;
+      else content = (r.t==='del' ? r.la : r.lb) || r.la;
+      rows.push({shade:SHADES[r.t], t:r.t, cells:[
+        {text:String(r.no), color:'888888'},
+        {text:r.tag, color:COLORS[r.t], bold:true},
+        {text:r.lineA},
+        {text:r.lineB},
+        {text:content}
+      ]});
+    });
+    body += wTbl(rows);
+    body += '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'</w:body></w:document>';
+  }
   function exportWord(){
     if(!needDiff()) return;
-    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
-      '<style>' +
-      'body{font:12pt "宋体",SimSun,sans-serif;line-height:1.6}' +
-      'h2{font-size:15pt;margin:0 0 6pt}' +
-      '.rmeta{font-size:9pt;color:#666;margin-bottom:8pt}' +
-      'table{width:100%;border-collapse:collapse}' +
-      'td{border:1px solid #ccc;padding:4pt 6pt;vertical-align:top;font-size:10.5pt}' +
-      'tr.add td{background:#E9F2EC} tr.del td{background:#FBEEE9} tr.mod td{background:#FBF3E2}' +
-      '.rtag{font-weight:bold;margin-right:4px}' +
-      '.rtag.add{color:#2F6B47} .rtag.del{color:#B4452F} .rtag.mod{color:#8A6418} .rtag.eq{color:#64748b}' +
-      '</style></head><body>'+buildReportHtml()+'</body></html>';
-    var blob = new Blob(['\ufeff'+html], {type:'application/msword'});
-    downloadBlob(blob, stampName('doc'));
-    expMsg('已生成 Word 报告（.doc，可用 Word/WPS 打开）。');
+    expMsg('正在生成 Word（.docx）…');
+    loadScript(CDN_ZIP, 'JSZip').then(function(Z){
+      var zip = new Z();
+      zip.file('[Content_Types].xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+        '</Types>');
+      zip.file('_rels/.rels',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+        '</Relationships>');
+      zip.file('word/_rels/document.xml.rels',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '</Relationships>');
+      zip.file('word/styles.xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="宋体" w:eastAsia="宋体" w:hAnsi="宋体"/><w:sz w:val="21"/></w:rPr></w:rPrDefault>' +
+        '<w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+        '</w:styles>');
+      zip.file('word/document.xml', buildDocxXml());
+      return zip.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression:'DEFLATE'});
+    }).then(function(blob){
+      downloadBlob(blob, stampName('docx'));
+      expMsg('已生成 Word 报告（.docx，真 docx 格式，Word/WPS 可开）。');
+    }).catch(function(e){ expMsg('Word 生成失败：' + e.message); });
   }
 
   /* ---------- Markdown ---------- */
