@@ -72,20 +72,29 @@
       '<a href="https://legal-calculator-suite.app.workbuddy.host/" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
     document.body.appendChild(d);
   };
+  /* 在线站会冷启动 502（休眠后首次访问 502，重试即 200），且跨域 HEAD 可能被 CORS 拦；
+     所以：1) 探活带重试（最多 3 次，间隔 1.2s），瞬态 5xx 不立刻判死；
+           2) 用 no-cors 只判“网络层通不通”（opaque=通），不拿 status 判死；
+           3) 一次成功即停。 */
   if (/^https?:/.test(ONLINE)) {
-    /* 注意：fetch(HEAD) 跨域会被 CORS 拦（本站 origin 不在在线站允许列表/偶发无 ACAO），
-       会 .catch → 误判。故改用 no-cors 探活：只能拿 opaque（status 0）拿不到真实状态码，
-       但只要网络层通就不应误报；断网/超时才会 reject。 */
-    fetch(ONLINE, {method:'HEAD', mode:'no-cors'}).then(function(r){
-      /* opaque 响应（status 0）表示网络可达，不要按 status !== 200 判死 */
-    }).catch(function(){});
+    var tries = 0;
+    (function probe(){
+      tries++;
+      fetch(ONLINE, {method:'HEAD', mode:'no-cors'}).then(function(){
+        /* opaque（status 0）= 网络可达，视为在线 */
+      }).catch(function(){
+        if (tries < 3) { setTimeout(probe, 1200); }
+        /* 3 次都不通则不切快照（可能只是断网/被挡），由 iframe 的 9s 超时兜底处理 */
+      });
+    })();
   }
   /* 在线版加载失败（断网/被挡）→ 自动切到快照兜底 */
-  var loaded = false;
-  frame.addEventListener('load', function(){ loaded = true; });
-  setTimeout(function(){
+  var loaded = false, loadTimer = null;
+  frame.addEventListener('load', function(){ loaded = true; if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; } });
+  /* 在线站冷启动可能要 10s+，超时放宽到 20s；加载成功即清定时器 */
+  loadTimer = setTimeout(function(){
     if (!loaded) snapFallback('超时未加载');
-  }, 9000);
+  }, 20000);
 
   /* 默认：带 sharecode 的本地站里仍主用在线版；如 ?snap=1 直接快照 */
   try {
