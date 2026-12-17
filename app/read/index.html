@@ -229,17 +229,49 @@
 
   /* ---------- 精读（AI；走问AI页同一套 AI 配置） ---------- */
   function aiReady(){
-    if (typeof TijianAI === 'undefined') return { ok:false, msg:'AI 组件未加载' };
+    if (typeof TijianAI === 'undefined') return { ok:false, kind:'nocomp', msg:'AI 组件未加载' };
     var cfg = TijianAI.loadCfg();
-    /* 云模型要登录；自带 Key 看 canUseFor */
-    if (cfg && cfg.provider === 'cloud') return { ok:true, cloud:true, cfg:cfg };
-    var g = TijianAI.canUseFor(cfg);
-    if (!g.ok) return { ok:false, msg:'还没配 AI：请到「问AI」tab 的「AI 设置」里选云模型（登录）或填自己的 Key。', cfg:cfg };
+    var goAILink = '<a href="../ai/index.html" style="color:#0f766e;font-weight:700;text-decoration:none">→ 去「问AI」配置 AI</a>';
+    /* 云模型：必须登录才能用 */
+    if (cfg && cfg.provider === 'cloud') {
+      return { ok:true, cloud:true, cfg:cfg, needLogin: true };
+    }
+    /* 自带 Key：查是否填全 */
+    var g = TijianAI.canUseFor(cfg) || { ok:false };
+    if (!g.ok) {
+      if (g.code === 'nokey')
+        return { ok:false, kind:'nokey', cfg:cfg, msg:'还没配 AI：没有 API Key，精读跑不了。请到「问AI」的「AI 设置」里选云模型（登录免 Key）或填自己的 Key。' };
+      if (g.code === 'nomodel')
+        return { ok:false, kind:'nomodel', cfg:cfg, msg:'AI 配置不完整：没填模型名。请到「问AI」的「AI 设置」里补上模型名。' };
+      return { ok:false, kind:g.code||'bad', cfg:cfg, msg:(g.message || 'AI 配置不完整') + '　请到「问AI」的「AI 设置」里检查。' };
+    }
     return { ok:true, cfg:cfg };
   }
+
+  /* 失败原因分类：配错 / 额度用完 / 限流 / 网络 —— 给「可执行」的提示 */
+  function explainAiErr(e){
+    var code = (e && (e.code || (e.error && e.error.code))) || '';
+    var m = String((e && e.message) || e || '');
+    if (code === 'nokey' || code === 'nomodel' || code === 'badurl') return { kind:'config', msg:'AI 配置有问题：' + m + '　请到「问AI」的「AI 设置」里补好再试。' };
+    if (code === 'auth' || /\b401\b|\b403\b|invalid|unauthorized|forbidden/i.test(m)) return { kind:'auth', msg:'AI 拒绝调用（钥匙不对，或这条 Key 的余额/额度用完了）：' + m + '　请到「问AI」重新填一份有效的 Key，或给 Key 充值后再试。' };
+    if (code === 'quota' || code === 'insufficient' || /quota|balance|insufficient|余额|额度|欠费|超限/i.test(m)) return { kind:'quota', msg:'这条 Key 的额度/余额用完了：' + m + '　请到「问AI」换一条有用量的 Key，或给该账号充值后再试。' };
+    if (code === 'rate' || /\b429\b|rate.?limit|too.?many/i.test(m)) return { kind:'rate', msg:'调用太频繁被限流了（429）：等一会儿再试，或换一条 Key。' };
+    if (code === 'cloud_login' || /login_required/i.test(m)) return { kind:'login', msg:'云模型要先登录：请登录 WorkBuddy 账号再试。' };
+    if (code === 'cors' || /跨域|cors|failed to fetch|network/i.test(m)) return { kind:'net', msg:'请求发不出去（网络或跨域被挡）：请检查网络，或在「问AI」里勾「经本机转发」。' };
+    return { kind:'other', msg:'精读失败：' + (m || '未知错误') + (m.indexOf('配置') < 0 && m.indexOf('额度') < 0 ? '　请到「问AI」检查 AI 配置或稍后再试。' : '') };
+  }
+
   function deepRead(text){
     var st = aiReady();
-    if (!st.ok) { out.hidden = false; out.innerHTML = '<div class="tipbox">' + esc(st.msg) + '</div>'; return; }
+    if (!st.ok) {
+      out.hidden = false;
+      out.innerHTML = '<h2>精读（AI）</h2>' +
+        '<div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418">' +
+          '<b>精读跑不了：AI 还没配好。</b><br>' + esc(st.msg) +
+          '<div style="margin-top:8px"><a href="../ai/index.html" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」配置 / 充值</a></div>' +
+        '</div>';
+      return;
+    }
     var cfg = st.cfg;
     var msgs = [
       { role:'system', content:'你是一名文档精读助手。逐段解释这份文档：每段说明它在讲什么、关键权利义务/数字、以及读者可能忽略的点。不评价风险、不给修改意见、不编造。用中文，分点列清楚。' },
@@ -248,10 +280,17 @@
     out.hidden = false;
     out.innerHTML = '<h2>精读（AI）</h2><p class="muted">正在请 AI 精读…（首次用云模型需先登录）</p>';
     TijianAI.chat(cfg, msgs, { maxTokens: 1500, timeout: 60000 }).then(function(txt){
+      if (!txt || !String(txt).trim()) {
+        out.innerHTML = '<h2>精读（AI）</h2><div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418"><b>AI 返回了空结果</b>——可能是 Key 没额度了或服务异常。请到「问AI」检查 AI 配置或换一条 Key。</div>';
+        return;
+      }
       out.innerHTML = '<h2>精读（AI）</h2><p class="muted">AI 精读结果（逐段详解）</p><div class="docbox" style="white-space:pre-wrap">' + esc(txt) + '</div>' +
         '<div class="muted" style="margin-top:8px">想追问具体条款，去「问AI」tab 继续问。</div>';
     }, function(e){
-      out.innerHTML = '<h2>精读（AI）</h2><div class="tipbox">精读失败：' + esc((e && e.message) || e) + '</div>';
+      var ex = explainAiErr(e);
+      out.innerHTML = '<h2>精读（AI）</h2>' +
+        '<div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418"><b>❌ 精读没跑成</b><br>' + esc(ex.msg) +
+        '<div style="margin-top:8px"><a href="../ai/index.html" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」配置 / 充值</a></div></div>';
     });
   }
 
@@ -264,6 +303,20 @@
       ? '快速读：只读不评——分段摘要 + 关键信息 + 拿不准的地方。纯本地，立即出，不上传。'
       : '精读（AI）：把文档交给 AI 逐段详解。需要先在「问AI」tab 的「AI 设置」里配好 AI（云模型登录，或自带 Key）。';
     $('#btnRun').textContent = m==='quick' ? '开始快速读' : '开始精读（AI）';
+    /* 精读：先探一下 AI 有没有配好，没配好就在按钮下提示 */
+    var warn = document.getElementById('aiWarn');
+    if (m === 'deep') {
+      var st = aiReady();
+      if (!st.ok) {
+        if (!warn) {
+          warn = document.createElement('div'); warn.id = 'aiWarn';
+          warn.style.cssText = 'margin-top:8px;font-size:12.5px;color:#8A6418;background:#FBF3E2;border:1px solid #E7D3A8;border-radius:8px;padding:8px 10px';
+          $('#btnRun').parentNode.appendChild(warn);
+        }
+        warn.innerHTML = '<b>AI 还没配好，精读跑不了。</b>' + esc(st.msg) + ' <a href="../ai/index.html" style="color:#0f766e;font-weight:700">去「问AI」配置 →</a>';
+        warn.style.display = 'block';
+      } else if (warn) { warn.style.display = 'none'; }
+    } else if (warn) { warn.style.display = 'none'; }
   }
   function run(){
     var t = ta.value.trim();
