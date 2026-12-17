@@ -5,6 +5,7 @@
   var me = document.currentScript ? document.currentScript.getAttribute('data-tab') : '';
   var CSS = ''
     + 'body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px)) !important}'
+    + '.wdmoremenu[hidden]{display:none !important}'
     + '.wdmoremenu{position:fixed;right:10px;bottom:calc(58px + env(safe-area-inset-bottom,0px) + 8px);z-index:10000;background:#fff;border:1px solid #D6E6DE;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;min-width:150px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}'
     + '.wdmoremenu a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;font-size:13px;color:#4E6B60;text-decoration:none}'
     + '.wdmoremenu a:hover{background:#f1f5f9}'
@@ -22,12 +23,6 @@
     + '@media(min-width:900px){.wdtabs{top:0;right:auto;left:0;width:220px;height:100vh;grid-template-columns:1fr;grid-auto-rows:50px;align-content:start;gap:3px;padding:14px 12px;border-top:0;border-right:1px solid #D6E6DE}'
     + '.wdtabs a{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:10px;font-size:13px}'
     + '.wdtabs a.on{background:#E3EEEB}'
-    + '.wdmoremenu{position:fixed;right:10px;bottom:calc(58px + env(safe-area-inset-bottom,0px) + 8px);z-index:10000;background:#fff;border:1px solid #D6E6DE;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;min-width:150px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}'
-    + '.wdmoremenu a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;font-size:13px;color:#4E6B60;text-decoration:none}'
-    + '.wdmoremenu a:hover{background:#f1f5f9}'
-    + '.wdmoremenu a.on{color:#579572;font-weight:700}'
-    + '.wdmoremenu .g{font-size:14px;width:18px;text-align:center}'
-    + '@media(min-width:900px){.wdmoremenu{left:12px;right:auto;bottom:auto;top:calc(50vh + 120px);box-shadow:0 4px 16px rgba(15,23,42,.15)}}'
     + ' body{padding-bottom:0 !important;padding-left:220px !important}}'
     + '';
   var style = document.createElement('style');
@@ -91,6 +86,10 @@
       mb.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
         menu.hidden = !menu.hidden;
+      });
+      /* 点菜单项：先收起菜单再跳（原来菜单项在 #wdMoreMenu 里被放过 → 跳转后不收起） */
+      menu.querySelectorAll('a').forEach(function (a) {
+        a.addEventListener('click', function () { menu.hidden = true; });
       });
       document.addEventListener('click', function (e) {
         if (e.target && e.target.closest && e.target.closest('#wdMoreMenu')) return;
