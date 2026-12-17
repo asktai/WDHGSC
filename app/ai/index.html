@@ -149,6 +149,18 @@
 <body>
 <div class="wrap">
 
+  <!-- 无审查结果时的粘贴框 -->
+  <div class="card" id="pasteCard" hidden>
+    <h2>没有审查结果可带</h2>
+    <p class="sub">可以自己粘一段合同进来，只做「摘要」和「另提疑点」。逐条解释与改法要用审查命中项，得先去合同审查跑一遍。</p>
+    <textarea id="ta" placeholder="把合同正文粘在这里…"></textarea>
+    <div class="rowin">
+      <button class="primary" id="btnPasteSum">只做摘要</button>
+      <button id="btnPasteSem">只提疑点</button>
+      <span class="stat" id="pasteStat"></span>
+    </div>
+  </div>
+
   <h1>AI 助手</h1>
   <p class="lead">四件事：四段摘要 · 逐条解释 · 改法建议 · 另提疑点。可选「云模型」（用平台的，免 Key，需登录）或「自带 Key」（发给你自己填的服务商）。</p>
 
@@ -162,17 +174,7 @@
   <!-- 数据来源 -->
   <div class="srcbar" id="srcBar"></div>
 
-  <!-- 无审查结果时的粘贴框 -->
-  <div class="card" id="pasteCard" hidden>
-    <h2>没有审查结果可带</h2>
-    <p class="sub">可以自己粘一段合同进来，只做「摘要」和「另提疑点」。逐条解释与改法要用审查命中项，得先去合同审查跑一遍。</p>
-    <textarea id="ta" placeholder="把合同正文粘在这里…"></textarea>
-    <div class="rowin">
-      <button class="primary" id="btnPasteSum">只做摘要</button>
-      <button id="btnPasteSem">只提疑点</button>
-      <span class="stat" id="pasteStat"></span>
-    </div>
-  </div>
+
 
   <!-- 1 摘要 -->
   <section class="card" id="cardSum" hidden>
