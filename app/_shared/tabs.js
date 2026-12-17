@@ -25,7 +25,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.3</span>';
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v3.68.4</span>';
     document.body.insertBefore(d, document.body.firstChild);
   }
   function tabs() {
