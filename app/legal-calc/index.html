@@ -60,11 +60,28 @@
   bOn.addEventListener('click', function(){ setSrc(ONLINE, true); });
   bSn.addEventListener('click', function(){ setSrc(SNAP, false); });
 
+  /* 在线版链接有效性探测（fetch HEAD）：403/非200 → 提示 + 自动切快照兜底 */
+  var snapFallback = function(reason){
+    setSrc(SNAP, false);
+    ver.textContent = '在线版链接失效 → 已切快照 v1.16.0（' + reason + '）';
+    if (document.getElementById('lcfail')) return;
+    var d = document.createElement('div');
+    d.id = 'lcfail';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:44px;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    d.innerHTML = '<span>在线版分享链接已失效（' + reason + '）——原站可能重新发布过；当前显示的是 v1.16.0 快照。</span>' +
+      '<a href="https://legal-calculator-suite.app.workbuddy.host/" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
+    document.body.appendChild(d);
+  };
+  if (/^https?:/.test(ONLINE)) {
+    fetch(ONLINE, {method:'HEAD'}).then(function(r){
+      if (r.status !== 200) snapFallback('HTTP ' + r.status);
+    }).catch(function(){});
+  }
   /* 在线版加载失败（断网/被挡）→ 自动切到快照兜底 */
   var loaded = false;
   frame.addEventListener('load', function(){ loaded = true; });
   setTimeout(function(){
-    if (!loaded) { setSrc(SNAP, false); ver.textContent = '在线版加载失败 → 已切快照 v1.16.0'; }
+    if (!loaded) snapFallback('超时未加载');
   }, 9000);
 
   /* 默认：带 sharecode 的本地站里仍主用在线版；如 ?snap=1 直接快照 */

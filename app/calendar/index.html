@@ -14,6 +14,34 @@
 </head>
 <body>
 <iframe id="lcFrame" title="老皇历 · 御用协纪辨方版" src="https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA" allow="clipboard-write; fullscreen"></iframe>
+
+<script>
+/* 加载失败兜底（主动探测）：fetch HEAD 看这条链接还有效没；非 200 → 顶部提示 */
+(function(){
+  var f = document.getElementById('lcFrame');
+  if (!f) return;
+  var url = f.src;
+  function showFail(msg){
+    if (document.getElementById('lcfail')) return;
+    var d = document.createElement('div');
+    d.id = 'lcfail';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    d.innerHTML = '<span>' + msg + '</span>' +
+      '<a href="' + url + '" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
+    document.body.appendChild(d);
+  }
+  if (url && /^https?:/.test(url)) {
+    fetch(url, {method:'HEAD'}).then(function(r){
+      if (r.status !== 200) showFail('这个内嵌页的分享链接已失效（HTTP ' + r.status + '）——原站可能重新发布过，把新链接发我更新即可。');
+    }).catch(function(){ /* 网络问题：交给下面 9s 兜底 */ });
+  }
+  var loaded = false;
+  f.addEventListener('load', function(){ loaded = true; });
+  setTimeout(function(){
+    if (!loaded) showFail('这个内嵌页 9 秒内没加载出来（网络慢，或原站换了地址）。');
+  }, 9000);
+})();
+</script>
 <script src="../_shared/tabs.js" data-tab="calendar"></script>
 </body>
 </html>
