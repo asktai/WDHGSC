@@ -174,6 +174,29 @@
     </div>
   </div>
 
+  <!-- 1 摘要 -->
+  <section class="card" id="cardSum" hidden>
+    <h2><span class="n">1</span>四段摘要 <span class="stat" id="sumMeta" style="font-weight:400"></span></h2>
+    <p class="sub">交易结构／双方主要义务／关键期限与金额／明显缺口。只描述、不评价，不改审查结论；金额日期以原文为准。</p>
+    <button class="primary" id="btnSum">生成摘要</button>
+    <div id="sumBody" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 2/3 逐条 -->
+  <section class="card" id="cardHits" hidden>
+    <h2><span class="n">2</span>逐条解释与改法 <span class="stat" id="hitsMeta" style="font-weight:400"></span></h2>
+    <p class="sub">每点一次只发这一条，改坏了不影响其它结论。改法只做改写，不做代拟——「缺失型」没有原句可改，会直接说明。</p>
+    <div id="hitsBody"></div>
+  </section>
+
+  <!-- 4 疑点 -->
+  <section class="card" id="cardSem" hidden>
+    <h2><span class="n">3</span>另提疑点 <span class="stat" id="semMeta" style="font-weight:400"></span></h2>
+    <p class="sub">模型按三个固定问题逐条找：明显不利／缺救济／撞强制规定。只作提示，不给等级、不进三色结论，与上方规则命中分开看。</p>
+    <button id="btnSem">开始疑点审查</button>
+    <div id="semBody" style="margin-top:12px"></div>
+  </section>
+
   <!-- 设置 -->
   <details class="fold" id="cfgCard">
     <summary id="cfgSummary">AI 设置 · 用你自己的 API key（未配好时不发任何请求）</summary>
@@ -201,29 +224,6 @@
       <p class="stat" style="color:var(--text-3)">连不上时：多数国内厂商会挡浏览器直连，用本机转发——到合同审查页下载 <code>ai-proxy</code>，双击 <code>ai-proxy.bat</code>（需 Python 3），把服务地址改成 <code>http://127.0.0.1:8787</code> 并勾上「经本机转发」。</p>
     </div>
   </details>
-
-  <!-- 1 摘要 -->
-  <section class="card" id="cardSum" hidden>
-    <h2><span class="n">1</span>四段摘要 <span class="stat" id="sumMeta" style="font-weight:400"></span></h2>
-    <p class="sub">交易结构／双方主要义务／关键期限与金额／明显缺口。只描述、不评价，不改审查结论；金额日期以原文为准。</p>
-    <button class="primary" id="btnSum">生成摘要</button>
-    <div id="sumBody" style="margin-top:12px"></div>
-  </section>
-
-  <!-- 2/3 逐条 -->
-  <section class="card" id="cardHits" hidden>
-    <h2><span class="n">2</span>逐条解释与改法 <span class="stat" id="hitsMeta" style="font-weight:400"></span></h2>
-    <p class="sub">每点一次只发这一条，改坏了不影响其它结论。改法只做改写，不做代拟——「缺失型」没有原句可改，会直接说明。</p>
-    <div id="hitsBody"></div>
-  </section>
-
-  <!-- 4 疑点 -->
-  <section class="card" id="cardSem" hidden>
-    <h2><span class="n">3</span>另提疑点 <span class="stat" id="semMeta" style="font-weight:400"></span></h2>
-    <p class="sub">模型按三个固定问题逐条找：明显不利／缺救济／撞强制规定。只作提示，不给等级、不进三色结论，与上方规则命中分开看。</p>
-    <button id="btnSem">开始疑点审查</button>
-    <div id="semBody" style="margin-top:12px"></div>
-  </section>
 
   <footer class="foot">
     给的是辅助，不是意见。AI 不改审查结论、不改风险等级；与规则结论不一致时两块都显示，由你判断。<br>
