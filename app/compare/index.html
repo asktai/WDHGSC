@@ -79,7 +79,7 @@ button.x:hover{border-color:var(--primary)}
 
   <div class="cols">
     <div class="card">
-      <h2>① 原文 / 上一版</h2>
+      <h2>① 原文 / 上一版 · <b style="color:var(--primary)">A 蓝本</b></h2>
       <textarea id="ta" placeholder="把原文（或上一版）粘到这里……也可上传 .docx"></textarea>
       <div class="row">
         <label class="file">上传 .docx<input type="file" id="fa" accept=".docx"></label>
@@ -87,7 +87,7 @@ button.x:hover{border-color:var(--primary)}
       </div>
     </div>
     <div class="card">
-      <h2>② 新版 / 对方回稿</h2>
+      <h2>② 新版 / 对方回稿 · <b style="color:var(--primary)">B 目标</b></h2>
       <textarea id="tb" placeholder="把新版（或对方回稿）粘到这里……也可上传 .docx"></textarea>
       <div class="row">
         <label class="file">上传 .docx<input type="file" id="fb" accept=".docx"></label>
@@ -119,10 +119,10 @@ button.x:hover{border-color:var(--primary)}
     </div>
     <table class="diff"><tbody id="diffBody"></tbody></table>
     <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
-      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿（以「① 原文 / 上一版」为蓝本，逐条采纳）</div>
+      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿 · <b style="color:var(--primary)">AB 对齐</b>（A 蓝本 → B 目标，逐条采纳）</div>
       <div class="row" style="margin-top:0">
         <button class="x" type="button" id="btnProof">开始校稿</button>
-        <button class="x" type="button" id="btnProofApply">一键按蓝本采纳全部</button>
+        <button class="x" type="button" id="btnProofApply">一键全部采 A 蓝本</button>
         <button class="x" type="button" id="btnProofReset">恢复原样</button>
         <span class="hint" id="proofStat" style="margin-top:0"></span>
       </div>
@@ -366,7 +366,7 @@ button.x:hover{border-color:var(--primary)}
       proofMsg('无差异');
       return;
     }
-    var h = '<div style="font-size:12px;color:var(--text-3);margin-bottom:6px">蓝本＝「① 原文 / 上一版」。逐条选：采蓝本（把目标改成蓝本）或留目标（保持目标原样）。</div>';
+    var h = '<div style="font-size:12px;color:var(--text-3);margin-bottom:6px">A 蓝本＝「① 原文 / 上一版」，B 目标＝「② 新版 / 对方回稿」。<b>B 目标 对齐 A 蓝本</b>：逐条选——采蓝本（把 B 改成 A）或留目标（保持 B 原样）。</div>';
     h += '<table class="diff" style="font-size:12.5px"><tbody>';
     items.forEach(function(r, k){
       var sel = PROOF.decisions[r.idx] || 'target';
@@ -374,11 +374,11 @@ button.x:hover{border-color:var(--primary)}
       h += '<tr class="' + r.t + '" data-idx="' + r.idx + '"><td class="n">' + (k+1) + '</td><td>' +
         '<span class="tag ' + r.t + '">' + tag + '</span>' +
         (r.t === 'mod'
-          ? '<div><b>蓝本：</b>' + esc(r.blue) + '</div><div><b>目标：</b>' + esc(r.tgt) + '</div>'
-          : (r.t === 'del' ? '<div><b>蓝本：</b>' + esc(r.blue) + '</div>' : '<div><b>目标：</b>' + esc(r.tgt) + '</div>')) +
+          ? '<div><b>A 蓝本：</b>' + esc(r.blue) + '</div><div><b>B 目标：</b>' + esc(r.tgt) + '</div>'
+          : (r.t === 'del' ? '<div><b>A 蓝本：</b>' + esc(r.blue) + '</div>' : '<div><b>B 目标：</b>' + esc(r.tgt) + '</div>')) +
         '<div class="row" style="margin-top:6px">' +
-          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="base"' + (sel === 'base' ? ' checked' : '') + '> 采蓝本</label>' +
-          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="target"' + (sel === 'target' ? ' checked' : '') + '> 留目标</label>' +
+          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="base"' + (sel === 'base' ? ' checked' : '') + '> 采 A 蓝本</label>' +
+          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="target"' + (sel === 'target' ? ' checked' : '') + '> 留 B 目标</label>' +
         '</div></td></tr>';
     });
     h += '</tbody></table>';
