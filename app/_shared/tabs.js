@@ -109,6 +109,7 @@
       ['compare', '比', '比对', '../compare/index.html'],
       ['calendar', '历', '老皇历', '../calendar/index.html'],
       ['wizard', '知', '知薇工坊', '../wizard/index.html'],
+      ['desens', '脱', '脱敏', '../desensitize/index.html'],
       ['nav', '导', '法律网址导航', '../law-nav/index.html'],
       ['about', '关', '关于', '../../index.html#/about']
     ];
