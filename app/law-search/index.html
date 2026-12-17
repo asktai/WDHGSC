@@ -136,7 +136,8 @@ footer a{color:var(--primary)}
   </div>
 
   <div class="tabs">
-    <button id="tab-q" class="on">🔍 条文检索</button>
+    <button id="tab-q" class="on">🔍 查法规</button>
+    <button id="tab-cs">⚖️ 查案例</button>
     <button id="tab-l">📖 按法律浏览</button>
     <button id="tab-c">🗂 现行有效法律目录</button>
   </div>
@@ -186,6 +187,35 @@ footer a{color:var(--primary)}
       <div id="clist"></div>
     </div>
   </div>
+
+  <!-- ⚖️ 查案例 -->
+  <div id="pane-cs" style="display:none">
+    <div class="card">
+      <h2>查案例 <span class="tag">跳转案例站</span></h2>
+      <div class="tip">
+        <b>本页不内置案例库</b>（案例量大、更新快）。在下面输入关键词，点站点 —— 直接用该站的检索页打开新窗口查询。<br>
+        <b>推荐先查官方：</b>人民法院案例库（最高法权威案例）、中国裁判文书网（全国判决文书）；
+        再查权威商业库：聚法案例、无讼案例。
+      </div>
+      <div class="search">
+        <input id="csq" placeholder="输入关键词／案由／法律条文／法条编号，如：违约金 酌减 或 民法典 585…">
+        <button class="btn" id="csgo">用此词查</button>
+      </div>
+      <div class="tip" style="margin-top:6px">
+        <b>用法：</b>先在框里输关键词，再点下面任一站点 —— 新窗口直接带词检索；也可以不输词，点了进去自己搜。
+      </div>
+      <div id="csList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="navCard" style="margin-top:1rem">
+  <h2>🔗 法规查询导航 <span class="tag">库外法规 · 点开即查</span></h2>
+  <div class="tip">
+    <b>本库没收录的法规、司法解释：</b>点下面的官方站或权威库，到那里检索原文。带关键词的链接会自动把当前关键词带过去；不支持带词的就进站里搜。<br>
+    <b>官方站优先</b> → 权威库 → 搜索引擎。
+  </div>
+  <div id="navList"></div>
 </div>
 
 <footer>
@@ -226,13 +256,14 @@ DATA.laws.forEach(function(l){
 });
 
 /* ---------- 标签页 ---------- */
-var panes = {q:"pane-q", l:"pane-l", c:"pane-c"};
+var panes = {q:"pane-q", cs:"pane-cs", l:"pane-l", c:"pane-c"};
 Object.keys(panes).forEach(function(k){
   el("tab-"+k).onclick = function(){
     Object.keys(panes).forEach(function(k2){ el(panes[k2]).style.display = (k2===k?"":"none"); });
     Object.keys(panes).forEach(function(k2){ el("tab-"+k2).classList.toggle("on", k2===k); });
     if(k==="l"){ ensureLawList(); }
     if(k==="c"){ ensureCatalog(); }
+    if(k==="cs"){ ensureCasePane(); }
   };
 });
 
@@ -296,7 +327,13 @@ function doSearch(){
       + '（本库原则：<b>未收录＝待核验</b>，不等于该规定无效或不存在）。</span>'
       + '<div style="margin-top:12px"><button class="btn" id="netFind">🔍 联网查找「' + esc(raw) + '」</button>'
       + '<span style="font-size:.76rem;color:#94a3b8;margin-left:8px">维基文库，非官方源</span></div></div>'
-      + '<div id="netRes"></div>';
+      + '<div id="netRes"></div>'
+      + '<div class="card" id="outNav" style="margin-top:10px"><div style="font-size:.8rem;color:var(--text-3)">🔗 <b>库外查询：</b>到官方站 / 权威库 / 搜索引擎查「' + esc(raw) + '」</div><div id="outNavList"></div></div>';
+    /* 把无关键词时的导航也一起渲染到 outNavList（用当前 raw 关键词） */
+    var oldRender = renderNav;
+    try { renderNav(raw); } catch(e){}
+    var _nl = el('navList');
+    if(_nl && el('outNavList')) el('outNavList').innerHTML = _nl.innerHTML;
     return;
   }
   /* 同一部法聚在一起，读起来才像查书 */
@@ -315,7 +352,9 @@ function doSearch(){
     });
     html += '</div></div>';
   });
-  box.innerHTML = html;
+  box.innerHTML = html
+    + '<div class="card" id="outNav" style="margin-top:10px"><div style="font-size:.8rem;color:var(--text-3)">🔗 <b>没查到想要的？库外查询：</b>到官方站 / 权威库 / 搜索引擎查「' + esc(raw) + '」</div><div id="outNavList"></div></div>';
+  try { renderNav(raw); var _nl = el('navList'); if(_nl && el('outNavList')) el('outNavList').innerHTML = _nl.innerHTML; } catch(e){}
 }
 el("go").onclick = doSearch;
 el("q").onkeydown = function(e){ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); doSearch(); } };
@@ -667,6 +706,93 @@ document.addEventListener('click', function(ev){
 
 /* 页面加载时把本机另存的挂出来 */
 (function(){ setTimeout(netPaintSaved, 100); })();
+
+/* ================= 官网/权威库/搜索引擎 导航（库外补位） ================= */
+var NAV_OFFICIAL = [
+  {name:'国家法律法规数据库', desc:'全国人大 · 官方法律法规库', url:'https://flk.npc.gov.cn/'},
+  {name:'中国政府网 · 法律', desc:'中国政府网法律法规', url:'https://www.gov.cn/flfg/'},
+  {name:'最高人民法院', desc:'最高法官网 · 司法解释', url:'https://www.court.gov.cn/'},
+  {name:'最高人民检察院', desc:'最高检 · 法律法规库', url:'https://www.spp.gov.cn/spp/flfgk/'}
+];
+var NAV_AUTH = [
+  {name:'北大法宝', desc:'法律法规数据库', url:'https://www.pkulaw.com/', q:'https://www.pkulaw.com/search?keyword='},
+  {name:'元典智库', desc:'法律搜索引擎', url:'https://www.chineselaw.com/'},
+  {name:'法信', desc:'最高法法信平台', url:'https://www.faxin.cn/'},
+  {name:'中国法院网 · 法规', desc:'法律文库', url:'https://www.chinacourt.org/law.shtml'},
+  {name:'威科先行', desc:'法律信息库', url:'https://law.wkinfo.com.cn/'}
+];
+var NAV_SEARCH = [
+  {name:'百度', q:'https://www.baidu.com/s?wd='},
+  {name:'必应 Bing', q:'https://www.bing.com/search?q='},
+  {name:'搜狗', q:'https://www.sogou.com/web?query='},
+  {name:'360 搜索', q:'https://www.so.com/s?q='}
+];
+
+function navLink(items, kw, cls){
+  return items.map(function(it){
+    var u = (it.q && kw) ? (it.q + encodeURIComponent(kw)) : it.url;
+    return '<a class="btn '+(cls||'ghost')+'" style="text-decoration:none;display:inline-block;padding:.35rem .7rem;font-size:.8rem;margin:.15rem .25rem .15rem 0"'
+      + ' href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(it.name)
+      + (it.desc?'<span style="opacity:.65;font-weight:400"> · '+esc(it.desc)+'</span>':'')
+      + '</a>';
+  }).join('');
+}
+
+function renderNav(kw){
+  kw = (kw||'').trim() || lastQuery;
+  var box = el('navList');
+  if(!box) return;
+  box.innerHTML =
+    '<div style="font-size:.78rem;color:var(--text-3);margin:.5rem 0 .2rem">🏛 官方站（权威原文）</div>' + navLink(NAV_OFFICIAL, kw) +
+    '<div style="font-size:.78rem;color:var(--text-3);margin:.5rem 0 .2rem">📚 权威法规库</div>' + navLink(NAV_AUTH, kw) +
+    '<div style="font-size:.78rem;color:var(--text-3);margin:.5rem 0 .2rem">🔍 搜索引擎</div>' + navLink(NAV_SEARCH, kw, 'ghost');
+}
+
+/* ================= 查案例 ================= */
+var CASE_SITES = [
+  {name:'人民法院案例库', desc:'最高法权威案例库', url:'https://rmfyalk.court.gov.cn/', q:'https://rmfyalk.court.gov.cn/'},
+  {name:'中国裁判文书网', desc:'全国法院判决文书', url:'https://wenshu.court.gov.cn/', q:'https://wenshu.court.gov.cn/'},
+  {name:'聚法案例', desc:'案例检索 · 类案', url:'https://www.jufaanli.com/', q:'https://www.jufaanli.com/'},
+  {name:'无讼案例', desc:'案例 · 法规', url:'https://www.itslaw.com/', q:'https://www.itslaw.com/'},
+  {name:'中国庭审公开网', desc:'庭审公开 · 直播回放', url:'https://tingshen.court.gov.cn/', q:'https://tingshen.court.gov.cn/'},
+  {name:'中国审判流程信息公开网', desc:'流程公开', url:'https://splcgk.court.gov.cn/gzfwww/', q:'https://splcgk.court.gov.cn/gzfwww/'},
+  {name:'人民法院公告网', desc:'公告送达 · 开庭公告', url:'https://rmfygg.court.gov.cn/', q:'https://rmfygg.court.gov.cn/'}
+];
+var casePaneDone = false;
+function ensureCasePane(){
+  if(casePaneDone) return; casePaneDone = true;
+  renderCaseList();
+}
+function renderCaseList(){
+  var kw = (el('csq') && el('csq').value || '').trim();
+  var box = el('csList');
+  if(!box) return;
+  function chip(it, cls){
+    var u = it.url;
+    return '<a class="btn '+(cls||'')+'" style="text-decoration:none;display:inline-block;padding:.4rem .8rem;font-size:.82rem;margin:.2rem .3rem .2rem 0"'
+      + ' href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(it.name)
+      + '<span style="opacity:.65;font-weight:400"> · '+esc(it.desc)+'</span></a>';
+  }
+  var html = '<div style="font-size:.78rem;color:var(--text-3);margin:.6rem 0 .2rem">🏛 官方案例站（权威）</div>'
+    + CASE_SITES.slice(0,2).map(function(it){ return chip(it); }).join('')
+    + '<div style="font-size:.78rem;color:var(--text-3);margin:.6rem 0 .2rem">📚 案例检索库</div>'
+    + CASE_SITES.slice(2).map(function(it){ return chip(it,'ghost'); }).join('')
+    + '<div style="font-size:.78rem;color:var(--text-3);margin:.6rem 0 .2rem">🔍 搜索引擎（带当前关键词）</div>'
+    + ['https://www.baidu.com/s?wd=','https://www.bing.com/search?q='].map(function(base,i){
+        var nm = i===0?'百度搜案例':'必应搜案例';
+        var q = kw ? (kw + ' 案例 裁判') : '指导案例 裁判文书';
+        return '<a class="btn ghost" style="text-decoration:none;display:inline-block;padding:.4rem .8rem;font-size:.82rem;margin:.2rem .3rem .2rem 0"'
+          + ' href="'+esc(base+encodeURIComponent(q))+'" target="_blank" rel="noopener">'+nm+'</a>';
+      }).join('');
+  box.innerHTML = html;
+}
+document.addEventListener('click', function(e){
+  if(e.target && e.target.id === 'csgo'){ renderCaseList(); }
+  if(e.target && e.target.id === 'go'){ setTimeout(function(){ renderNav(el('q').value); }, 60); }
+});
+function __initNav(){ renderNav(''); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __initNav);
+else setTimeout(__initNav, 100);
 
 </script>
 <script src="../_shared/tabs.js?v=20261217" data-tab="law"></script>
