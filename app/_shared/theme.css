@@ -42,8 +42,18 @@ html[data-theme="yelan"] .card{background:var(--surface)}
 html[data-theme="yelan"] input,html[data-theme="yelan"] textarea,html[data-theme="yelan"] select{
   background:var(--surface);color:var(--text);border-color:var(--border)}
 html[data-theme="yelan"] button.ghost,html[data-theme="yelan"] .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
-html[data-theme="yelan"] button.primary,html[data-theme="yelan"] button,
-html[data-theme="yelan"] .btn,html[data-theme="yelan"] .btn.primary{color:#0B2745 !important}
+/* 只对「主按钮」（primary 亮蓝底 #5C9CF5，白字仅 2.79:1 不够）把字改深 #0B2745。
+   其余 button 要么透明底、要么 ghost 底，必须保持 --text/--text-3，切勿一刀切 */
+html[data-theme="yelan"] button.primary,html[data-theme="yelan"] .btn.primary{color:#0B2745 !important}
+/* 注意：不要对「所有 button」改深字——contract-checkup 的 .fbrow button / #btnStd 等是透明底（深色背景），
+   改深字就看不见（2026-12-17 截图「字都看不到」就是这么来的）。只治 primary 亮蓝底的。
+   compare 页裸 button 是 primary 底 → 只有那个页的 button 在 .file 上下文；用类名限定避免伤及他人 */
+html[data-theme="yelan"] .card button.primary:not(.ghost),html[data-theme="yelan"] button.primary{color:#0B2745 !important}
+/* 主题弹层：深底，字必须浅（否则深蓝字压深蓝底看不见）——特异性要压过上面 :not() 那条 */
+html[data-theme="yelan"] .wdthemepop button{background:transparent !important;color:var(--text) !important}
+html[data-theme="yelan"] .wdthemepop button:not(.x):not(.ghost):not(.wdbtn){color:var(--text) !important}
+html[data-theme="yelan"] .wdthemepop button:hover{background:var(--primary-soft) !important}
+html[data-theme="yelan"] .wdthemepop button.on{color:var(--primary) !important}
 
 /* ---------- 主题切换器 ---------- */
 .dcr-themes{display:flex;align-items:center;gap:7px}

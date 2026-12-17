@@ -28,6 +28,9 @@ textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-so
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button,.file{appearance:none;border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 button.ghost,.file{background:var(--surface);color:var(--text);border-color:var(--border)}
+html[data-theme="yelan"] button:not(.ghost):not(.wdbtn){color:#0B2745 !important}
+html[data-theme="yelan"] button.ghost{color:var(--text) !important}
+
 .file{display:inline-flex;align-items:center;gap:6px}
 .file input{display:none}
 button:active{transform:scale(.99)}
@@ -71,7 +74,7 @@ button.x:hover{border-color:var(--primary)}
 #reportWrap .rstat{display:flex;gap:16px;font-size:12.5px;margin-bottom:10px}
 
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261217b">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -166,7 +169,7 @@ button.x:hover{border-color:var(--primary)}
 <div id="reportWrap" aria-hidden="true"></div>
 <script src="../_shared/cloud.js"></script>
 <script src="../_shared/share.js"></script>
-<script src="../_shared/tabs.js?v=20261217b" data-tab="compare"></script>
+<script src="../_shared/tabs.js?v=20261217c" data-tab="compare"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
