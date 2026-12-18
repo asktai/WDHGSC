@@ -1,0 +1,55 @@
+/* ============================================================================
+   四套主题 · 公共样式（2026-12-14 新增）
+   用法：每个页面 <head> 里在自有 <style> 之后引本文件，外加一段读 localStorage
+   设 data-theme 的脚本（见各页 <script> 顶部）。
+
+   只覆盖「主色系 + 页面底色」四件事，语义色（成功/警告/危险）一律不动——
+   主题换的是气质，不是风险等级的颜色【高风险红永远是红】。
+
+   权重说明：这里用 `html[data-theme="x"]`（0,1,1），高于各页 `:root`（0,1,0），
+   所以放在内联样式后面也照样生效，不必改各页原有变量定义。
+   ========================================================================== */
+
+:root,
+html[data-theme="ink"]{
+  --primary:#0f766e;          /* 墨绿（默认）——竹青偏灰，专业工具感的底色 */
+  --primary-soft:#ecfdf5;
+  --primary-line:#99f6e4;
+  --bg:#f8fafc;
+}
+
+html[data-theme="indigo"]{
+  --primary:#1d4ed8;          /* 靛蓝——冷调、克制，适合偏法务与文本比对 */
+  --primary-soft:#eff6ff;
+  --primary-line:#bfdbfe;
+  --bg:#f8fafc;
+}
+
+html[data-theme="crimson"]{
+  --primary:#b91c1c;          /* 绛红——中式沉稳的深红，不退成亮红 */
+  --primary-soft:#fef2f2;
+  --primary-line:#fecaca;
+  --bg:#fbf9f9;
+}
+
+html[data-theme="ochre"]{
+  --primary:#b45309;          /* 赭石——暖调土黄，纸感与器物感 */
+  --primary-soft:#fffbeb;
+  --primary-line:#fde68a;
+  --bg:#faf9f7;
+}
+
+/* ---------- 主题切换器（桌面侧栏 + 手机顶栏） ---------- */
+.dcr-themes{display:flex;align-items:center;gap:7px}
+.dcr-themes .lab{font-size:11.5px;color:var(--text-3);margin-right:2px;white-space:nowrap}
+.dcr-theme-dot{
+  width:15px;height:15px;border-radius:50%;border:2px solid transparent;padding:0;
+  cursor:pointer;flex:0 0 auto;transition:transform .15s, border-color .15s;
+  appearance:none;-webkit-appearance:none;
+}
+.dcr-theme-dot:hover{transform:scale(1.15)}
+.dcr-theme-dot[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 2px #fff inset}
+.dcr-theme-dot.t-ink{background:#0f766e}
+.dcr-theme-dot.t-indigo{background:#1d4ed8}
+.dcr-theme-dot.t-crimson{background:#b91c1c}
+.dcr-theme-dot.t-ochre{background:#b45309}

@@ -76,6 +76,35 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SPEC_PATH = os.path.join(ROOT, "references", "full-spec.md")
+# 2026-12-15 架构重构（先B）：完整规范已按域拆为 references/spec-01..07 七份分卷。
+# 读「完整规范」一律走 _read_spec()：把七份按域序拼回全文（节号/标题未改），
+# 这样 fast.py 的 spec / menu / selftest 三个命令的判定逻辑零改动即可沿用。
+_SPEC_PART_GLOB = "spec-0*.md"
+
+
+def _spec_present():
+    """完整规范是否存在：有分卷或有索引文件即可。"""
+    ref_dir = os.path.join(ROOT, "references")
+    if any(f.endswith(".md") and f.startswith("spec-0") for f in os.listdir(ref_dir)):
+        return True
+    return os.path.exists(SPEC_PATH)
+
+
+def _read_spec():
+    """读完整规范全文：优先拼回七份分卷；分卷不存在时退回全文索引/旧单文件。"""
+    ref_dir = os.path.join(ROOT, "references")
+    parts = sorted(f for f in os.listdir(ref_dir) if f.endswith(".md") and f.startswith("spec-0"))
+    if parts:
+        buf = []
+        for f in parts:
+            t = io.open(os.path.join(ref_dir, f), encoding="utf-8").read()
+            # 去掉每份分卷文件头部的标题/说明，只留从第一个 "## " 起的正文
+            k = t.find("\n## ")
+            buf.append(t[k + 1:] if k >= 0 else t)
+        return "\n".join(buf)
+    p = os.path.join(ref_dir, "full-spec.md")
+    return io.open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+BATCH_PATH = os.path.join(ROOT, "references", "batch-proof.md")
 SKILL_PATH = os.path.join(ROOT, "SKILL.md")
 CORE = os.path.join(ROOT, "core")
 
@@ -595,10 +624,10 @@ def _norm_title(t):
 
 def cmd_spec(args):
     """按节号或关键词读完整规范。"""
-    if not os.path.exists(SPEC_PATH):
+    if not _spec_present():
         print("[fast/spec] 缺完整规范：%s" % SPEC_PATH, file=sys.stderr)
         return 2
-    text = _read(SPEC_PATH)
+    text = _read_spec()
     blocks = _parse_spec(text)
     lines = text.splitlines()
 
@@ -758,10 +787,10 @@ def cmd_menu(args):
     避免把 8 KB 菜单常驻在入口里每次重复读入。判据只有一份（完整规范），
     不会与入口漂移。
     """
-    if not os.path.exists(SPEC_PATH):
+    if not _spec_present():
         print("[fast/menu] 缺完整规范：%s" % SPEC_PATH, file=sys.stderr)
         return 2
-    text = _read(SPEC_PATH)
+    text = _read_spec()
     m = re.search(r"\*\*步骤 0\.5 向导入口.*?(?=\*\*步骤 0\.6 )", text, re.S)
     if not m:
         print("[fast/menu] 完整规范里找不到步骤 0.5 菜单段——菜单断链", file=sys.stderr)
@@ -770,17 +799,38 @@ def cmd_menu(args):
     return 0
 
 
+def cmd_batch(args):
+    """取批量校稿模块全文（references/batch-proof.md，零出网）。
+
+    该模块**与审查模块完全独立**：审查的判据是法律规则库，校稿的判据是
+    **另一个文档（蓝本）**；审查出意见（改不改由人定），校稿直接落成
+    修订版／清洁版／定稿版／旧稿四套文件夹。故单列一份模块文件，不混进
+    完整规范，避免改审查时误碰校稿口径。
+    """
+    if not os.path.exists(BATCH_PATH):
+        print("[fast/batch] 缺模块文件：%s" % BATCH_PATH, file=sys.stderr)
+        return 2
+    text = _read(BATCH_PATH)
+    if getattr(args, "toc", False):
+        for line in text.splitlines():
+            if re.match(r"^#{1,2} ", line):
+                print(line)
+        return 0
+    print(text.rstrip())
+    return 0
+
+
 def cmd_selftest(args):
     """精简入口四道自检。"""
     if not os.path.exists(SKILL_PATH):
         print("[fast/selftest] 缺入口：%s" % SKILL_PATH, file=sys.stderr)
         return 2
-    if not os.path.exists(SPEC_PATH):
+    if not _spec_present():
         print("[fast/selftest] 缺完整规范：%s" % SPEC_PATH, file=sys.stderr)
         return 2
 
     entry = _read(SKILL_PATH)
-    spec = _read(SPEC_PATH)
+    spec = _read_spec()
     fails = []
 
     # ① 免责声明段
@@ -899,6 +949,10 @@ def build_parser():
 
     p = sub.add_parser("menu", help="取功能总菜单 A–Y 全文（入口瘦身后按需取，零出网）")
     p.set_defaults(func=cmd_menu)
+
+    p = sub.add_parser("batch", help="取批量校稿模块全文 references/batch-proof.md（零出网）")
+    p.add_argument("--toc", action="store_true", help="只列分节标题，不取全文")
+    p.set_defaults(func=cmd_batch)
 
     p = sub.add_parser("selftest", help="精简入口四道自检")
     p.set_defaults(func=cmd_selftest)

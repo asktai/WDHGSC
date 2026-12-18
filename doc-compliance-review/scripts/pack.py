@@ -102,7 +102,7 @@ FULL_FILES = ["SKILL.md", "README.md", "安装使用教程.md", "LICENSE.md",
               "permissions-and-libraries.md", "drafting-guide.md", "template-guide.md",
               # 对外版本清单（供在线检查更新）。随包是为了让使用者能**离线核对**
               # "本包自称是哪一版、官方最新是哪一版"；也是发布时随包上传到仓库的那一份。
-              # 版本一致性由 check.py 的 check_manifest_version() 守卫（铁律 19.3）。
+              # 版本一致性由 check.py 的 check_manifest_version() 守卫（铁律 §20.3）。
               "version.json"]
 # assets/ 必须随包（README/SKILL 顶部引用了头标，缺了就是裂图）；private/ 仍默认排除
 # samples/ 下**只带顶层文件**（即自检样本）；samples/输出样例、公开范本、通用样例属
@@ -289,6 +289,9 @@ def verify_integrity_fresh(base):
         if got != want[name]:
             stale.append(name)
     for name in sorted(os.listdir(sdir)):
+        # 2026-12-15 拆包：chk_*.py 是 check.py 的内部实现分卷，与 check.py 同口径不计入脚本清点
+        if name.startswith("chk_") and name.endswith(".py"):
+            continue
         if name.endswith(".py") and name != "check.py" and name not in want:
             unlisted.append(name)
     errs = []
@@ -445,7 +448,7 @@ def verify_zip(zp):
 
 
 def verify_artifacts(paths):
-    """**产物验收**（铁律 13.2）：解真实产物、在解出来的副本上跑门禁，跑不过即删包。
+    """**产物验收**（铁律 §14.2）：解真实产物、在解出来的副本上跑门禁，跑不过即删包。
 
     为什么非此不可：本脚本对源目录做了**有损变换**（剥 history、删 VERSION.md、清空 tools、
     按清单裁剪条目）。源侧一切正常证明不了"变换没出错"——少拷一个文件、清空后 JSON 坏了、
@@ -494,7 +497,7 @@ SKILL_FMT_VER = 1
 #   例：广告合规审查_v1.7.0_20260928_(advertising-compliance-review).zip
 # 四段定式（2026-09-29 定，V3.11.6 起生效）：
 #   · 版本号 **带小写 v** 前缀（`v1.7.0`，不是 `V1.7.0`、也不是裸 `1.7.0`）
-#     ——2026-10-14（v1.32.0）由大写 V 统一改为小写 v，与铁律 19.2／15.2 同步。
+#     ——2026-10-14（v1.32.0）由大写 V 统一改为小写 v，与铁律 §20.2／§16.2 同步。
 #   · 日期 **紧凑 8 位**（`%Y%m%d`，如 20260928）
 #   · 技能 ID 用 **半角括号**包裹，内容为 **slug**（`slug` 字段，ASCII 小写字母/数字/`.`/`_`/`-`）
 #     ——2026-10-30 起 `name` 改承担中文显示名，slug 独立成字段；旧包括号段仍取 name（当时是 slug）
@@ -531,7 +534,7 @@ def package_stem(base, tag, date=None):
                  可用 `date` 参数（命令行 `--date`）覆盖，供复现某日包或 CI 固定日期
       · 技能ID ← frontmatter 的 `slug`（ASCII，小写字母/数字/`.`/`_`/`-`），**配半角括号置末**
                  ——2026-10-30 起 `name` 改承担**中文显示名**（平台面板读它），
-                 slug 独立成字段承担目录名与包内标识，二者分工见铁律第 21 条
+                 slug 独立成字段承担目录名与包内标识，二者分工见铁律 §22
       · 英文名 `display_name_en` **仍读取**但**不进文件名**（平台展示用；保留在 pack.py 的
                  `_fm_field` 调用里，`check.py` 的出包必填字段守卫仍会校验它，守卫不削弱）
     四段一并返回，供 .skill 头部元数据复用——**不要从文件名反解**：
@@ -615,7 +618,7 @@ def write_skill(zp, out, product, sid, version, date):
 
 
 def verify_admission_manifest(base):
-    """素材准入硬拒（铁律第 9.4 条）：**默认拒绝随包**，未登记即**拒绝出包**。
+    """素材准入硬拒（铁律 §10.4）：**默认拒绝随包**，未登记即**拒绝出包**。
 
     背景：FULL_DIRS 是**整体递归打包**，`samples/` 里多出来的东西会被**照单全收**。
     更早以前是"白名单外的顶层条目静默丢弃"——于是"忘了登记"的失败方向是
@@ -648,7 +651,7 @@ def verify_admission_manifest(base):
         return bad, warns
     if manifest is None:
         warns.append("未找到素材准入清单（在 %s 上溯 3 级未命中 maint/samples-manifest.json）"
-                     "——无法核验 samples/ 的随包许可（铁律 9.4 准入制）" % base)
+                     "——无法核验 samples/ 的随包许可（铁律 §10.4 准入制）" % base)
         return bad, warns
     try:
         man = json.load(open(manifest, encoding="utf-8"))
@@ -684,7 +687,7 @@ def build(base, outdir, include_private=False, tag=None, keep_tools=False, fmt="
             print("  [FAIL] " + b)
         print("  [x] 文件名不合四段式规范，已中止出包（勿手工改名绕过，去修 package_stem）。")
         return False
-    # 素材准入硬拒（铁律 9.4）：未登记即拒绝出包，杜绝"包静默少一个样本"
+    # 素材准入硬拒（铁律 §10.4）：未登记即拒绝出包，杜绝"包静默少一个样本"
     _adm_bad, _adm_warn = verify_admission_manifest(base)
     if _adm_bad:
         for b in _adm_bad:
@@ -801,7 +804,7 @@ def build(base, outdir, include_private=False, tag=None, keep_tools=False, fmt="
             os.remove(zp)   # 只要 .skill 时，中间的 zip 不留
         if fmt == "zip" and os.path.exists(sp):
             os.remove(sp)
-        # ---- 产物验收（铁律 13.2）：**必须验交付物本身，不验产地**
+        # ---- 产物验收（铁律 §14.2）：**必须验交付物本身，不验产地**
         # 上面所有自检都只看"包里的字节对不对"，只有这一步是"把包解开、在解出来的东西上真跑"。
         # 失败即删产物：留着半个坏包，早晚被人当成能用的发出去。
         _arts = [x for x in (zp, sp) if os.path.exists(x)]

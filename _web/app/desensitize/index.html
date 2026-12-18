@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>脱敏 · 文档合规审查助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23579572'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E脱%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
+<script>
+(function(){ var OK={lvse:1,shuilv:1,chenxuan:1,yelan:1}; var t='lvse'; try{ t=localStorage.getItem('dcr.theme')||'lvse'; }catch(e){} if(!OK[t]) t='lvse'; document.documentElement.setAttribute('data-theme',t);
+  window.addEventListener('message', function(e){ var d=e.data; if (d && d.type==='dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme); });
+})();
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{ --bg:#EEF7F2;--surface:#fff;--text:#314A43;--text-3:#7C9A8E;--border:#D6E6DE;--pri:#579572;--pri-soft:#E3EEEB; }
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:19px;margin:6px 0 4px}
+.lead{font-size:12.5px;color:var(--text-3);margin-bottom:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mode{flex:1 1 240px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.mode.on{border-color:var(--pri);background:var(--pri-soft)}
+.mode b{font-size:13.5px}
+.mode .d{font-size:11.5px;color:var(--text-3);margin-top:2px;line-height:1.6}
+textarea{width:100%;min-height:200px;border:1px solid var(--border);border-radius:10px;padding:12px;font:14px/1.75 inherit;color:var(--text);background:var(--surface);outline:none;resize:vertical}
+textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{appearance:none;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+button.ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.stat{font-size:12px;color:var(--text-3);margin-left:2px}
+.out{white-space:pre-wrap;word-break:break-word;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;font:14px/1.75 inherit;min-height:80px}
+.outbox[hidden]{display:none}
+.legend{font-size:11.5px;color:var(--text-3);line-height:1.8;margin-top:4px}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chk label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;background:var(--surface)}
+.chk input{accent-color:var(--pri)}
+.foot{margin-top:26px;font-size:11px;color:var(--text-3);text-align:center;line-height:1.9}
+
+/* 拖拽上传高亮 */
+.dnd-hot{outline:2px dashed var(--pri);outline-offset:-4px;background:var(--pri-soft) !important;border-radius:12px;transition:.12s}
+.dnd-hot textarea{background:#fff !important}
+</style>
+<script src="../_shared/dnd.js?v=20261218"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>脱敏（纯本地）</h1>
+  <p class="lead">把合同 / 文书里的敏感信息换成本地占位符（如 <code>【证件号_1】</code>），内容不进模型、不上传。<br>可逆：本页保留一份「映射表」，随时可还原（只在内存里，不落盘）。</p>
+
+  <div class="card">
+    <div class="modes" id="modes">
+      <div class="mode on" data-m="6">
+        <b>审查用 · 6 类</b>
+        <div class="d">证件号 / 电话 / 银行账号 / 邮箱 / 邮编 / 即时通讯<br>保留：信用代码、金额、地址、人名</div>
+      </div>
+      <div class="mode" data-m="10">
+        <b>对外出域 · 10 类全脱</b>
+        <div class="d">上面 6 类 ＋ 信用代码 / 绝对金额 / 地址 / 人名</div>
+      </div>
+    </div>
+    <div class="chk" id="opts">
+      <label><input type="checkbox" id="optName"> 人名也脱（审查口径可选）</label>
+    </div>
+
+    <textarea id="src" placeholder="把合同 / 文书正文粘在这里…（也可以上传 / 拖入 .docx 文件）"></textarea>
+    <div class="hintline" style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.7">
+      ✅ 三种放法都行：① 在上面<b>直接粘贴</b>（Ctrl+V）　② 点下面<b>上传 .docx</b> 选文件　③ 把 <b>.docx / .txt / .md 拖进来</b>
+    </div>
+    <div class="row">
+      <label class="file" id="fileLabel" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;background:var(--surface);color:var(--text);cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md" style="display:none"></label>
+      <button id="btnMask">① 脱敏</button>
+      <button id="btnRestore" disabled class="ghost">② 还原（用映射表）</button>
+      <button id="btnCopy" class="ghost">复制结果</button>
+      <button id="btnClear" class="ghost">清空</button>
+      <span class="stat" id="stat"></span>
+    </div>
+  </div>
+
+  <div class="card outbox" id="outbox" hidden>
+    <h2 style="font-size:14px;margin-bottom:8px">脱敏结果</h2>
+    <div class="out" id="out"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <footer class="foot">
+    纯本地处理 · 内容不离开本机 · 映射表只在本页内存<br>
+    文档合规审查助手 · 网页版 v1.68.5
+  </footer>
+</div>
+<script src="../_shared/tabs.js?v=20261218" data-tab="desens" defer></script>
+<script>
+(function(){
+  'use strict';
+  var MODE = '6';
+  var MAP = {};       // 占位符 → 原值
+  var COUNTER = {};   // 类 → 序号
+
+  var src = document.getElementById('src');
+  var out = document.getElementById('out');
+  var outbox = document.getElementById('outbox');
+  var statEl = document.getElementById('stat');
+  var legend = document.getElementById('legend');
+  var btnRestore = document.getElementById('btnRestore');
+
+  document.getElementById('modes').addEventListener('click', function(e){
+    var m = e.target.closest('.mode'); if(!m) return;
+    MODE = m.getAttribute('data-m');
+    document.querySelectorAll('.mode').forEach(function(x){ x.classList.toggle('on', x === m); });
+  });
+
+  function nextLabel(cls, name){
+    COUNTER[cls] = (COUNTER[cls]||0) + 1;
+    return '【' + name + '_' + COUNTER[cls] + '】';
+  }
+  function has(src, label){ return MAP[label] !== undefined; }
+  function put(m, label, v){ if(MAP[label]===undefined){ MAP[label] = v; } }
+
+  /* 各类规则 */
+  var RULES6 = [
+    { cls:'idcard', name:'证件号', re:/\b[1-9]\d{5}(?:18|19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/g },
+    { cls:'idcard', name:'证件号', re:/\b(?:[A-Za-z][A-Za-z0-9]{5,8})\b(?=[，。\s]|$)/g }, // 简化：不裸识别护照，避免误伤 → 去掉（下面用标签法）
+    { cls:'phone', name:'电话', re:/\b1[3-9]\d{9}\b/g },
+    { cls:'phone', name:'电话', re:/\b0\d{2,3}[-— ]?\d{7,8}\b/g },
+    { cls:'bank', name:'银行账号', re:/\b\d{16,19}\b/g },
+    { cls:'email', name:'邮箱', re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
+    { cls:'zip', name:'邮编', re:/(?:邮编|邮政编码)[：:\s]*(\d{6})/g },
+    { cls:'im', name:'即时通讯', re:/(?:微信|微信号|QQ|QQ号|钉钉|飞书)[：:\s]*([A-Za-z0-9_\-]{5,20})/g }
+  ];
+
+  function mask(text, mode){
+    MAP = {}; COUNTER = {};
+    var t = text;
+
+    // 1) 邮箱
+    t = t.replace(RULES6[5].re, function (m0) { var l = nextLabel('email','邮箱'); put(m0,l,m0); return l; });
+    // 2) 18 位身份证
+    t = t.replace(RULES6[0].re, function (m0) { if(MAP[m0]!==undefined) return MAP[m0]; var l = nextLabel('idcard','证件号'); put(m0,l,m0); return l; });
+    // 3) 手机号
+    t = t.replace(/\b1[3-9]\d{9}\b/g, function (m0) {
+      if (MAP[m0]!==undefined) return MAP[m0];
+      var l = nextLabel('phone','电话'); put(m0,l,m0); return l;
+    });
+    // 4) 座机
+    t = t.replace(/\b0\d{2,3}[-— ]?\d{7,8}\b/g, function (m0) {
+      if (MAP[m0]!==undefined) return MAP[m0];
+      var l = nextLabel('phone','电话'); put(m0,l,m0); return l;
+    });
+    // 5) 银行账号（16-19 位纯数字，排除已替换的占位符）
+    t = t.replace(/\b\d{16,19}\b/g, function (m0) {
+      if (MAP[m0]!==undefined) return MAP[m0];
+      var l = nextLabel('bank','银行'); put(m0,l,m0); return l;
+    });
+    // 6) 邮编（带标签）
+    t = t.replace(/((?:邮编|邮政编码)[：:\s]*)(\d{6})/g, function(v,pre,num){
+      if (MAP[num]!==undefined) return pre + MAP[num];
+      var l = nextLabel('zip','邮编'); put(num,l,num); return pre + l;
+    });
+    // 7) IM（带标签）
+    t = t.replace(/((?:微信|微信号|QQ|QQ号|钉钉|飞书)[：:\s]*)([A-Za-z0-9_\-]{5,20})/g, function(v,pre,val){
+      if (MAP[val]!==undefined) return pre + MAP[val];
+      var l = nextLabel('im','微信'); put(val,l,val); return pre + l;
+    });
+
+    // 人名（勾选选项或 10 类）—— 简单：带标签的「法定代表人/联系人/甲方代表」
+    var doName = (mode === '10') || document.getElementById('optName').checked;
+    if (doName) {
+      t = t.replace(/((?:法定代表人|联系人|负责人|甲方代表|乙方代表|授权代表)[：:\s]*)([^\s，。；、\n]{2,10})/g, function(v,pre,nm){
+        if (MAP[nm]!==undefined) return pre + MAP[nm];
+        var l = nextLabel('name','人名'); put(nm,l,nm); return pre + l;
+      });
+    }
+
+    if (mode === '10') {
+      // 8) 统一社会信用代码（18 位含字母数字）
+      t = t.replace(/\b[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}\b/g, function(m0){
+        if (MAP[m0]!==undefined) return MAP[m0];
+        var l = nextLabel('uscc','信用代码'); put(m0,l,m0); return l;
+      });
+      // 9) 绝对金额（¥/元 后面带数字）
+      t = t.replace(/([¥￥]\s?[0-9][0-9,.\s]*\s?(?:元|万元|亿元)?)/g, function(m0){
+        if (MAP[m0]!==undefined) return MAP[m0];
+        var l = nextLabel('amount','金额'); put(m0,l,m0); return l;
+      });
+      // 10) 地址（标签法：住所/地址/住址/送达地址 后跟…号/室/栋）
+      t = t.replace(/((?:住所|住址|地址|送达地址|通讯地址)[：:\s]*)([^\s，。；;\n]{4,40}?(?:号|室|栋|座|单元|楼))/g, function(v,pre,addr){
+        if (MAP[addr]!==undefined) return pre + MAP[addr];
+        var l = nextLabel('addr','地址'); put(addr,l,addr); return pre + l;
+      });
+    }
+    return t;
+  }
+
+  function restore(t){
+    // 按占位符长度倒序替换，防止 【电话_1】 撞 【电话_10】
+    var keys = Object.keys(MAP).sort(function(a,b){ return b.length - a.length; });
+    var r = t;
+    keys.forEach(function(k){ r = r.split(k).join(MAP[k]); });
+    return r;
+  }
+
+  function legendHtml(){
+    var n = {};
+    Object.keys(MAP).forEach(function(k){ var cls = k.replace(/【|】/g,'').split('_')[0]; n[cls]=(n[cls]||0)+1; });
+    if (!Object.keys(n).length) return '';
+    return '本次脱敏：' + Object.keys(n).map(function(k){ return k + ' ' + n[k] + ' 处'; }).join(' · ') + '　（映射表仅在内存，刷新即清空）';
+  }
+
+  document.getElementById('btnMask').addEventListener('click', function(){
+    var t = src.value;
+    if (!t.trim()) { statEl.textContent = '先粘一段文字'; return; }
+    var before = MAP; // 保存现有映射？直接重算
+    var r = mask(t, MODE);
+    out.textContent = r;
+    outbox.hidden = false;
+    btnRestore.disabled = !Object.keys(MAP).length;
+    legend.textContent = legendHtml();
+    statEl.textContent = '已脱敏（' + (MODE==='10'?'10 类全脱':'6 类') + '）';
+  });
+
+  document.getElementById('btnRestore').addEventListener('click', function(){
+    out.textContent = restore(out.textContent);
+    statEl.textContent = '已还原（映射表）';
+  });
+
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    var t = out.textContent;
+    if (!t) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t);
+    statEl.textContent = '已复制';
+  });
+
+  /* ---------- 读 .docx（极简：unzip 取 word/document.xml） ---------- */
+  function unzipDocx(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), i;
+    var eocd = -1;
+    for(i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--){
+      if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if(eocd < 0) return Promise.reject(new Error('不是有效的 docx（zip）文件'));
+    var cdOff = dv.getUint32(eocd + 16, true);
+    var cdCount = dv.getUint16(eocd + 10, true);
+    var p = cdOff, target = null;
+    for(i = 0; i < cdCount; i++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      var nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), cmtLen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true), csize = dv.getUint32(p + 20, true), method = dv.getUint16(p + 10, true);
+      var name = new TextDecoder('utf-8').decode(u8.subarray(p + 46, p + 46 + nameLen));
+      if(name === 'word/document.xml'){ target = {lho:lho, csize:csize, method:method}; break; }
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+    if(!target) return Promise.reject(new Error('docx 里找不到正文'));
+    var lhNameLen = dv.getUint16(target.lho + 26, true), lhExtra = dv.getUint16(target.lho + 28, true);
+    var dataStart = target.lho + 30 + lhNameLen + lhExtra;
+    var data = u8.subarray(dataStart, dataStart + target.csize);
+    if(target.method === 0) return Promise.resolve(data);
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('浏览器不支持解压（请用较新的 Chrome / Edge / Safari）'));
+    var ds = new DecompressionStream('deflate-raw');
+    return new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+  function xmlToText(u8){
+    var xml = new TextDecoder('utf-8').decode(u8);
+    xml = xml.replace(/<w:tab[^>]*\/>/g, '\t').replace(/<w:br[^>]*\/>/g, '\n').replace(/<\/w:p>/g, '\n').replace(/<\/w:tr>/g, '\n')
+      .replace(/<[^>]+>/g, '').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+    return xml.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
+  }
+  function loadFileInto(f){
+    if(!f) return;
+    if(/\.docx$/i.test(f.name || '')){
+      statEl.textContent = '正在读取 ' + f.name + ' ……';
+      f.arrayBuffer().then(unzipDocx).then(function(u8){
+        var txt = xmlToText(u8);
+        if(!txt || txt.length < 5) throw new Error('正文为空，可能是扫描件或加密文档');
+        src.value = txt;
+        statEl.textContent = '已读入 ' + f.name + '：' + txt.length + ' 字，点「① 脱敏」开始。';
+      }).catch(function(e){ statEl.textContent = '读取失败：' + e.message; });
+    } else {
+      f.text().then(function(txt){
+        src.value = txt || '';
+        statEl.textContent = '已读入 ' + f.name + '：' + (txt||'').length + ' 字，点「① 脱敏」开始。';
+      }).catch(function(e){ statEl.textContent = '读取失败：' + e.message; });
+    }
+  }
+  document.getElementById('file').addEventListener('change', function(){
+    loadFileInto(this.files && this.files[0]);
+    this.value = '';
+  });
+
+  /* ---------- 拖拽上传（整页 / 正文区 都可） ---------- */
+  (function(){
+    if(!window.DnDUpload) return;
+    var zone = (src.closest('.card') || document.body);
+    window.DnDUpload.attach({
+      zone: [zone, document.body],
+      accept: '.docx,.txt,.md',
+      singlePage: true,
+      onFile: function(f){ loadFileInto(f); },
+      onBad: function(m){ statEl.textContent = m; }
+    });
+  })();
+
+  /* ---------- 粘贴提示：paste 进 textarea 后给一句反馈 ---------- */
+  src.addEventListener('paste', function(){
+    setTimeout(function(){
+      var n = src.value.length;
+      if (n) statEl.textContent = '已粘贴 ' + n + ' 字，点「① 脱敏」开始。';
+    }, 30);
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function(){
+    src.value = ''; out.textContent = ''; outbox.hidden = true; MAP = {}; COUNTER = {};
+    btnRestore.disabled = true; statEl.textContent = '';
+  });
+})();
+</script>
+</body>
+</html>

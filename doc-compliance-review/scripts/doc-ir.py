@@ -119,7 +119,7 @@ def title(spec):
 # 分层：本层只产出「节标题 + 纯文本正文」，不碰 python-docx / html——符合 doc-ir 零渲染
 # 依赖的约定。decision/imbalance 都是纯文本 E0 引擎，import 无副作用（有 __main__ 保护）。
 #
-# 降级铁律（对齐规范 4.8）：没数据也要出节并写明「为什么没算」——不许静默省节，
+# 降级铁律（对齐技能规格 4.8「判定留痕」）：没数据也要出节并写明「为什么没算」——不许静默省节，
 # 那等于把「可审计」悄悄换回「凭印象」。
 _SECTION_ORDER = (
     ("overall", "一、总体评估"),
@@ -303,6 +303,67 @@ def original_text(spec):
     return t
 
 
+def clean_full_text(spec):
+    """清洁版完整文本（本次修缺）：返回 (text, err)。
+
+    清洁版是「发给对方的完整合同」，不是「改动条款清单」。旧实现只遍历
+    clauses(spec)——spec 若只登记改动条款，未改条款整段丢失，出的是残缺件。
+
+    有 spec.original_text 全文时，以全文为底、按条款顺序把 original 换成
+    revised，未改条款原样留在全文里，即为完整清洁版。
+    无全文（original_text 由 clauses 拼出）或 original 无法在全文定位时，
+    返回 err——调用方须拒绝出件（退码 2），不许拿残缺文本冒充完整合同。
+    """
+    if not (spec.get("original_text") or "").strip():
+        # 起草场景（新写合同）例外：clauses 本身就是全文，须由调用方显式声明，
+        # 不靠"默认认为 clauses 就是全文"——那正是审查场景出残缺件的成因。
+        _declared = (spec.get("clean_full") is True
+                     or str(spec.get("clean_scope") or "").lower() == "full")
+        if _declared:
+            _lines = []
+            for c in clauses(spec):
+                _h = (c.get("heading") or "").strip()
+                _b = (c.get("revised") or c.get("original") or "").strip()
+                if _h:
+                    _lines.append(_h)
+                if _b:
+                    _lines.append(_b)
+            if _lines:
+                return ("\n".join(_lines), None)
+            return None, "已声明 clean_full，但 clauses 为空——没有可出的正文"
+        return None, ("spec 缺 original_text 全文（当前仅由 clauses 拼出）——"
+                      "无从还原未改动条款；如确是起草新合同（clauses 即全文），"
+                      "请设 spec.clean_full=true 显式声明")
+    text = original_text(spec)
+    changed = [c for c in clauses(spec)
+               if (c.get("revised") or "").strip()
+               and (c.get("revised") or "") != (c.get("original") or "")]
+    cursor = 0
+    missed = []
+    for c in changed:
+        o = (c.get("original") or "").strip()
+        v = (c.get("revised") or "").strip()
+        if not o:
+            continue
+        idx = text.find(o, cursor)
+        if idx < 0:
+            missed.append((c.get("heading") or o[:16], "original 未在全文定位"))
+            continue
+        text = text[:idx] + v + text[idx + len(o):]
+        cursor = idx + len(v)
+    if missed:
+        return None, ("%d 条条款的 original 无法在 spec.original_text 中定位（%s）——"
+                      "拒绝以残缺文本出清洁版"
+                      % (len(missed), "、".join(h for h, _ in missed[:3])))
+    # 完整性兜底：改后全文必须逐字包含每条 revised
+    miss_rev = [c.get("heading") or (c.get("revised") or "")[:16]
+                for c in changed if (c.get("revised") or "").strip() not in text]
+    if miss_rev:
+        return None, ("%d 条改后文本未落入清洁版（%s）——拒绝出件"
+                      % (len(miss_rev), "、".join(miss_rev[:3])))
+    return text, None
+
+
 # 第 10 类「模板版」：撰写合同模板与转模板两条链路共用
 # spec.template 结构（全部可选，缺哪一项就少哪一节，不会报错）：
 #   {"name": "模板名称",
@@ -470,7 +531,7 @@ def diff_rows(spec):
 # ---------------------------------------------------------------- 思维导图树
 # 覆盖集见各渲染器的 MINDMAP_TYPES；原稿操作件不出导图（内容是逐句 diff，压成节点丢信息）。
 # **数据结构单一真源**：HTML／PNG／SVG／PDF／OPML／MD 大纲各渲染器共用同一棵树，
-# 不许各写一套（铁律第 12 条：一物多件须单一真源）。
+# 不许各写一套（铁律 §13：一物多件须单一真源）。
 
 def _mm_clip(s, limit=24):
     """节点文字 ≤limit 字截断（SKILL 第二十一节「一行以内」口径）；数值段不截（数字节点照录数值）。"""

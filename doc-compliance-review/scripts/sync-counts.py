@@ -278,7 +278,11 @@ def main():
                # 2026-12-04 提速改造：正则正文逐字搬进 full-spec.md，
                # 门禁读「入口＋完整规范」合并体——故合并体里的旧数字也必须同步，
                # 否则入口改对了、合并体仍是旧数，门禁照样红。
-               (os.path.join(ROOT, "references", "full-spec.md"), "full-spec.md")]
+               # 2026-12-15 架构重构·先B：完整规范拆为 spec-01..07 七份分卷，
+               # 逐份纳入同步面（每份都按同一套规则改）。
+               *[(os.path.join(ROOT, "references", f), f)
+                 for f in sorted(__import__("os").listdir(os.path.join(ROOT, "references")))
+                 if f.endswith(".md") and f.startswith("spec-0")]]
     pending = {}
     for path, label in targets:
         if not os.path.exists(path):

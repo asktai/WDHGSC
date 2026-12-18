@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>法律计算器大全 · 文档合规审查助手</title>
+<style>
+  :root{ --pri:#579572; --pri-soft:#E3EEEB; --line:#D6E6DE; --ink-2:#4E6B60; --ink-3:#7C9A8E; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:var(--surface)}
+  /* 顶栏（与 tabs.js 注入的 .wdtop 呼应，这里自带一个轻量顶栏） */
+  .lcbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .lcbar a.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#314A43;font-weight:600;font-size:13px}
+  .lcbar .seal{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(160deg,#579572,#4A8370);color:#fff;font-size:11px;font-weight:700}
+  .lcbar .sp{flex:1 1 auto}
+  .lcbar .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .lcbar .seg button{appearance:none;border:0;background:var(--surface);font:inherit;font-size:12px;padding:5px 10px;cursor:pointer;color:var(--ink-2)}
+  .lcbar .seg button.on{background:var(--pri);color:#fff;font-weight:600}
+  .lcbar .tag{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+  #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 150px);height:calc(100dvh - 150px)}
+  @media (min-width:900px){ .lcbar{padding-left:14px} }
+</style>
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
+(function(){
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme);
+  });
+})();
+</script>
+<style>
+/* --pri 等本页变量跟随四套主题（theme.css 定义 --primary 等） */
+html[data-theme="indigo"]{ --pri:#1B8A8F; --pri-soft:#E6F5F5; --line:#B7E0E0; }
+html[data-theme="crimson"]{ --pri:#9C4A42; --pri-soft:#FBECEA; --line:#E9C2BC; }
+html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
+</style>
+</head>
+<body>
+
+<div class="lcbar2" style="display:flex;align-items:center;gap:8px;padding:6px 12px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap">
+  <span id="lcVer" class="tag" style="font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px">在线版 · 最新</span>
+  <span style="flex:1 1 auto"></span>
+  <div class="seg" style="display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden">
+    <button type="button" id="srcOnline" class="on" style="appearance:none;border:0;background:#579572;color:#fff;font-weight:600;padding:5px 10px;font-size:12px;cursor:pointer">在线版（最新）</button>
+    <button type="button" id="srcSnap" style="appearance:none;border:0;background:var(--surface);color:var(--ink-2);padding:5px 10px;font-size:12px;cursor:pointer">快照 v1.16.0</button>
+  </div>
+</div>
+
+<iframe id="lcFrame" title="法律计算器大全" src="https://legal-calculator-suite.app.workbuddy.host/?sharecode=H7T3ASDJM6" allow="clipboard-write; fullscreen"></iframe>
+
+<script>
+(function(){
+  var ONLINE = 'https://legal-calculator-suite.app.workbuddy.host/?sharecode=H7T3ASDJM6';
+  var SNAP = './v116/index.html';
+  var frame = document.getElementById('lcFrame');
+  var ver = document.getElementById('lcVer');
+  var bOn = document.getElementById('srcOnline'), bSn = document.getElementById('srcSnap');
+
+  /* 从 sharecode 里取本地站 sharecode，透传给在线版（在线版若不认可以忽略） */
+  function localSC(){
+    try { return new URLSearchParams(location.search).get('sharecode') || ''; } catch(e){ return ''; }
+  }
+  function setSrc(url, isOnline){
+    frame.src = url;
+    bOn.classList.toggle('on', isOnline);
+    bSn.classList.toggle('on', !isOnline);
+    bOn.style.background = isOnline ? '#579572' : '#fff';
+    bOn.style.color = isOnline ? '#fff' : 'var(--ink-2)';
+    bSn.style.background = isOnline ? '#fff' : '#579572';
+    bSn.style.color = isOnline ? 'var(--ink-2)' : '#fff';
+    ver.textContent = isOnline ? '在线版 · 最新' : '快照 v1.16.0（兜底）';
+  }
+  bOn.addEventListener('click', function(){ setSrc(ONLINE, true); });
+  bSn.addEventListener('click', function(){ setSrc(SNAP, false); });
+
+  /* 在线版链接有效性探测（fetch HEAD）：403/非200 → 提示 + 自动切快照兜底 */
+  var snapFallback = function(reason){
+    setSrc(SNAP, false);
+    ver.textContent = '在线版链接失效 → 已切快照 v1.16.0（' + reason + '）';
+    if (document.getElementById('lcfail')) return;
+    var d = document.createElement('div');
+    d.id = 'lcfail';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:44px;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    d.innerHTML = '<span>在线版分享链接已失效（' + reason + '）——原站可能重新发布过；当前显示的是 v1.16.0 快照。</span>' +
+      '<a href="https://legal-calculator-suite.app.workbuddy.host/" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
+    document.body.appendChild(d);
+  };
+  /* 在线站会冷启动 502（休眠后首次访问 502，重试即 200），且跨域 HEAD 可能被 CORS 拦；
+     所以：1) 探活带重试（最多 3 次，间隔 1.2s），瞬态 5xx 不立刻判死；
+           2) 用 no-cors 只判“网络层通不通”（opaque=通），不拿 status 判死；
+           3) 一次成功即停。 */
+  if (/^https?:/.test(ONLINE)) {
+    var tries = 0;
+    (function probe(){
+      tries++;
+      fetch(ONLINE, {method:'HEAD', mode:'no-cors'}).then(function(){
+        /* opaque（status 0）= 网络可达，视为在线 */
+      }).catch(function(){
+        if (tries < 3) { setTimeout(probe, 1200); }
+        /* 3 次都不通则不切快照（可能只是断网/被挡），由 iframe 的 9s 超时兜底处理 */
+      });
+    })();
+  }
+  /* 在线版加载失败（断网/被挡）→ 自动切到快照兜底 */
+  var loaded = false, loadTimer = null;
+  frame.addEventListener('load', function(){ loaded = true; if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; } });
+  /* 在线站冷启动可能要 10s+，超时放宽到 20s；加载成功即清定时器 */
+  loadTimer = setTimeout(function(){
+    if (!loaded) snapFallback('超时未加载');
+  }, 20000);
+
+  /* 默认：带 sharecode 的本地站里仍主用在线版；如 ?snap=1 直接快照 */
+  try {
+    if (new URLSearchParams(location.search).get('snap') === '1') setSrc(SNAP, false);
+  } catch(e){}
+})();
+</script>
+<script src="../_shared/tabs.js?v=20261218" data-tab="calc"></script>
+</body>
+</html>

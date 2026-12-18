@@ -35,8 +35,8 @@
   },
   "_update_说明": "在线检查更新（**默认关闭**：`check_online_by_default` 是总闸，仅当显式设为 true 时 `version.py --notice` 才自动联网；一次性检查用 `--check-online`，不依赖总闸）。manifest_url 指向本仓库 raw 上的版本清单（仓库已转为 public，2026-11-19 实测可匿名读取）；download_page 指向 Releases 页。两处必须同时可匿名访问才成立——只填一处等于「查得到、下不了」。升级通道另有离线路径：`--watch` 登记本地目录或已下载的 zip（教程 7.2），不依赖网络。",
   "update": {
-    "manifest_url": "https://raw.githubusercontent.com/asktai/doc-compliance-review/main/doc-compliance-review/version.json",
-    "download_page": "https://github.com/asktai/doc-compliance-review/releases",
+    "manifest_url": "https://raw.githubusercontent.com/asktai/WDHGSC/main/doc-compliance-review/version.json",
+    "download_page": "https://github.com/asktai/WDHGSC/releases",
     "check_online_by_default": false
   }
 }

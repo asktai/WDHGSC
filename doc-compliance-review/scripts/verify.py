@@ -183,7 +183,9 @@ def verify_template(spec, switches=None):
         for k, v in switches.items():
             sw[k] = v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "yes", "是")
     try:
-        r = te.check(spec, sw, filling=True)
+        # filling=False：核的是**模板文件本身**（结构、登记、版本留痕），
+        # 空白模板就该留着 {{占位符}}；「必填有没有填实」属套用阶段，不在此判。
+        r = te.check(spec, sw, filling=False)
     except Exception as e:
         findings.append(Finding("模板核验", BLOCK, "模板体检异常中止", str(e)))
         return findings

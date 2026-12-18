@@ -321,8 +321,14 @@ def check(spec, switches=None, strict_sign=True, filling=True):
 
 
 def render(spec, switches=None):
-    """出件前渲染：必填必须已填实（filling=True），再展开条件段。"""
-    r = check(spec, switches, filling=True)
+    """模板版渲染：**只查结构**（登记双向对齐／条件段成对／开关给值／版本留痕），再展开条件段。
+
+    这里刻意 `filling=False`：模板版的产物**就该带 `{{占位符}}`**——那是给人拿去套用的空白件，
+    不是签好的合同。曾要求必填填实才放行，等于逼使用者为了出一份空白模板先编一套假主体名，
+    而出件后又把 `{{…}}` 原样留着，两件事互相打架（v3.59.1 修）。
+    **必填必须填实**的校验在 `use_template()`（套用那条路），那里才是在造具体合同。
+    """
+    r = check(spec, switches, filling=False)
     if r["errors"]:
         raise TplError("模板未通过校验，不能出件：\n  - " + "\n  - ".join(r["errors"]))
     body = r["info"]["body"]
@@ -733,7 +739,7 @@ def main():
 
     spec = _read_spec(a.spec)
     sw = _parse_switches(a.switch)
-    filling = (a.cmd == "render")
+    filling = (a.cmd == "use")     # 只有「套用」才要求必填填实；check/render 都只查结构
     res = check(spec, sw, filling=filling)
     if res["errors"]:
         print("[E] 模板校验未通过（%d 项）" % len(res["errors"]))

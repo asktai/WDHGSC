@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>文档合规审查助手AI合同 · 竖版九图（v3.68.3）</title>
+<style>
+  :root{
+    --ink:#26251F; --ink2:#3A382F;
+    --paper:#FBF8F2; --paper2:#F5F0E6;
+    --gold:#9A7130;
+    --onDark:#F5F0E6; --onDark2:rgba(245,240,230,.82);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#222;font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .card{position:relative;width:1080px;height:1440px;overflow:hidden;
+        display:flex;flex-direction:column;padding:96px 84px 168px}
+  .dark{--red:#E8604A;--amber:#E3B25E;--green:#7FBF9A;--gold:#EFC77E;
+        background:linear-gradient(168deg,#26425F 0%,#38597F 52%,#4A6F96 100%);color:var(--onDark)}
+  .light{--red:#B3261E;--amber:#8A6A1F;--green:#4A5F2A;--gold:#9A7130;
+         background:linear-gradient(170deg,#FBF8F2 0%,#F5F0E6 100%);color:var(--ink)}
+
+  .kicker{font-size:22px;letter-spacing:.26em;font-weight:600;color:var(--gold)}
+  .pageno{position:absolute;top:92px;right:84px;font-size:20px;letter-spacing:.1em;
+          font-variant-numeric:tabular-nums}
+  .dark .pageno{color:rgba(245,240,230,.6)}
+  .light .pageno{color:rgba(38,37,31,.3)}
+  .foot{position:absolute;left:84px;right:84px;bottom:66px;display:flex;justify-content:space-between;
+        align-items:baseline;font-size:20px;letter-spacing:.14em;padding-top:18px}
+  .dark .foot{color:rgba(245,240,230,.64);border-top:1px solid rgba(245,240,230,.14)}
+  .light .foot{color:rgba(38,37,31,.34);border-top:1px solid rgba(38,37,31,.12)}
+  .body{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
+
+  h1{font-size:116px;line-height:1.14;font-weight:800;letter-spacing:-.01em}
+  h2{font-size:82px;line-height:1.22;font-weight:800;letter-spacing:-.01em}
+  .sub{font-size:35px;line-height:1.7}
+  .dark .sub{color:var(--onDark2)}
+  .light .sub{color:rgba(38,37,31,.66)}
+
+  /* P1 封面 */
+  .p1 h1{margin:28px 0 34px}
+  .p1 .rule{width:120px;height:5px;background:var(--gold);margin:0 0 38px}
+  .p1 .badges{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap}
+  .p1 .badge{font-size:26px;padding:12px 24px;border:1px solid rgba(245,240,230,.46);
+             border-radius:999px;color:rgba(245,240,230,.97)}
+
+  /* P2 痛点 */
+  .p2 h2{margin:0 0 44px;font-size:70px}
+  .p2 .tail{margin-top:44px;font-size:36px;font-weight:700;line-height:1.5}
+
+  /* P3 五个动词 */
+  .p3 .verbs{margin-top:30px;display:flex;flex-direction:column}
+  .verb{display:flex;align-items:baseline;gap:26px;padding:26px 0;
+        border-bottom:1px solid rgba(245,240,230,.16)}
+  .verb:last-child{border-bottom:0}
+  .verb .k{font-size:54px;font-weight:800;color:var(--gold);min-width:228px;letter-spacing:-.01em}
+  .verb .d{font-size:27px;color:rgba(245,240,230,.78);line-height:1.5}
+
+  /* P4 规则 */
+  .p4 h2{font-size:64px}
+  .p4 .nums{display:flex;gap:52px;align-items:flex-end;margin:30px 0 10px}
+  .num .v{font-size:104px;font-weight:800;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+  .num .l{font-size:23px;color:rgba(38,37,31,.55);margin-top:12px;letter-spacing:.06em}
+  .nums .sep{width:1px;height:90px;background:rgba(38,37,31,.16);margin-bottom:8px}
+  .libs{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .lib{font-size:27px;padding:13px 24px;border:1px solid rgba(38,37,31,.18);border-radius:8px;
+       color:rgba(38,37,31,.86);background:rgba(255,255,255,.5)}
+  .lib.new{border-color:var(--gold);color:var(--gold);font-weight:700;background:rgba(154,113,48,.08)}
+  .p4 .tail{margin-top:34px;font-size:28px;color:rgba(38,37,31,.62);line-height:1.65}
+
+  /* P5 双二维码 */
+  .p5 h2{margin:0 0 40px;font-size:70px}
+  .qrs{display:flex;gap:44px}
+  .qrcell{flex:1;background:#fff;border-radius:16px;padding:30px 26px 26px;text-align:center;
+          color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+  .qrcell img{width:300px;height:300px;display:block;margin:0 auto 18px;object-fit:contain}
+  .qrcell b{display:block;font-size:30px;margin-bottom:6px}
+  .qrcell span{font-size:21px;color:rgba(38,37,31,.58);line-height:1.5;display:block}
+  .p5 .tip{margin-top:38px;font-size:27px;line-height:1.7;color:rgba(245,240,230,.78)}
+  .p5 .tip b{color:var(--gold)}
+  .p5 .who{margin-top:26px;font-size:24px;color:rgba(245,240,230,.62);letter-spacing:.06em}
+  .p5 .url{font-size:21px;color:rgba(245,240,230,.48);word-break:break-all;margin-top:6px}
+
+  /* P6 问 AI */
+  .p6 .quad{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .quad .c{background:rgba(255,255,255,.06);border:1px solid rgba(245,240,230,.2);
+           border-radius:10px;padding:26px 26px 28px}
+  .quad .c b{display:block;font-size:33px;color:var(--gold);margin-bottom:8px}
+  .quad .c span{font-size:24px;line-height:1.55;color:rgba(245,240,230,.78)}
+  .p6 .tail{margin-top:40px;font-size:27px;color:rgba(245,240,230,.62);line-height:1.65}
+  .p6 .tail b{color:rgba(245,240,230,.92)}
+
+  /* P7 查法规 */
+  .p7 .ask{background:#fff;border-radius:10px;padding:30px 34px;font-size:34px;line-height:1.5;
+           color:var(--ink);box-shadow:0 2px 0 rgba(38,37,31,.06)}
+  .p7 .ask .tag{display:inline-block;font-size:20px;letter-spacing:.1em;color:rgba(38,37,31,.42);
+                margin-bottom:10px}
+  .p7 .rows{margin-top:28px;display:flex;flex-direction:column;gap:18px}
+  .p7 .row{display:flex;gap:18px;align-items:baseline;font-size:28px;color:rgba(38,37,31,.78);line-height:1.55}
+  .p7 .row i{font-style:normal;color:var(--gold);font-weight:800;flex:none}
+  .p7 .tail{margin-top:40px;font-size:27px;color:rgba(38,37,31,.58);line-height:1.65}
+
+  /* P8 算金额 / 写合同 */
+  .p8 .two{display:flex;gap:28px;margin-top:34px}
+  .p8 .box{flex:1;border:1px solid rgba(245,240,230,.22);border-radius:12px;padding:30px 28px 32px;
+           background:rgba(255,255,255,.04)}
+  .p8 .box .v{font-size:84px;font-weight:800;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+  .p8 .box .l{font-size:27px;color:rgba(245,240,230,.86);margin-top:14px}
+  .p8 .box .s{font-size:22px;color:rgba(245,240,230,.6);margin-top:12px;line-height:1.6}
+  .p8 .tail{margin-top:40px;font-size:26px;color:rgba(245,240,230,.58);line-height:1.6}
+
+  /* P9 三件事 */
+  .p9 h2{margin:0 0 36px;font-size:68px}
+  .three{display:flex;flex-direction:column;gap:22px}
+  .three .t{display:flex;gap:22px;align-items:flex-start;background:#fff;border-radius:8px;
+            padding:28px 30px;box-shadow:0 2px 0 rgba(38,37,31,.05)}
+  .three .t .n{font-size:44px;font-weight:800;color:var(--gold);line-height:1;flex:none;min-width:56px}
+  .three .t b{font-size:34px;display:block;margin-bottom:6px}
+  .three .t span{font-size:24px;color:rgba(38,37,31,.62);line-height:1.55}
+  .p9 .tail{margin-top:40px;font-size:30px;font-weight:700;color:rgba(38,37,31,.72)}
+
+  /* 十字布局：中心 + 上下左右（p6-p9） */
+  .cross{display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:auto auto auto;
+         gap:14px;margin-top:10px}
+  .cr-blk{border-radius:12px;padding:20px 18px;line-height:1.45}
+  .cr-blk .k{font-size:25px;font-weight:800;display:block;margin-bottom:5px}
+  .cr-blk .s{font-size:19px;line-height:1.5;display:block}
+  .cr-up{grid-column:2;grid-row:1}
+  .cr-left{grid-column:1;grid-row:2}
+  .cr-mid{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .cr-right{grid-column:3;grid-row:2}
+  .cr-down{grid-column:2;grid-row:3}
+  .dark .cr-blk{background:rgba(255,255,255,.07);border:1px solid rgba(245,240,230,.2);color:rgba(245,240,230,.86)}
+  .dark .cr-blk .k{color:var(--gold)}
+  .dark .cr-mid{background:rgba(239,199,126,.12);border:1px solid rgba(239,199,126,.5)}
+  .light .cr-blk{background:#fff;border:1px solid rgba(38,37,31,.1);color:rgba(38,37,31,.72);box-shadow:0 2px 0 rgba(38,37,31,.05)}
+  .light .cr-blk .k{color:#8A5A18}
+  .light .cr-mid{background:rgba(154,113,48,.08);border:1px solid rgba(154,113,48,.4)}
+
+  /* 斜纹色块（左斜）：\ 走向，顶部向左倾。深底淡白、浅底淡黑，压在大底上不抢字 */
+  .card::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:repeating-linear-gradient(45deg, var(--stripe) 0 2px, transparent 2px 22px)}
+  .dark{--stripe:rgba(255,255,255,.055)}
+  .light{--stripe:rgba(38,37,31,.035)}
+  .card>*{position:relative;z-index:1}
+  .card>.foot,.card>.pageno{position:absolute;z-index:2}
+</style>
+</head>
+<body>
+
+<!-- P1 封面 -->
+<section class="card dark p1" id="p1">
+  <div class="kicker">文档合规审查助手 · AI 合同</div>
+  <div class="pageno">1 / 9</div>
+  <div class="body">
+    <h1>159 条规则，<br>审一份合同。</h1>
+    <div class="rule"></div>
+    <p class="sub">哪一条、哪一句、哪几个字有问题，涉及哪条法，这句该改成什么——<br>红黄绿分好级，直接交得出去。</p>
+    <div class="badges">
+      <span class="badge">网页版 · 扫码即开</span>
+      <span class="badge">技能包</span>
+      <span class="badge">提示词版</span>
+    </div>
+  </div>
+  <div class="foot"><span>给每天要看合同的人</span><span>作者 胡皓</span></div>
+</section>
+
+<!-- P2 痛点 -->
+<section class="card light p2" id="p2">
+  <div class="kicker">签的时候都在，出事时都不认</div>
+  <div class="pageno">2 / 9</div>
+  <div class="body">
+    <h2>最贵的几句话，<br>往往只有一行。</h2>
+    <div class="quotes">
+      <div class="q">
+        <div class="t">「验收以甲方确认为准」</div>
+        <div class="n">甲方不确认，乙方就永远交付不了</div>
+      </div>
+      <div class="q">
+        <div class="t">「最终解释权归甲方所有」</div>
+        <div class="n">争议时这句话救不了甲方，只是提醒对方你不专业</div>
+      </div>
+      <div class="q">
+        <div class="t">「甲方收到上家款项后再付」</div>
+        <div class="n">背靠背付款，钱什么时候到不取决于你</div>
+      </div>
+    </div>
+    <p class="tail">这类条款不会在签约时跳出来，<br>只会在一审开庭时跳出来。<em>所以做成了工具。</em></p>
+  </div>
+  <div class="foot"><span>文档合规审查助手AI合同</span><span>2 / 9</span></div>
+</section>
+
+<!-- P3 五个动词 -->
+<section class="card dark p3" id="p3">
+  <div class="kicker">网页版长这样</div>
+  <div class="pageno">3 / 9</div>
+  <div class="body">
+    <h2>五个动词，点一下就干活。</h2>
+    <div class="verbs">
+      <div class="verb"><span class="k">审合同</span><span class="d">159 条通用规则逐条过，命中按高/中/低分级，每条能溯源</span></div>
+      <div class="verb"><span class="k">写合同</span><span class="d">六类骨架，填要素出草案，缺什么标什么</span></div>
+      <div class="verb"><span class="k">查法规</span><span class="d">1442 条原文，能直接问一句话，库里没有的联网找</span></div>
+      <div class="verb"><span class="k">问 AI</span><span class="d">摘要 · 解释 · 改法 · 疑点，用你自己的 key</span></div>
+      <div class="verb"><span class="k">算金额</span><span class="d">诉讼费、利息、赔偿，45 个计算项，可组装成报告</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>不用登录 · 无需试用期</span><span>3 / 9</span></div>
+</section>
+
+<!-- P4 规则与行业库 -->
+<section class="card light p4" id="p4">
+  <div class="kicker">规则怎么来的</div>
+  <div class="pageno">4 / 9</div>
+  <div class="body">
+    <h2>通用 159 条永远生效，<br>行业 10 库按合同自动勾选。</h2>
+    <div class="nums">
+      <div class="num"><div class="v">159</div><div class="l">通用规则条数</div></div>
+      <div class="sep"></div>
+      <div class="num"><div class="v">10</div><div class="l">行业库</div></div>
+      <div class="sep"></div>
+      <div class="num"><div class="v">1442</div><div class="l">法条原文</div></div>
+    </div>
+    <div class="libs">
+      <span class="lib">食品</span><span class="lib">医药</span><span class="lib">医疗卫生</span>
+      <span class="lib">人力资源</span><span class="lib">制造业</span><span class="lib">新能源</span>
+      <span class="lib">新零售</span><span class="lib">建筑地产</span><span class="lib">新媒体</span>
+      <span class="lib new">金融借贷 · 新</span>
+    </div>
+    <p class="tail">不匹配的整库不加载，行业项不占报告篇幅。<br>金融借贷：砍头息、保证方式、保证期间、利息约定、利率上限。</p>
+  </div>
+  <div class="foot"><span>27 部法，逐条比对本地原文</span><span>4 / 9</span></div>
+</section>
+
+<!-- P5 双二维码 -->
+<section class="card dark p5" id="p5">
+  <div class="kicker">两个码，看你怎么用</div>
+  <div class="pageno">5 / 9</div>
+  <div class="body">
+    <h2>扫码就用。</h2>
+    <div class="qrs">
+      <div class="qrcell">
+        <img src="qr-web.png" alt="网页版二维码">
+        <b>网页版</b>
+        <span>扫码即开 · 免登录<br>手机上直接审，也能查法规、算金额</span>
+      </div>
+      <div class="qrcell">
+        <img src="qr-skill.png" alt="技能包二维码">
+        <b>技能包</b>
+        <span>装进 WorkBuddy<br>逐条审查、红线修订、两版比对、批量校稿</span>
+      </div>
+    </div>
+    <p class="tip">还有 <b>提示词版</b>：一份纯文本 .md，贴进任意大模型的系统提示词就能用，不装东西、不跑脚本。</p>
+    <div class="who">作者 胡皓</div>
+    <div class="url">doc-review-web.app.workbuddy.host</div>
+  </div>
+  <div class="foot"><span>文档合规审查助手AI合同</span><span>5 / 9</span></div>
+</section>
+
+<!-- P6 问 AI -->
+<section class="card dark p6" id="p6">
+  <div class="kicker">审完之后那四件事</div>
+  <div class="pageno">6 / 9</div>
+  <div class="body">
+    <h2>「所以呢？」——<br>收进了一页。</h2>
+    <div class="cross">
+      <div class="cr-blk cr-up"><span class="k">四段摘要</span><span class="s">交易结构 · 双方义务 · 期限与金额 · 明显缺口</span></div>
+      <div class="cr-blk cr-left"><span class="k">逐条解释</span><span class="s">每条命中问一句「为什么算问题」</span></div>
+      <div class="cr-blk cr-mid"><span class="k" style="font-size:36px;margin-bottom:8px">问 AI</span><span class="s">只描述不评价 · 一次只发一条</span></div>
+      <div class="cr-blk cr-right"><span class="k">改法建议</span><span class="s">按原句改写，数字自己核一遍</span></div>
+      <div class="cr-blk cr-down"><span class="k">另提疑点</span><span class="s">规则没覆盖的，单独列，不进三色结论</span></div>
+    </div>
+    <p class="tail">全程用<b>你自己的模型 API key</b>：服务商、地址、模型、密钥都由你填，费用你跟服务商结。<br>作者不中转、不收费、也拿不到你的 key。不配，一次请求都不发。</p>
+  </div>
+  <div class="foot"><span>审完点「AI 增强版」，合同和命中项一起带过去</span><span>6 / 9</span></div>
+</section>
+
+<!-- P7 查法规 -->
+<section class="card light p7" id="p7">
+  <div class="kicker">查法规，能问整句了</div>
+  <div class="pageno">7 / 9</div>
+  <div class="body">
+    <h2>不用先想好关键词。</h2>
+    <div class="cross">
+      <div class="cr-blk cr-up"><span class="k">一句话问</span><span class="s">按相关度给条文，20 条以内</span></div>
+      <div class="cr-blk cr-left"><span class="k">1442 条本地</span><span class="s">27 部法原文，断网也能查</span></div>
+      <div class="cr-blk cr-mid"><span class="s" style="font-size:24px;color:#6B4512;line-height:1.45">「合同违约金太高<br>可以要求减少吗」</span></div>
+      <div class="cr-blk cr-right"><span class="k">库里没有的</span><span class="s">给「联网查找」，标来源非官方</span></div>
+      <div class="cr-blk cr-down"><span class="k">下载 / 存本机</span><span class="s">查到可下载 .md 或存进本机</span></div>
+    </div>
+    <p class="tail">联网源实测只有维基文库可直连，页面已标「非官方，仅供参考」；<br>库里没有的＝待核验，不等于无效。</p>
+  </div>
+  <div class="foot"><span>27 部法 1442 条原文在本地</span><span>7 / 9</span></div>
+</section>
+
+<!-- P8 算金额 / 写合同 -->
+<section class="card dark p8" id="p8">
+  <div class="kicker">另外两件日常事</div>
+  <div class="pageno">8 / 9</div>
+  <div class="body">
+    <h2>金额算清，草稿起手。</h2>
+    <div class="cross">
+      <div class="cr-blk cr-up"><span class="k">45 个计算项</span><span class="s">诉讼费、保全费、律师费、利息违约金、劳动争议…</span></div>
+      <div class="cr-blk cr-left"><span class="k">分项算</span><span class="s">口径写在页面上，可逐条对</span></div>
+      <div class="cr-blk cr-mid"><span class="k" style="font-size:54px;margin-bottom:6px">45 / 6</span><span class="s">算金额 · 写合同</span></div>
+      <div class="cr-blk cr-right"><span class="k">6 类模板</span><span class="s">选类型、填要素、出草案</span></div>
+      <div class="cr-blk cr-down"><span class="k">组装报告</span><span class="s">算完勾选条目，导出一份报告</span></div>
+    </div>
+    <p class="tail">缺什么标什么，不编造金额和当事人名称。</p>
+  </div>
+  <div class="foot"><span>算金额 · 写合同</span><span>8 / 9</span></div>
+</section>
+
+<!-- P9 三件事 -->
+<section class="card light p9" id="p9">
+  <div class="kicker">三件事，一直没变</div>
+  <div class="pageno">9 / 9</div>
+  <div class="body">
+    <h2>因为它要处理的是<br>你客户的合同。</h2>
+    <div class="cross">
+      <div class="cr-blk cr-up"><span class="k">01 不用登录</span><span class="s">打开就能查，没有注册墙，没有试用期</span></div>
+      <div class="cr-blk cr-left"><span class="k">02 正文不上传</span><span class="s">比对在你浏览器里跑完，上云只有数字</span></div>
+      <div class="cr-blk cr-mid"><span class="k" style="font-size:32px;margin-bottom:6px">三件事</span><span class="s">一条都不让步</span></div>
+      <div class="cr-blk cr-right"><span class="k">03 AI 要你按才开</span><span class="s">不开一次请求都不发；只发你填的那家</span></div>
+      <div class="cr-blk cr-down"><span class="k">涉密件、客户的件</span><span class="s">这三条最要紧</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>文档合规审查助手AI合同</span><span>9 / 9</span></div>
+</section>
+
+</body>
+</html>

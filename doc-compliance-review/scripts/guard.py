@@ -82,9 +82,9 @@ MAX_BACKUPS = 5   # 每库最多保留份数，满则删最旧（循环覆盖）
 # 初始内置的行业库（随包分发）。**不可删除**，但可修改内容；使用者自建的库不受此限。
 # 判据：行业库文件名形如 <slug>-rules.md / <slug>-meta.md，slug 在此集合内即为种子库。
 # 增删本集合时，对外文案一律用 len(SEED_INDUSTRIES) 取数，不要另写死数字，避免口径漂移。
-SEED_INDUSTRIES = {"food", "hr", "manufacturing", "medical",
+SEED_INDUSTRIES = {"food", "finance", "hr", "manufacturing", "medical",
                    "newenergy", "newmedia", "newretail", "pharma",
-                   "realestate"}
+                   "realestate"}   # 2026-12-14 加 finance（金融借贷）
 
 # 权限矩阵（写死）。read=AI 内部读取用于审查；view=展示/输出给使用者。
 # delete 对 industries 不是简单 True/False —— 种子库不可删、自建库可删，由 do_check 二次判定，

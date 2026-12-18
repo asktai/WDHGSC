@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写合同 · 文档合规审查助手AI合同</title>
+<style>
+  :root{
+    --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --primary:#0f766e; --primary-hover:#0d6459; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --warn:#b45309; --warn-bg:#fffbeb; --danger:#b91c1c;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font:14px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 64px}
+  header.top{margin-bottom:16px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:-.2px}
+  h1 em{font-style:normal;color:var(--primary)}
+  .lead{color:var(--text-2);font-size:13px;margin:0}
+  .lead b{color:var(--text)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:900px){ .layout{grid-template-columns:1fr} }
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card .hd{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--border)}
+  .card .hd h2{font-size:14px;margin:0;font-weight:700}
+  .card .hd .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+               font-size:11px;display:grid;place-items:center;font-weight:700}
+  .card .bd{padding:14px 16px}
+
+  .grp{margin-bottom:18px}
+  .grp:last-child{margin-bottom:0}
+  .grp-h{font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:.08em;
+         text-transform:uppercase;margin:0 0 10px}
+  .row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+  .row.full{grid-template-columns:1fr}
+  @media(max-width:520px){ .row{grid-template-columns:1fr;gap:5px} }
+  label{font-size:12.5px;color:var(--text-2)}
+  label .req{color:var(--danger);margin-left:2px}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    width:100%;padding:8px 10px;font:inherit;font-size:13px;color:var(--text);
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  textarea{resize:vertical;min-height:56px}
+  .hint{font-size:11.5px;color:var(--text-3);margin:4px 0 0}
+
+  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(max-width:520px){ .types{grid-template-columns:repeat(2,1fr)} }
+  .tbtn{
+    padding:9px 6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;color:var(--text-2);
+    transition:.15s;
+  }
+  .tbtn:hover{border-color:var(--primary);color:var(--primary)}
+  .tbtn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+
+  .actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--border);
+           background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius)}
+  button.btn{
+    font:inherit;font-size:13px;font-weight:600;padding:9px 16px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);transition:.15s;
+  }
+  button.btn:hover{border-color:var(--primary);color:var(--primary)}
+  button.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  button.btn.primary:hover{background:var(--primary-hover);color:#fff}
+  button.btn:disabled{opacity:.45;cursor:not-allowed}
+
+  .preview{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.75;
+           font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;
+           background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+           padding:14px;max-height:620px;overflow:auto;color:var(--text)}
+  .empty{color:var(--text-3);font-family:inherit;font-size:13px;text-align:center;padding:48px 12px}
+  .meta{font-size:11.5px;color:var(--text-3);margin-top:10px}
+  .tagline{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--primary);
+           background:var(--primary-soft);border:1px solid var(--primary-line);padding:2px 8px;border-radius:999px}
+  .warnbox{background:var(--warn-bg);border:1px solid #fcd34d;color:#78350f;border-radius:10px;
+           padding:10px 12px;font-size:12px;line-height:1.6;margin-top:12px}
+
+  /* AI 增强（BYOK · 需联网） */
+  .hdchips{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+  .tagline.asbtn{font:inherit;font-size:11.5px;line-height:1.5;cursor:pointer;
+                 color:var(--warn);background:var(--warn-bg);border:1px solid #fcd34d;
+                 border-radius:999px;padding:2px 9px}
+  .tagline.asbtn:hover{background:#fef3c7;border-color:#f59e0b}
+  .tagline.asbtn[aria-expanded="true"]{background:#fde68a;border-color:#f59e0b;color:#7c2d12}
+  .aipanel{border:1px solid #fcd34d;background:#fffdf6;border-radius:10px;padding:12px;margin-bottom:12px}
+  .aidecl{margin:0 0 10px;font-size:12px;line-height:1.65;color:#78350f}
+  .aidecl b{color:#92400e}
+  .aigrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  @media(max-width:520px){ .aigrid{grid-template-columns:1fr} }
+  .aigrid label{display:block;font-size:11.5px;color:var(--text-2)}
+  .aigrid label>span{display:block;margin-bottom:3px}
+  .aigrid .full{grid-column:1/-1}
+  .aichk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:9px}
+  .aichk label{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}
+  .aiact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px}
+  .aistat{font-size:11.5px;color:var(--text-3);margin:0}
+  .aistat.ok{color:var(--primary)}
+  .aistat.bad{color:var(--danger)}
+  .aifold{margin-top:9px;font-size:12px;color:var(--text-2)}
+  .aifold summary{cursor:pointer}
+  .aifold a{color:var(--primary)}
+  button.btn.warn{background:var(--warn-bg);border-color:#fcd34d;color:#92400e}
+  button.btn.warn:hover{background:#fef3c7;border-color:#f59e0b;color:#7c2d12}
+
+  @media print{
+    body{background:#fff}
+    .layout{display:block}
+    .left,.actions,.hint,.warnbox,.aipanel,.aifold,header.top .lead{display:none!important}
+    .preview{border:0;background:#fff;max-height:none;padding:0;font-size:12pt}
+    .card{border:0;box-shadow:none}
+    .card .hd{display:none}
+  }
+</style>
+<link rel="stylesheet" href="../../assets/theme.css">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
+(function(){
+  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
+  var t = 'ink';
+  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
+  if (!OK[t]) t = 'ink';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) {
+      document.documentElement.setAttribute('data-theme', d.theme);
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>起草合同 <em>· 本地生成，AI 可选</em></h1>
+    <p class="lead">
+      按要素填一遍，生成一份<b>待谈待定的草案骨架</b>：条款按合同类型展开，未填项一律标
+      <b>【待定：由双方确认】</b>，不编造名称、金额、账号。默认全程在本机完成，一次请求也不发；
+      要用 AI 补写条款，得填<b>你自己的模型 API</b>，正文只发你填的那一家。
+    </p>
+  </header>
+
+  <div class="layout">
+
+    <!-- 左：表单 -->
+    <div class="left">
+      <div class="card">
+        <div class="hd"><span class="n">1</span><h2>合同类型</h2></div>
+        <div class="bd">
+          <div class="types" id="types"></div>
+          <p class="hint">劳动、技术开发、涉外等复杂类型，建议用技能包深度起草（可出条款批注与谈判要点）。</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="hd"><span class="n">2</span><h2>要素</h2></div>
+        <div class="bd">
+
+          <div class="grp">
+            <p class="grp-h">当事人</p>
+            <div class="row"><label>我方全称<span class="req">*</span></label><input type="text" id="f-partyA" placeholder="须打字，例：某某科技有限公司"></div>
+            <div class="row"><label>对方全称<span class="req">*</span></label><input type="text" id="f-partyB" placeholder="须打字，例：某某食品有限公司"></div>
+            <div class="row"><label>我方身份</label>
+              <select id="f-role">
+                <option value="甲方">甲方（买方／委托方）</option>
+                <option value="乙方">乙方（卖方／服务方）</option>
+                <option value="出租方">出租方</option>
+                <option value="承租方">承租方</option>
+                <option value="定作方">定作方</option>
+                <option value="承揽方">承揽方</option>
+                <option value="披露方">披露方（给信息的一方）</option>
+                <option value="接收方">接收方（收信息的一方）</option>
+              </select>
+            </div>
+            <div class="row"><label>谈判地位</label>
+              <select id="f-stance">
+                <option value="均衡">均衡（标准写法）</option>
+                <option value="强势">强势（把有利写法写进主干）</option>
+                <option value="弱势">弱势（写死底线，标注不得再让）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grp">
+            <p class="grp-h">交易内容</p>
+            <div class="row"><label id="lb-subject">标的<span class="req">*</span></label><input type="text" id="f-subject" placeholder="名称，例：预包装食品（坚果炒货类）"></div>
+            <div class="row"><label>规格／数量</label><input type="text" id="f-spec" placeholder="例：见附件一清单，共 3 批"></div>
+            <div class="row"><label id="lb-price">价款</label><input type="text" id="f-price" placeholder="例：人民币叁拾万元整（¥300,000.00）"></div>
+            <div class="row"><label>税费</label>
+              <select id="f-tax"><option value="含税">含税（增值税专用发票 13%）</option><option value="不含税">不含税</option></select>
+            </div>
+            <div class="row"><label>预付款</label>
+              <select id="f-prepay">
+                <option value="无">无预付款</option>
+                <option value="30%">预付 30%</option>
+                <option value="50%">预付 50%</option>
+              </select>
+            </div>
+            <div class="row"><label id="lb-delivery">交付</label><input type="text" id="f-delivery" placeholder="时间与地点，例：2027 年 1 月 31 日前送至甲方指定仓库"></div>
+            <div class="row"><label>验收期限</label>
+              <select id="f-accept">
+                <option value="7">到货后 7 日内</option>
+                <option value="15">到货后 15 日内</option>
+                <option value="30">到货后 30 日内</option>
+              </select>
+            </div>
+            <div class="row"><label id="lb-warranty">质保期</label>
+              <select id="f-warranty">
+                <option value="12">12 个月</option>
+                <option value="6">6 个月</option>
+                <option value="24">24 个月</option>
+                <option value="">不约定</option>
+              </select>
+            </div>
+            <div class="row"><label id="lb-term">合同期限</label><input type="text" id="f-term" placeholder="例：自签署之日起 12 个月，或按项目进度"></div>
+          </div>
+
+          <div class="grp">
+            <p class="grp-h">条款口径</p>
+            <div class="row"><label>知识产权</label>
+              <select id="f-ip">
+                <option value="归我方">成果归我方</option>
+                <option value="归对方">归对方，我方获许可</option>
+                <option value="共有">双方共有</option>
+                <option value="各自保留">背景 IP 各自保留，成果另议</option>
+              </select>
+            </div>
+            <div class="row"><label>违约金上限</label>
+              <select id="f-cap">
+                <option value="20">合同额的 20%</option>
+                <option value="10">合同额的 10%</option>
+                <option value="30">合同额的 30%</option>
+                <option value="不设上限">不设上限</option>
+              </select>
+            </div>
+            <div class="row"><label>保密与数据</label>
+              <select id="f-secret">
+                <option value="不涉">不涉个人信息</option>
+                <option value="涉">涉个人信息（须单独同意）</option>
+              </select>
+            </div>
+            <div class="row"><label>争议解决</label>
+              <select id="f-dispute">
+                <option value="我方所在地">我方所在地人民法院</option>
+                <option value="被告所在地">被告所在地人民法院</option>
+                <option value="仲裁">提交仲裁（机构待定）</option>
+              </select>
+            </div>
+            <div class="row"><label>审查人</label><input type="text" id="f-reviewer" placeholder="署名，例：胡皓"></div>
+          </div>
+
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btn-gen">生成草案</button>
+          <button class="btn warn" id="btn-ai">AI 润色草案（需联网）</button>
+          <button class="btn" id="btn-clear">清空重填</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：预览 -->
+    <div class="right">
+      <div class="card">
+        <div class="hd">
+          <span class="n">3</span><h2>草案</h2>
+          <span class="hdchips">
+            <span class="tagline">纯本地 · 不联网</span>
+            <button type="button" class="tagline asbtn" id="aiToggle" aria-expanded="false" aria-controls="aiPanel">AI 增强 · 需联网 · 自带 API</button>
+          </span>
+        </div>
+        <div class="bd">
+          <div class="aipanel" id="aiPanel" hidden>
+            <p class="aidecl">
+              <b>用到 AI 就得联网，而且必须是你自己的模型 API。</b>
+              服务商、接口地址、模型名、密钥全由你自己填写，<b>费用由你自己和服务商结算</b>。
+              作者不提供任何模型通道、不经手中转任何请求、<b>不收一分钱</b>；AI 生成的内容与作者无关，
+              也不构成法律意见。
+            </p>
+            <div class="aigrid">
+              <label><span>服务商</span><select id="aiPreset"></select></label>
+              <label><span>模型名</span><input type="text" id="aiModel" spellcheck="false" autocomplete="off" placeholder="deepseek-chat"></label>
+              <label class="full"><span>服务地址（OpenAI 兼容，须 http(s):// 开头）</span><input type="text" id="aiBase" spellcheck="false" autocomplete="off" placeholder="https://api.deepseek.com/v1"></label>
+              <label class="full"><span>API Key（只存本机；勾「记住」才留下，不勾则关掉页面即失效）</span><input type="password" id="aiKey" spellcheck="false" autocomplete="off" placeholder="sk-…"></label>
+            </div>
+            <div class="aichk">
+              <label><input type="checkbox" id="aiRemember"> 记住 Key</label>
+              <label><input type="checkbox" id="aiProxy"> 经本机转发（直连被挡时）</label>
+              <span class="aistat" id="aiWhere"></span>
+            </div>
+            <div class="aiact">
+              <button class="btn" id="aiTest" type="button">测试连接</button>
+              <button class="btn" id="aiClearKey" type="button">清除 Key</button>
+              <span class="aistat" id="aiStat">未配置。</span>
+            </div>
+            <details class="aifold">
+              <summary>连不上？多数国内厂商会挡浏览器直连，改用本机转发</summary>
+              <p class="hint">下载并双击 <b>ai-proxy.bat</b>（需 Python 3），窗口出现「已就绪」后不要关；
+                回来把服务地址改成 <b>http://127.0.0.1:8787</b>，勾上「经本机转发」，再点「测试连接」。
+                它只在本机监听，不改写、不记录、不落盘、不存 Key。</p>
+              <p class="hint">
+                <a href="../../contract-checkup/ai-proxy/ai-proxy.bat" download>ai-proxy.bat</a> ·
+                <a href="../../contract-checkup/ai-proxy/ai-proxy.py" download>ai-proxy.py</a> ·
+                <a href="../../contract-checkup/ai-proxy/ai-proxy.js" download>ai-proxy.js（Node）</a> ·
+                <a href="../../contract-checkup/ai-proxy/说明.txt" download>说明.txt</a>
+              </p>
+            </details>
+            <p class="hint">点「AI 润色」时，<b>当前草案正文会发往你上面填的服务地址</b>。稿子里有不能外发的信息，就别用 AI。</p>
+          </div>
+          <div class="preview" id="out"><div class="empty">填好左边的要素，点「生成草案」。</div></div>
+          <p class="meta" id="meta"></p>
+          <div class="warnbox">
+            草案仅作起草辅助，<b>不构成法律意见</b>，须经执业律师复核后使用。涉资质、特许经营、涉外、
+            劳动、个人信息出境的，须先做专项合规确认。生成后建议另起一次任务走「合同审查」再自查一遍。
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-copy" disabled>复制全文</button>
+          <button class="btn" id="btn-md" disabled>下载 .md</button>
+          <button class="btn" id="btn-print" disabled>打印 / 存 PDF</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../contract-checkup/ai.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 合同类型 ----------
+  var TYPES = [
+    {k:"buy",   n:"买卖",   cls:"买卖合同"},
+    {k:"svc",   n:"服务",   cls:"服务合同"},
+    {k:"pur",   n:"采购",   cls:"采购合同"},
+    {k:"lease", n:"租赁",   cls:"租赁合同"},
+    {k:"work",  n:"承揽",   cls:"承揽合同"},
+    {k:"nda",   n:"保密 NDA", cls:"保密协议"}
+  ];
+  var curType = "buy";
+
+  // ---------- 工具 ----------
+  function $(id){ return document.getElementById(id); }
+  function v(id){ var s = ($(id).value || "").trim(); return s; }
+  var TODO = "【待定：由双方确认】";
+  function or(s){ return s ? s : TODO; }
+  function partyRole(){
+    var my = v("f-role");
+    var pairs = {"甲方":"乙方","乙方":"甲方","出租方":"承租方","承租方":"出租方",
+                 "定作方":"承揽方","承揽方":"定作方","披露方":"接收方","接收方":"披露方"};
+    return {mine: my, other: pairs[my] || "对方"};
+  }
+
+  // ---------- 类型按钮 ----------
+  var box = $("types");
+  TYPES.forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "tbtn"; b.type = "button";
+    b.textContent = t.n;
+    b.setAttribute("aria-pressed", t.k === curType ? "true" : "false");
+    b.onclick = function(){
+      curType = t.k;
+      [].slice.call(box.children).forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      syncLabels();
+    };
+    box.appendChild(b);
+  });
+
+  // 不同类型下标签措辞不同，避免"价款"用在租赁上别扭
+  function syncLabels(){
+    var m = {
+      buy:   {subject:"标的", price:"价款", delivery:"交付", warranty:"质保期", term:"合同期限"},
+      svc:   {subject:"服务内容", price:"服务费", delivery:"服务地点", warranty:"服务保证期", term:"服务期限"},
+      pur:   {subject:"采购标的", price:"价款", delivery:"交付", warranty:"质保期", term:"合同期限"},
+      lease: {subject:"租赁物", price:"租金", delivery:"交付地点", warranty:"", term:"租期"},
+      work:  {subject:"工作内容", price:"报酬", delivery:"交付地点", warranty:"质量保证期", term:"工期"},
+      nda:   {subject:"合作背景", price:"", delivery:"", warranty:"", term:"保密期限"}
+    }[curType];
+    $("lb-subject").innerHTML = m.subject + '<span class="req">*</span>';
+    $("lb-price").textContent = m.price || "（不适用）";
+    $("lb-delivery").textContent = m.delivery || "（不适用）";
+    $("lb-warranty").textContent = m.warranty || "（不适用）";
+    $("lb-term").textContent = m.term;
+    // 不适用项置灰，减少干扰
+    ["f-price","f-delivery","f-warranty"].forEach(function(id){
+      var lab = { "f-price":"lb-price", "f-delivery":"lb-delivery", "f-warranty":"lb-warranty" }[id];
+      var na = $(lab).textContent.indexOf("不适用") >= 0;
+      $(id).disabled = na;
+      $(id).style.opacity = na ? .45 : 1;
+    });
+  }
+
+  // ---------- 公共条款片段 ----------
+  function headLines(t){
+    var p = partyRole();
+    var A = v("f-partyA") ? v("f-partyA") : TODO;
+    var B = v("f-partyB") ? v("f-partyB") : TODO;
+    return [
+      t.cls,
+      "",
+      "合同编号：" + TODO,
+      "签订地点：" + TODO,
+      "签订日期：" + TODO,
+      "",
+      p.mine + "（我方）：" + A,
+      "统一社会信用代码：" + TODO,
+      "住所：" + TODO,
+      "法定代表人／负责人：" + TODO,
+      "联系人及电话：" + TODO,
+      "",
+      p.other + "（对方）：" + B,
+      "统一社会信用代码：" + TODO,
+      "住所：" + TODO,
+      "法定代表人／负责人：" + TODO,
+      "联系人及电话：" + TODO,
+      ""
+    ];
+  }
+
+  function paymentClause(){
+    var price = or(v("f-price"));
+    var tax = v("f-tax");
+    var pre = v("f-prepay");
+    var lines = ["第X条 价款与支付", ""];
+    lines.push("1. 合同总价款为 " + price + "（" + tax + "）。");
+    if (pre === "无"){
+      lines.push("2. 不设预付款。全部款项于验收合格并收到合规发票后 30 日内一次性支付。");
+    } else {
+      var rest = pre === "30%" ? "70%" : "50%";
+      lines.push("2. 预付款 " + pre + "，于合同生效并收到等额发票后 10 个工作日内支付；余款 " + rest
+                 + " 于验收合格并收到合规发票后 30 日内支付。");
+    }
+    lines.push("3. 收款账户：" + TODO + "（户名须与" + partyRole().other + "全称一致）。");
+    lines.push("4. 逾期付款的，按未付金额日万分之五计付违约金。");
+    lines.push("");
+    return lines;
+  }
+
+  function ipClause(){
+    var ip = v("f-ip");
+    var map = {
+      "归我方": "履行本合同所产生的全部成果及其知识产权，自形成之日起归" + partyRole().mine + "所有；" + partyRole().other + "不得自行使用、许可他人使用或申请注册。",
+      "归对方": partyRole().other + "享有成果知识产权，" + partyRole().mine + "在合同目的范围内取得不可转让的免费实施许可。",
+      "共有": "成果知识产权由双方共有，任何一方对外许可须经另一方书面同意，收益按贡献度另行约定。",
+      "各自保留": "各方在本合同签订前已拥有的知识产权仍归各自所有；履行中形成的新成果归属另行书面约定。"
+    };
+    return ["第X条 知识产权", "", "1. " + map[ip], "2. 双方均保证所提供的材料、技术、商标不侵犯第三方权利，因此引发索赔的由提供方负责处理并承担赔偿。", ""];
+  }
+
+  function secretClause(){
+    var s = v("f-secret");
+    var lines = ["第X条 保密与数据", ""];
+    lines.push("1. 双方对因履行本合同获知的对方商业秘密、技术资料、客户信息负保密义务，未经书面同意不得向第三方披露或用于本合同之外的目的。");
+    if (s === "涉"){
+      lines.push("2. 本合同履行涉及个人信息处理的，" + partyRole().mine + "作为处理者应依《个人信息保护法》取得单独同意、落实最小必要，"
+                 + "未经书面约定不得转委托，并在合同终止时按" + partyRole().other + "要求删除或返还。");
+      lines.push("3. 发生个人信息泄露的，知悉方应在 24 小时内通知对方并配合处置。");
+    } else {
+      lines.push("2. 本合同不涉及个人信息处理；如履行中确需处理，须另行签订数据处理条款。");
+    }
+    lines.push("4. 保密义务在合同终止后继续有效，期限见后条约定。");
+    lines.push("");
+    return lines;
+  }
+
+  function breachClause(){
+    var cap = v("f-cap");
+    var capTxt = cap === "不设上限" ? "赔偿范围以守约方实际损失为限，不设上限"
+                                    : "累计违约金与赔偿总额不超过合同总价款的 " + cap;
+    return ["第X条 违约责任", "",
+            "1. 一方不履行或不完全履行本合同的，应继续履行、采取补救措施并赔偿守约方由此遭受的损失。",
+            "2. 逾期交付或逾期付款的，每逾期一日按对应金额的万分之五计付违约金；逾期超过 30 日的，守约方有权解除合同。",
+            "3. " + capTxt + "（因故意或重大过失造成的损失不受此限）。",
+            "4. 违约金不足以弥补实际损失的，不足部分另行赔偿。",
+            ""];
+  }
+
+  function disputeClause(){
+    var d = v("f-dispute");
+    var lines = ["第X条 争议解决", ""];
+    lines.push("1. 因本合同发生的争议，双方应先行协商；协商不成的，按下列方式解决：");
+    if (d === "仲裁"){
+      lines.push("   （1）提交 " + TODO + " 仲裁委员会，按其届时有效的仲裁规则进行仲裁；仲裁裁决为终局，对双方均有约束力。");
+    } else if (d === "被告所在地"){
+      lines.push("   （1）向被告住所地有管辖权的人民法院提起诉讼。");
+    } else {
+      lines.push("   （1）向" + partyRole().mine + "住所地有管辖权的人民法院提起诉讼。");
+    }
+    lines.push("2. 争议解决期间，不影响本合同其他条款的继续履行。");
+    lines.push("3. 本合同适用中华人民共和国法律（不含港澳台地区法律）。");
+    lines.push("");
+    return lines;
+  }
+
+  function termClause(){
+    var t = or(v("f-term"));
+    var stance = v("f-stance");
+    var lines = ["第X条 期限、变更与解除", ""];
+    lines.push("1. 本合同期限：" + t + "。");
+    lines.push("2. 本合同的变更须经双方书面签署补充协议，口头变更无效。");
+    if (stance === "强势"){
+      lines.push("3. " + partyRole().mine + "有权在提前 15 日书面通知后单方解除本合同，除退还已收未履行部分款项外不承担其他责任。");
+    } else if (stance === "弱势"){
+      lines.push("3. 除法定解除情形外，解除权由双方书面约定的情形触发；" + partyRole().mine
+                 + "不得单方解除（本条为底线，谈判中不得再让）。");
+    } else {
+      lines.push("3. 出现下列情形之一，另一方可书面通知解除：一方严重违约且在收到催告后 15 日内未纠正；一方进入破产、清算程序。");
+    }
+    lines.push("4. 合同终止后，双方仍应履行保密、付款结算、资料返还等后合同义务。");
+    lines.push("");
+    return lines;
+  }
+
+  function signBlock(){
+    var p = partyRole();
+    var A = or(v("f-partyA")), B = or(v("f-partyB"));
+    var r = or(v("f-reviewer"));
+    return [
+      "（以下为签署栏）", "",
+      p.mine + "：" + A + "（盖章）",
+      "授权代表签字：＿＿＿＿＿＿",
+      "日期：" + TODO, "",
+      p.other + "：" + B + "（盖章）",
+      "授权代表签字：＿＿＿＿＿＿",
+      "日期：" + TODO, "",
+      "—".repeat(28), "",
+      "【要素确认与待定清单】",
+      "· 已确认：合同类型、" + (v("f-partyA") ? "我方全称、" : "") + (v("f-partyB") ? "对方全称" : "") + "。",
+      "· 按标准立场兜底：" + (v("f-price") ? "" : "价款未填，已标注待定；")
+        + (v("f-dispute") ? "" : "争议解决未选，默认我方所在地法院；") + "其余未填项均标注待定。",
+      "· 必须人工确认：主体全称与统一社会信用代码、金额、收款账户、管辖、签署日期。",
+      "",
+      "本草案由「文档合规审查助手AI合同」网页版起草模块在本机生成，未联网、未上传任何正文。",
+      "草案不构成法律意见，须经执业律师复核后使用。",
+      "起草：文档合规审查助手AI合同 · 网页版" + (v("f-reviewer") ? "　｜　审查人：" + v("f-reviewer") : "")
+    ];
+  }
+
+  // ---------- 各类型骨架 ----------
+  var BUILD = {
+    buy: function(t){
+      var L = headLines(t);
+      L.push("鉴于" + partyRole().mine + "拟向" + partyRole().other + "采购" + or(v("f-subject")) + "，双方经协商一致，订立本合同。", "");
+      L.push("第一条 标的与规格"); L.push("");
+      L.push("1. 标的：" + or(v("f-subject")) + "。");
+      L.push("2. 规格、数量：" + or(v("f-spec")) + "。");
+      L.push("3. 质量标准：有国家标准、行业标准的，按标准执行；无标准的，按本合同附件约定的技术要求执行，附件与本合同具有同等效力。");
+      L.push("");
+      L.push(paymentClause().join("\n").replace("第X条", "第二条"));
+      L.push("第三条 交付与验收"); L.push("");
+      L.push("1. 交付：" + or(v("f-delivery")) + "。");
+      L.push("2. 验收期限：到货后 " + v("f-accept") + " 日内验收。逾期未提出书面异议的，视为验收合格，但不免除质量责任。");
+      L.push("3. 验收不合格的，" + partyRole().other + "应在收到通知后 10 日内更换或修复，费用自负。");
+      L.push("");
+      L.push("第四条 所有权与风险转移"); L.push("");
+      L.push("标的物所有权自款项付清时转移；毁损、灭失风险自交付并验收合格时转移。");
+      L.push("");
+      L.push("第五条 质量保证"); L.push("");
+      L.push(v("f-warranty") ? "质保期 " + v("f-warranty") + " 个月，自验收合格之日起算。质保期内非因" + partyRole().mine + "原因出现质量问题，"
+            + partyRole().other + "应在收到通知后 5 个工作日内免费维修或更换。" : "双方未约定质保期，按法定质量责任处理。");
+      L.push("");
+      L.push(ipClause().join("\n").replace("第X条", "第六条"));
+      L.push(secretClause().join("\n").replace("第X条", "第七条"));
+      L.push(breachClause().join("\n").replace("第X条", "第八条"));
+      L.push(disputeClause().join("\n").replace("第X条", "第九条"));
+      L.push(termClause().join("\n").replace("第X条", "第十条"));
+      L.push("第十一条 其他"); L.push("");
+      L.push("1. 本合同未尽事宜，双方另行签订补充协议。");
+      L.push("2. 本合同一式两份，双方各持一份，具有同等效力，自双方盖章之日起生效。");
+      L.push("");
+      L.push(signBlock().join("\n"));
+      return L;
+    },
+
+    svc: function(t){
+      var L = headLines(t);
+      L.push("鉴于" + partyRole().mine + "拟委托" + partyRole().other + "提供" + or(v("f-subject")) + "服务，双方经协商一致，订立本合同。", "");
+      L.push("第一条 服务内容"); L.push("");
+      L.push("1. 服务内容：" + or(v("f-subject")) + "。");
+      L.push("2. 服务范围与工作量：" + or(v("f-spec")) + "。超出部分须另行书面确认并计费。");
+      L.push("3. 服务标准：按本合同附件《服务标准与验收细则》执行；无附件的，按行业通常标准且不低于" + partyRole().other + "对外承诺的水平。");
+      L.push("");
+      L.push("第二条 服务费用与支付"); L.push("");
+      var pay = paymentClause();
+      pay.shift(); pay.shift();
+      L.push(pay.join("\n"));
+      L.push("第三条 服务人员与配合"); L.push("");
+      L.push("1. " + partyRole().other + "应指派具备相应资质与经验的人员履行，主要人员变更须提前书面通知并取得同意。");
+      L.push("2. " + partyRole().mine + "应提供履行所必需的资料、环境与配合，因配合迟延导致的工期顺延由双方书面确认。");
+      L.push("");
+      L.push("第四条 验收"); L.push("");
+      L.push("1. 服务完成后 " + v("f-accept") + " 日内验收。");
+      L.push("2. 验收以服务成果能否达到约定标准为准，不以投入工时为准。");
+      L.push("");
+      L.push("第五条 服务保证"); L.push("");
+      L.push(v("f-warranty") ? "服务保证期 " + v("f-warranty") + " 个月，自验收合格之日起算；期内出现不符合约定标准的，"
+            + partyRole().other + "应免费返工。" : "双方未约定服务保证期。");
+      L.push("");
+      L.push(ipClause().join("\n").replace("第X条", "第六条"));
+      L.push(secretClause().join("\n").replace("第X条", "第七条"));
+      L.push(breachClause().join("\n").replace("第X条", "第八条"));
+      L.push(disputeClause().join("\n").replace("第X条", "第九条"));
+      L.push(termClause().join("\n").replace("第X条", "第十条"));
+      L.push("第十一条 其他"); L.push("");
+      L.push("1. " + partyRole().other + "不得将本合同项下义务转委托第三方，经书面同意的转委托不免除其责任。");
+      L.push("2. 本合同一式两份，双方各持一份，自双方盖章之日起生效。");
+      L.push("");
+      L.push(signBlock().join("\n"));
+      return L;
+    },
+
+    pur: function(t){
+      var L = headLines(t);
+      L.push("鉴于" + partyRole().mine + "按生产经营需要向" + partyRole().other + "采购" + or(v("f-subject")) + "，双方订立本合同。", "");
+      L.push("第一条 采购标的与供货方式"); L.push("");
+      L.push("1. 采购标的：" + or(v("f-subject")) + "。");
+      L.push("2. 规格、数量与批次：" + or(v("f-spec")) + "。具体批次以双方书面确认的订单为准，订单与本合同冲突时以本合同为准。");
+      L.push("3. 供货保证：合同期内" + partyRole().other + "须保证供货能力，不得以原材料涨价等理由单方停供或提价。");
+      L.push("");
+      var pay = paymentClause(); pay.shift(); pay.shift();
+      L.push("第二条 价款与支付"); L.push(""); L.push(pay.join("\n"));
+      L.push("第三条 交付与验收"); L.push("");
+      L.push("1. 交付：" + or(v("f-delivery")) + "。");
+      L.push("2. 验收：每批次到货后 " + v("f-accept") + " 日内验收；抽检不合格的，该批次整批退回。");
+      L.push("3. 随货文件：合格证、检验报告、发票等，缺一项即视为交付未完成。");
+      L.push("");
+      L.push("第四条 质量保证与追溯"); L.push("");
+      L.push(v("f-warranty") ? "质保期 " + v("f-warranty") + " 个月；" + partyRole().other + "须建立批次可追溯记录，发生质量问题时配合召回。"
+                             : partyRole().other + "须建立批次可追溯记录，发生质量问题时配合召回。");
+      L.push("");
+      L.push(ipClause().join("\n").replace("第X条", "第五条"));
+      L.push(secretClause().join("\n").replace("第X条", "第六条"));
+      L.push(breachClause().join("\n").replace("第X条", "第七条"));
+      L.push(disputeClause().join("\n").replace("第X条", "第八条"));
+      L.push(termClause().join("\n").replace("第X条", "第九条"));
+      L.push("第十条 其他"); L.push("");
+      L.push("本合同一式两份，双方各持一份，自双方盖章之日起生效。");
+      L.push("");
+      L.push(signBlock().join("\n"));
+      return L;
+    },
+
+    lease: function(t){
+      var L = headLines(t);
+      L.push("第一条 租赁物"); L.push("");
+      L.push("1. 租赁物：" + or(v("f-subject")) + "。");
+      L.push("2. 位置、面积／规格：" + or(v("f-spec")) + "。");
+      L.push("3. 权属保证：" + partyRole().other === "出租方" ? partyRole().other : partyRole().mine
+             + "保证对租赁物享有合法出租权，不存在查封、抵押影响使用的情形。");
+      L.push("");
+      L.push("第二条 租期"); L.push("");
+      L.push("1. 租期：" + or(v("f-term")) + "。");
+      L.push("2. 租期届满需续租的，应提前 30 日书面提出，同等条件下原承租方享有优先承租权。");
+      L.push("");
+      L.push("第三条 租金与押金"); L.push("");
+      L.push("1. 租金：" + or(v("f-price")) + "，" + v("f-tax") + "，按" + (v("f-prepay") === "无" ? "月／季预付" : v("f-prepay") + " 预付") + "方式支付。");
+      L.push("2. 押金：" + TODO + "，租期届满且无违约、无欠费、租赁物返还验收合格后 10 日内无息退还。");
+      L.push("3. 水、电、物业、税费等费用承担：" + TODO + "。");
+      L.push("4. 收款账户：" + TODO + "。");
+      L.push("");
+      L.push("第四条 交付、使用与返还"); L.push("");
+      L.push("1. 交付：" + or(v("f-delivery")) + "，交付时双方共同验收并签署交接清单。");
+      L.push("2. 承租方应按约定用途使用，不得擅自改变结构或转租；确需装修的须书面报批，退租时按约定处理添附物。");
+      L.push("3. 返还时租赁物应保持正常使用状态（自然损耗除外），逾期返还的按日租金 2 倍支付占用费。");
+      L.push("");
+      L.push("第五条 维修与费用"); L.push("");
+      L.push("1. 主体结构与固有设施的自然损坏由出租方维修；因承租方使用不当造成的损坏由承租方修复或赔偿。");
+      L.push("2. 出租方接到维修通知后应在 7 日内处理，影响正常使用的应相应减免租金。");
+      L.push("");
+      L.push(secretClause().join("\n").replace("第X条", "第六条"));
+      L.push(breachClause().join("\n").replace("第X条", "第七条"));
+      L.push(disputeClause().join("\n").replace("第X条", "第八条"));
+      L.push(termClause().join("\n").replace("第X条", "第九条"));
+      L.push("第十条 其他"); L.push("");
+      L.push("本合同一式两份，双方各持一份，自双方盖章之日起生效。");
+      L.push("");
+      L.push(signBlock().join("\n"));
+      return L;
+    },
+
+    work: function(t){
+      var L = headLines(t);
+      L.push("第一条 工作内容与要求"); L.push("");
+      L.push("1. 承揽工作：" + or(v("f-subject")) + "。");
+      L.push("2. 规格、数量与技术要求：" + or(v("f-spec")) + "。");
+      L.push("3. 承揽方应以自己的设备、技术和劳力完成主要工作，未经书面同意不得将主要工作转交第三人完成。");
+      L.push("");
+      L.push("第二条 材料提供"); L.push("");
+      L.push("1. 材料由 " + TODO + " 提供，提供方应对材料质量负责，并在交付时共同检验。");
+      L.push("2. 定作方提供的材料，承揽方应及时检验，发现不符合要求的应立即通知，怠于通知视为合格。");
+      L.push("");
+      var pay = paymentClause(); pay.shift(); pay.shift();
+      L.push("第三条 报酬与支付"); L.push(""); L.push(pay.join("\n"));
+      L.push("第四条 工期与交付"); L.push("");
+      L.push("1. 工期：" + or(v("f-term")) + "。");
+      L.push("2. 交付地点：" + or(v("f-delivery")) + "。");
+      L.push("3. 因定作方原因导致停工的，工期相应顺延，承揽方有权要求支付已完工作量对应报酬。");
+      L.push("");
+      L.push("第五条 验收"); L.push("");
+      L.push("1. 工作完成后 " + v("f-accept") + " 日内验收，以约定技术要求为准。");
+      L.push("2. 验收不合格的，承揽方应在 10 日内修配或重作，费用自负；经两次修配仍不合格的，定作方有权解除并要求赔偿。");
+      L.push("");
+      L.push(v("f-warranty") ? "第六条 质量保证\n\n质量保证期 " + v("f-warranty") + " 个月，自验收合格之日起算；期内出现工作成果质量缺陷，承揽方应免费修理。\n" : "");
+      L.push(ipClause().join("\n").replace("第X条", v("f-warranty") ? "第七条" : "第六条"));
+      L.push(secretClause().join("\n").replace("第X条", v("f-warranty") ? "第八条" : "第七条"));
+      L.push(breachClause().join("\n").replace("第X条", v("f-warranty") ? "第九条" : "第八条"));
+      L.push(disputeClause().join("\n").replace("第X条", v("f-warranty") ? "第十条" : "第九条"));
+      L.push(termClause().join("\n").replace("第X条", v("f-warranty") ? "第十一条" : "第十条"));
+      L.push(signBlock().join("\n"));
+      return L;
+    },
+
+    nda: function(t){
+      var L = headLines(t);
+      L.push("鉴于双方就 " + or(v("f-subject")) + " 事宜进行接洽，需相互披露保密信息，特订立本协议。", "");
+      L.push("第一条 保密信息的定义"); L.push("");
+      L.push("1. 保密信息指一方以书面、口头、电子或其他形式披露给另一方，并标明或依性质应视为保密的技术、商务、财务、客户、价格、渠道等信息。");
+      L.push("2. 下列信息不属于保密信息：已公开的；接收方独立开发的；从无保密义务第三方合法获得的；依法律或监管要求须披露的（应事先通知披露方）。");
+      L.push("");
+      L.push("第二条 保密义务"); L.push("");
+      L.push("1. 接收方仅可为评估上述合作目的使用保密信息，不得用于其他目的。");
+      L.push("2. 接收方应以不低于保护自身同类信息的谨慎程度保护保密信息，未经书面同意不得向第三方披露。");
+      L.push("3. 因履行需要接触保密信息的员工、顾问，须受同等保密义务约束，接收方对其行为负责。");
+      L.push("4. 披露方要求时，接收方应返还或销毁全部载体并出具书面确认。");
+      L.push("");
+      L.push("第三条 保密期限"); L.push("");
+      L.push("1. 本协议保密期限：" + or(v("f-term")) + "，自签署之日起算。");
+      L.push("2. 保密期限届满后，接收方对仍属商业秘密的信息继续负保密义务，直至该信息进入公有领域。");
+      L.push("");
+      L.push(breachClause().join("\n").replace("第X条", "第四条"));
+      L.push(disputeClause().join("\n").replace("第X条", "第五条"));
+      L.push("第六条 其他"); L.push("");
+      L.push("1. 本协议不构成任何一方与对方建立合作、代理或合资关系的承诺。");
+      L.push("2. 本协议一式两份，双方各持一份，自双方盖章之日起生效。");
+      L.push("");
+      L.push(signBlock().join("\n"));
+      return L;
+    }
+  };
+
+  // ---------- 生成 ----------
+  var lastText = "";
+
+  function generate(){
+    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
+    var lines = (BUILD[curType] || BUILD.buy)(t);
+
+    // 清理：连续空行压成一个，去掉空串
+    var out = [], prevBlank = false;
+    lines.forEach(function(l){
+      var s = l == null ? "" : String(l).replace(/\s+$/,"");
+      var blank = s.trim() === "";
+      if (blank && prevBlank) return;
+      out.push(s);
+      prevBlank = blank;
+    });
+    var text = out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    // 条标题、签署栏前若缺空行则补一个（只补这类结构行，不动条款内部换行）
+    text = text.replace(/([^\n])\n(第[一二三四五六七八九十]+条 )/g, "$1\n\n$2");
+    text = text.replace(/([^\n])\n(（以下为签署栏）)/g, "$1\n\n$2");
+    text = text + "\n";
+
+    // 条号重排（把「第X条」按出现顺序编号）
+    var CN = ["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五"];
+    var n = 0;
+    text = text.replace(/第X条/g, function(){ return "第" + (CN[n++] || (n)) + "条"; });
+
+    lastText = text;
+    $("out").textContent = text;
+    $("out").classList.remove("empty");
+
+    var miss = [];
+    if (!v("f-partyA")) miss.push("我方全称");
+    if (!v("f-partyB")) miss.push("对方全称");
+    if (!v("f-subject")) miss.push("标的");
+    if (!v("f-price") && curType !== "nda") miss.push("价款");
+    if (!v("f-reviewer")) miss.push("审查人");
+    $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字"
+      + (miss.length ? " · 未填：" + miss.join("、") + "（草稿中已标【待定】）" : " · 要素已齐");
+
+    ["btn-copy","btn-md","btn-print"].forEach(function(id){ $(id).disabled = false; });
+  }
+
+  // ---------- 操作 ----------
+  $("btn-gen").onclick = generate;
+
+  $("btn-clear").onclick = function(){
+    ["f-partyA","f-partyB","f-subject","f-spec","f-price","f-delivery","f-term","f-reviewer"].forEach(function(id){ $(id).value = ""; });
+    ["f-role","f-stance","f-tax","f-prepay","f-accept","f-warranty","f-ip","f-cap","f-secret","f-dispute"].forEach(function(id){
+      $(id).selectedIndex = 0;
+    });
+    $("out").innerHTML = '<div class="empty">填好左边的要素，点「生成草案」。</div>';
+    $("meta").textContent = "";
+    lastText = "";
+    ["btn-copy","btn-md","btn-print"].forEach(function(id){ $(id).disabled = true; });
+  };
+
+  $("btn-copy").onclick = function(){
+    if (!lastText) return;
+    var done = function(){ var b = $("btn-copy"); var o = b.textContent;
+      b.textContent = "已复制"; setTimeout(function(){ b.textContent = o; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastText).then(done, fallback);
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = lastText; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ alert("复制失败，请手动选中文本复制。"); }
+      document.body.removeChild(ta);
+    }
+  };
+
+  $("btn-md").onclick = function(){
+    if (!lastText) return;
+    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
+    var name = t.cls + "_草案_" + new Date().toISOString().slice(0,10).replace(/-/g,"") + ".md";
+    var blob = new Blob([lastText], {type: "text/markdown;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+  };
+
+  $("btn-print").onclick = function(){ window.print(); };
+
+  /* ================= AI 增强（BYOK：自带模型 API，需联网） =================
+   * 口径：请求从浏览器直发用户自己填的地址，作者不中转、不存储、不收费。
+   * 没填 key 就没有 AI，这里没有体验通道。
+   */
+  var AIAPI = window.TijianAI || null;
+  var aiBusy = false;
+
+  function aiStat(msg, kind){
+    var el = $("aiStat");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "aistat" + (kind ? " " + kind : "");
+  }
+
+  function aiPanelShow(on){
+    $("aiPanel").hidden = !on;
+    var b = $("aiToggle");
+    b.setAttribute("aria-expanded", on ? "true" : "false");
+    b.textContent = on ? "收起 AI 设置" : "AI 增强 · 需联网 · 自带 API";
+    if (on) aiRefreshWhere();
+  }
+
+  function aiRefreshWhere(){
+    if (!AIAPI) return;
+    var w = AIAPI.keyWhere();
+    $("aiWhere").textContent = w === "local" ? "Key 已记住（存本机）"
+                           : w === "session" ? "Key 仅本次会话" : "";
+  }
+
+  function aiCfgFromForm(){
+    return {
+      preset: $("aiPreset").value,
+      base: $("aiBase").value.trim(),
+      model: $("aiModel").value.trim(),
+      viaProxy: $("aiProxy").checked,
+      remember: $("aiRemember").checked
+    };
+  }
+
+  function aiFillPreset(id){
+    var p = AIAPI.presetOf(id);
+    $("aiBase").value = p.base || "";
+    $("aiModel").value = p.model || "";
+  }
+
+  /* 表单 → 配置/Key 落盘，返回 {cfg, key} */
+  function aiCommit(){
+    var cfg = aiCfgFromForm();
+    var key = $("aiKey").value.trim();
+    AIAPI.saveCfg(cfg);
+    AIAPI.setKey(key, cfg.remember);
+    aiRefreshWhere();
+    return { cfg: cfg, key: key };
+  }
+
+  function aiConfirmed(){ try { return sessionStorage.getItem("draft.ai.ok") === "1"; } catch(e){ return false; } }
+  function aiSetConfirmed(){ try { sessionStorage.setItem("draft.ai.ok", "1"); } catch(e){} }
+
+  function aiFacts(){
+    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
+    var rows = [
+      ["合同类型", t.cls],
+      ["我方全称", v("f-partyA")],
+      ["对方全称", v("f-partyB")],
+      ["我方身份", v("f-role")],
+      ["谈判地位", v("f-stance")],
+      ["标的／服务内容", v("f-subject")],
+      ["规格／数量", v("f-spec")],
+      ["价款／租金／报酬", v("f-price")],
+      ["税费", v("f-tax")],
+      ["预付款", v("f-prepay")],
+      ["交付／服务地点", v("f-delivery")],
+      ["验收期限", v("f-accept") ? "到货后 " + v("f-accept") + " 日内" : ""],
+      ["质保／保证期", v("f-warranty") ? v("f-warranty") + " 个月" : "不约定"],
+      ["期限", v("f-term")],
+      ["知识产权", v("f-ip")],
+      ["违约金上限", v("f-cap")],
+      ["个人信息", v("f-secret")],
+      ["争议解决", v("f-dispute")],
+      ["审查人", v("f-reviewer")]
+    ];
+    return rows.map(function(r){ return "· " + r[0] + "：" + (r[1] || "（未填）"); }).join("\n");
+  }
+
+  var AI_SYS = [
+    "你是中国合同起草助手。任务：把用户给的「草案骨架」补写成可直接谈判使用的完整条款，不改变其结构与既有立场。",
+    "",
+    "硬规则（违反任何一条即视为不合格）：",
+    "1. 条款顺序、条号、章节标题保持骨架原样；只把空档写实，可以增补条款，不得删减骨架已有条款。",
+    "2. 绝不编造当事人名称、统一社会信用代码、住所、银行账号、金额、日期、比例、地址、人名。骨架中写作「【待定：由双方确认】」的，必须原样保留这六个字。",
+    "3. 不替任何一方改变谈判地位：骨架按强势／弱势／均衡写的倾向，只可写得更明确，不可反向。",
+    "4. 引用法律必须写准法律名称与条号；不确定就不引，禁止编造法条。",
+    "5. 只输出合同正文纯文本：不加 Markdown 标记（#、*、```、表格），不加开场白、不加结尾点评、不加解释。",
+    "6. 全中文；条号用「第一条」式中文数字；保留签署栏。"
+  ].join("\n");
+
+  function aiBuildMessages(text){
+    return [
+      { role: "system", content: AI_SYS },
+      { role: "user", content: "【要素】\n" + aiFacts()
+          + "\n\n【草案骨架】\n" + text
+          + "\n\n请按硬规则补写，直接输出完整合同正文。" }
+    ];
+  }
+
+  /* 收口：去围栏、去寒暄、删掉「未联网」这类已不成立的声明，补真实声明 */
+  function aiPost(raw, cfg){
+    var s = String(raw || "").replace(/^\uFEFF/, "").trim();
+    s = s.replace(/^```[a-zA-Z0-9_-]*\s*\n?/, "").replace(/\n?```\s*$/, "").trim();
+    s = s.replace(/^(好的|当然|可以|以下是)[^\n]{0,50}\n+/, "");
+    s = s.split("\n").filter(function(l){
+      return !(/未联网|未上传任何正文|不出本机/.test(l) && /草案|生成|起草|本页/.test(l));
+    }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    s += "\n\n" + "—".repeat(28) + "\n\n"
+       + "本草案的条款骨架由「文档合规审查助手AI合同」网页版在本机生成；AI 补写部分由使用者自备的模型服务（"
+       + (cfg.model || "未记录模型") + "）处理，正文只发往使用者填写的地址，作者不参与、不中转、不收取任何费用。\n"
+       + "草案不构成法律意见，须经执业律师复核后使用。\n";
+    return s;
+  }
+
+  function aiInit(){
+    if (!AIAPI){
+      aiStat("AI 模块未加载（ai.js 缺失），本页仍可纯本地生成。", "bad");
+      $("btn-ai").disabled = true;
+      $("btn-ai").title = "AI 模块未加载";
+      return;
+    }
+    var sel = $("aiPreset");
+    AIAPI.presets.forEach(function(p){
+      var o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    var cfg = AIAPI.loadCfg();
+    sel.value = cfg.preset;
+    $("aiBase").value = cfg.base || "";
+    $("aiModel").value = cfg.model || "";
+    $("aiProxy").checked = !!cfg.viaProxy;
+    $("aiRemember").checked = !!cfg.remember;
+    $("aiKey").value = AIAPI.getKey() || "";
+    aiRefreshWhere();
+
+    sel.onchange = function(){
+      aiFillPreset(sel.value);
+      aiStat(sel.value === "custom" ? "自定义接口：地址与模型名自己填。" : "已切换服务商，模型名以你账号下可用型号为准。");
+    };
+    $("aiToggle").onclick = function(){ aiPanelShow($("aiPanel").hidden); };
+    $("aiTest").onclick = aiTest;
+    $("aiClearKey").onclick = function(){
+      AIAPI.clearKey();
+      $("aiKey").value = "";
+      aiRefreshWhere();
+      aiStat("Key 已清除。");
+    };
+  }
+
+  function aiTest(){
+    if (!AIAPI || aiBusy) return;
+    var c = aiCommit();
+    var gate = AIAPI.canUseFor(c.cfg, c.key);
+    if (!gate.ok){ aiStat(gate.message + "：先填好上面的配置。", "bad"); return; }
+    aiBusy = true;
+    $("aiTest").disabled = true;
+    aiStat("正在测试连接…");
+    AIAPI.testConnect(c.cfg, { key: c.key }).then(function(r){
+      if (r.ok) aiStat("连接正常：" + String(r.text || "").replace(/\s+/g, " ").slice(0, 30), "ok");
+      else aiStat(r.message + (r.code === "cors" ? " → 勾「经本机转发」并按下面说明启动脚本" : ""), "bad");
+    }, function(e){
+      aiStat((e && e.message) || String(e), "bad");
+    }).then(function(){
+      aiBusy = false;
+      $("aiTest").disabled = false;
+    });
+  }
+
+  function aiPolish(){
+    if (!AIAPI || aiBusy) return;
+    aiPanelShow(true);
+    var c = aiCommit();
+    var gate = AIAPI.canUseFor(c.cfg, c.key);
+    if (!gate.ok){
+      aiStat(gate.message + "：先在上面填好服务商、地址、模型与 Key。", "bad");
+      $("aiKey").focus();
+      return;
+    }
+    if (!lastText) generate();
+    if (!lastText) return;
+
+    var target = "";
+    try { target = AIAPI.targetUrl(c.cfg); } catch(e){ aiStat(e.message, "bad"); return; }
+
+    if (!aiConfirmed()){
+      var ok = window.confirm(
+        "AI 润色会把当前草案正文发送到：\n" + target + "\n\n"
+        + "请求由你的浏览器直接发出，费用由你与服务商结算。\n"
+        + "作者不经手、不中转、不收费，也不对生成内容负责。\n\n继续？"
+      );
+      if (!ok) return;
+      aiSetConfirmed();
+    }
+
+    aiBusy = true;
+    $("btn-ai").disabled = true;
+    $("btn-ai").textContent = "AI 润色中…";
+    aiStat("已发出，等 " + (c.cfg.model || "模型") + " 返回（最长等 2 分钟）…");
+
+    var t0 = Date.now();
+    var srcLen = lastText.length;
+    AIAPI.chat(c.cfg, aiBuildMessages(lastText), { maxTokens: 4000, temperature: 0.25, timeout: 120000 })
+      .then(function(txt){
+        var text = aiPost(txt, c.cfg);
+        /* 润色不该把合同砍短：低于骨架的 40% 视为截断或跑偏 */
+        var min = Math.max(200, Math.floor(srcLen * 0.4));
+        if (text.length < min) throw new Error("返回内容偏短（" + text.length + " 字 < 骨架 " + srcLen + " 字的 40%），模型可能截断或没按格式输出，换模型或重试。");
+        lastText = text;
+        $("out").textContent = text;
+        $("out").classList.remove("empty");
+        var sec = (Date.now() - t0) / 1000;
+        $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字 · AI 润色（"
+          + (c.cfg.model || "未记录模型") + "）· " + (sec < 0.1 ? "<0.1" : sec.toFixed(1)) + " 秒";
+        ["btn-copy","btn-md","btn-print"].forEach(function(id){ $(id).disabled = false; });
+        aiStat("完成。请逐条核对主体、金额、管辖与【待定】项。", "ok");
+      })
+      .catch(function(e){
+        var m = (e && e.message) || String(e);
+        if (e && e.code === "cors") m += " → 勾「经本机转发」并按下面说明启动脚本";
+        aiStat(m + "（草案未改动）", "bad");
+      })
+      .then(function(){
+        aiBusy = false;
+        $("btn-ai").disabled = false;
+        $("btn-ai").textContent = "AI 润色草案（需联网）";
+      });
+  }
+
+  $("btn-ai").onclick = aiPolish;
+
+  // 初始化
+  syncLabels();
+  aiInit();
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,13 @@
 {
  "_说明": "规则库条号引用基线（legal-verify.py --audit-rules 生成）。键＝「文件::法名::条号」，值＝该引用所对应条文的 sha256 与当时版本。换版或改条号后须人工确认每条引用仍对得上，再 --update 刷新。",
- "generated": "2026-10-30 16:50:37",
- "total": 43,
+ "generated": "2026-12-16 22:25:46",
+ "total": 48,
  "cites": {
+  "core/01-general-risk-rules.md::仲裁法::27": {
+   "no": "27",
+   "sha256": "b83d8bfac9488bd6",
+   "version": "2025-09-12 修订（1994-08-31 通过，2009、2017 两次修正后全面修订）"
+  },
   "core/01-general-risk-rules.md::刑法::205": {
    "no": "205",
    "sha256": "969903b2eeeceddc",
@@ -37,6 +42,11 @@
    "no": "35",
    "sha256": "221e807c65e07255",
    "version": "2023-09-01 修正"
+  },
+  "core/01-general-risk-rules.md::民法典::1203": {
+   "no": "1203",
+   "sha256": "5bed011581edd585",
+   "version": "2020-05-28 通过"
   },
   "core/01-general-risk-rules.md::民法典::172": {
    "no": "172",
@@ -107,6 +117,11 @@
    "no": "73",
    "sha256": "cc75c4849a89b2df",
    "version": "2025-09-12 修正"
+  },
+  "industries/finance-rules.md::民法典::670": {
+   "no": "670",
+   "sha256": "3796d2024a3f88e8",
+   "version": "2020-05-28 通过"
   },
   "industries/food-rules.md::广告法::17": {
    "no": "17",
@@ -202,6 +217,16 @@
    "no": "9",
    "sha256": "0011d957942b4420",
    "version": "2021-04-29 修正"
+  },
+  "industries/newretail-rules.md::消费者权益保护法::25": {
+   "no": "25",
+   "sha256": "483bb3270e7c39eb",
+   "version": "2013-10-25 第二次修正"
+  },
+  "industries/newretail-rules.md::电子商务法::38": {
+   "no": "38",
+   "sha256": "a4ce968c489d4b35",
+   "version": "2018-08-31 通过"
   },
   "industries/pharma-rules.md::反不正当竞争法::8": {
    "no": "8",

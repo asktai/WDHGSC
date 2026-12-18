@@ -69,6 +69,7 @@ def _load_local(dashed, plain):
 _load_local("doc-ir", "doc_ir")
 
 from doc_ir import (clauses, title, template_spec, template_name, original_text,
+                    clean_full_text,
                     inline_diff, md_diff_text, diff_rows,
                     DIFF_HEADERS, DIFF_KEYS, mm_tree,
                     report_sections, _PRE_CLAUSE_KEYS)
@@ -128,9 +129,9 @@ FORMAT_FALLBACK = "docx"
 # **一级键按家族归**：image 是一个家族（png/jpg/webp/gif/svg/ico 六子格式），
 # 用 --image-formats 选子格式，不再把六个扩展名塞进一级清单——
 # 否则 --formats 会变成 13 项长串，用户与文档都会被拖垮（详见下方 IMAGE_TYPES）。
-FORMAT_ALL = ["docx", "md", "excel", "html", "pdf", "pptx", "mindmap", "image"]
+FORMAT_ALL = ["docx", "md", "excel", "html", "pptx", "mindmap", "image"]   # 2026-12-14：pdf 停用（改由 HTML 右上角「打印/存 PDF」）
 FORMAT_LABEL = {"docx": "WORD", "md": "MD", "excel": "Excel", "html": "HTML",
-                "pdf": "PDF", "pptx": "PPT", "mindmap": "思维导图", "image": "图片"}
+                "pptx": "PPT", "mindmap": "思维导图", "image": "图片"}
 
 # ---- v3.32.0 image 家族 ----
 # 图片家族回答的是「这份文书要发出去，对方要的是图」——微信/钉钉里转一张长图比转 docx 常见。
@@ -167,6 +168,21 @@ MASK_TYPES = (_d.ALL_TYPES.split(",") if _d is not None
                     "uscc", "amount", "addr", "name"])
 
 # ---------- excel 生成（openpyxl） ----------
+# 意见字段标签配色（与 make-docx.py 的 LABEL_COLORS 同源，2026-12-14 使用者定案）：
+# 评级浅红／风险描述红／修改建议蓝／法律依据琥珀；一律加粗。
+# 值为裸 6 位 hex——openpyxl 与 python-pptx 都收这个形态，HTML 处再补「#」。
+LABEL_COLORS = {
+    "评级": "FF8080",
+    "风险描述": "FF0000",
+    "修改建议": "0000FF",
+    "法律依据": "FFC000",
+}
+# PPT 侧走 BRAND 颜色名取色（_ppt_text 只认颜色名、不认 hex，传 hex 会静默回落灰色），
+# 故给一份键名映射，与上面 LABEL_COLORS 一一对应。
+LABEL_BRAND = {"评级": "lbl-rating", "风险描述": "lbl-risk",
+               "修改建议": "lbl-advice", "法律依据": "lbl-basis"}
+
+
 def _new_sheet(title, headers):
     """返回 (workbook, worksheet)；openpyxl 缺失时返回 (None, None)。"""
     try:
@@ -176,8 +192,11 @@ def _new_sheet(title, headers):
         return None, None
     wb = Workbook(); ws = wb.active; ws.title = (title or "sheet")[:28]
     ws.append(headers)
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
+    for h, cell in zip(headers, ws[1]):
+        # 意见四字段的列名按定案配色（评级浅红／风险描述红／修改建议蓝／法律依据琥珀），
+        # 其余表头维持原样（仅加粗）。表头与单元格一一对应，避免错位。
+        c = LABEL_COLORS.get(str(h))
+        cell.font = Font(bold=True, color=c) if c else Font(bold=True)
     return wb, ws
 
 def _widths(ws, widths):
@@ -223,6 +242,31 @@ def xl_text(spec, masked=False):
     _widths(ws, [6, 120])
     return wb
 
+def xl_clean(spec):
+    """4 清洁版 Excel：**完整合同**，不是改动条款清单。返回 (workbook, err)。
+
+    与 docx／md 严格同源——同一份 `clean_full_text()`：有 `original_text` 全文时
+    以全文为底应用修订、未改条款原样保留；缺全文且未声明 `clean_full` 时返回
+    `(None, err)`，由调用方拒绝出件（退码 2），不许拿残缺件冒充完整合同。
+
+    **形态**：单表「合同全文」，两列「行号｜文本」。清洁版的用途是发给对方，
+    故只出最终条文——不带原文、不带评级、不带批注（旧实现出的条款清单
+    把这三样一并给了对方，与零痕迹定位正好相反）。
+    不按条款拆列：未登记条款的标题与边界只能靠猜，猜错即造假；
+    行号逐行照录是唯一「怎么进去怎么出来」的形态。
+    """
+    text, err = clean_full_text(spec)
+    if err:
+        return None, err
+    wb, ws = _new_sheet("合同全文", ["行号", "文本"])
+    if wb is None:
+        return None, None            # openpyxl 缺失：与其余类型同口径，由调用方提示跳过
+    for i, line in enumerate(text.splitlines(), 1):
+        ws.append([i, line])
+    _widths(ws, [6, 120])
+    return wb, None
+
+
 def xl_diff(spec):
     wb, ws = _new_sheet("文件比对", DIFF_HEADERS)
     if wb is None: return None
@@ -252,36 +296,15 @@ def xl_template(spec):
 
 
 EXCEL_GEN = {
-    "tracked": xl_clause_table, "redline": xl_clause_table, "clean": xl_clause_table,
+    # clean 走 xl_clean：返回 (wb, err) 而非 wb——它要能报告「为什么拒绝出件」。
+    # 其余类型返回 wb，调用侧对 clean 单独解包（见 make-docx.py 的 excel 分支）。
+    "tracked": xl_clause_table, "redline": xl_clause_table, "clean": xl_clean,
     "report": xl_report, "reportc": xl_report, "compare": xl_compare,
     "original": lambda s: xl_text(s, False), "masked": lambda s: xl_text(s, True),
     "diff": xl_diff, "template": xl_template,
 }
 # 兼容别名：调用侧（make-docx.py）原先读的就是这个名字，改名不必要地扩大改动面。
 DOC_EXCEL_GEN = EXCEL_GEN
-
-def export_pdf(docx_paths, outdir):
-    """用 LibreOffice 无头模式把 docx 转 PDF；不可用时返回空列表（不阻断主流程）。"""
-    if not docx_paths:
-        return []
-    if not PDF_EXPORT:
-        print("[format-engine] 提示：config.render.pdf_export=false，跳过 PDF 导出。")
-        return []
-    if _cfgmod and not _cfgmod.tool_available(_CFG, "soffice"):
-        print("[format-engine] 提示：未检测到 LibreOffice，跳过 PDF 导出（装好 LibreOffice 或改 config.json 后可重跑）。")
-        return []
-    import subprocess
-    try:
-        r = subprocess.run([SOFFICE, "--headless", "--convert-to", "pdf", "--outdir", outdir] + docx_paths,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=PDF_TIMEOUT)
-        if r.returncode != 0:
-            print("[format-engine] PDF 导出返回码非 0：", (r.stderr or r.stdout or "")[:200])
-    except Exception as e:
-        print("[format-engine] PDF 导出失败（不影响其它交付物）：", e)
-        return []
-    outs = [os.path.splitext(os.path.basename(p))[0] + ".pdf" for p in docx_paths]
-    return [o for o in outs if os.path.exists(os.path.join(outdir, o))]
 
 # ---------- md 生成 ----------
 def md_meta_line(slug, ctx):
@@ -304,9 +327,13 @@ def md_redline(spec, ctx):
     return "\n".join(out) + "\n"
 
 def md_clean(spec, ctx):
-    out = ["# " + title(spec), "", md_meta_line("clean", ctx)]
-    for c in clauses(spec):
-        out.append(f"\n**{c.get('heading','')}**\n\n{c.get('revised') or c.get('original') or ''}")
+    """清洁版 md：完整合同（未改条款原样保留），不是改动条款清单（本次修缺）。"""
+    full, err = clean_full_text(spec)
+    if err:
+        # 正常已在 make-docx 出件前拦下；此处兜底，绝不静默输出残缺件
+        raise ValueError("清洁版完整性闸：%s" % err)
+    out = ["# " + title(spec), "", md_meta_line("clean", ctx), ""]
+    out += [ln.strip() for ln in full.splitlines() if ln.strip()]
     return "\n".join(out) + "\n"
 
 def md_report(spec, ctx):
@@ -396,7 +423,7 @@ MD_GEN = {
 
 # ---------- 思维导图导出（v3.28.0 · 一物两件：交互折叠树 HTML ＋ matplotlib PNG） ----------
 # 覆盖集见 MINDMAP_TYPES（3/8/9/10）；原稿操作件不出导图（内容是逐句 diff，压成节点丢信息）。
-# 数据结构单一真源 mm_tree()：HTML 与 PNG 两个渲染器共用同一棵树，不许各写一套（铁律第 12 条）。
+# 数据结构单一真源 mm_tree()：HTML 与 PNG 两个渲染器共用同一棵树，不许各写一套（铁律 §13）。
 
 def mindmap_svg(root, nodes):
     """静态 SVG（v3.29.0 起为 mindmap 默认静态形态）。
@@ -930,7 +957,10 @@ except Exception:
 # 故本表独立声明并在注释里指回 HTML_CSS——改色须两处同步，check 无从咬合，见 DEVLOG 记录）
 BRAND = {"navy": (0x0B, 0x20, 0x38), "gold": (0xC9, 0xA2, 0x4A),
          "r3": (0xD8, 0x44, 0x3C), "r2": (0xE3, 0xA6, 0x37), "r1": (0x3E, 0x9B, 0x6B),
-         "fg2": (0x5A, 0x64, 0x78), "line": (0xE3, 0xE7, 0xEF)}
+         "fg2": (0x5A, 0x64, 0x78), "line": (0xE3, 0xE7, 0xEF),
+         # 意见字段标签四色（2026-12-14，与 Word 批注／Excel 表头同源）
+         "lbl-rating": (0xFF, 0x80, 0x80), "lbl-risk": (0xFF, 0x00, 0x00),
+         "lbl-advice": (0x00, 0x00, 0xFF), "lbl-basis": (0xFF, 0xC0, 0x00)}
 PPT_DISCLAIM = "本演示由「文档合规审查助手AI合同」生成，仅供辅助参考，不构成法律意见；须人工复核后方可据此决策。"
 PPT_MAX_SLIDES = 80   # 逐条意见一页一条，大合同封顶；超出并入分组页
 
@@ -1002,7 +1032,8 @@ def _ppt_report(prs, spec, ctx):
         _ppt_text(s, 0.6, 1.5, 2.2, 0.6, c.get("rating") or "", size=20, bold=True,
                   color=_ppt_rating_color(c.get("rating")))
         for j, (k, lab) in enumerate((("comment", "风险描述"), ("basis", "法律依据"), ("revised", "修改建议"))):
-            _ppt_text(s, 0.6, 2.3 + j * 1.35, 2.0, 0.5, lab, size=14, bold=True, color="gold")
+            _ppt_text(s, 0.6, 2.3 + j * 1.35, 2.0, 0.5, lab, size=14, bold=True,
+                      color=LABEL_BRAND.get(lab, "lbl-basis"))
             _ppt_text(s, 2.7, 2.3 + j * 1.35, 10.0, 1.3, c.get(k) or "—", size=14)
     s = _ppt_slide(prs, "使用说明")
     _ppt_text(s, 0.6, 1.8, 12.1, 4.0,
@@ -1121,12 +1152,9 @@ def export_mindmap(pairs, spec, outdir, ctx, want_html=False, want_png=False,
         # MD 大纲（纯文本缩进大纲，任何编辑器可读，进 git diff 也友好）。
         # 三者都从同一棵 mm_tree 渲染——数据仍然只有一份，渲染器各管各的格式。
         if want_pdf:
-            pdfname = stem + ".pdf"
-            _why = _mm_to_pdf(os.path.join(outdir, stem + ".svg"), os.path.join(outdir, pdfname))
-            if _why:
-                print("[format-engine] 提示：思维导图 PDF 跳过（%s）。" % _why)
-            else:
-                made.append(pdfname)
+            # 2026-12-14：导图 PDF 停用（原走 LibreOffice 转 SVG）。改由 SVG／PNG 取用，
+            # 或从 HTML 右上角「打印/存 PDF」——不再引入任何外部转换器。
+            print("[format-engine] 提示：导图 PDF 已停用——请用 SVG／PNG，或从 HTML 右上角「打印/存 PDF」。")
         if want_opml:
             o = stem + ".opml"
             open(os.path.join(outdir, o), "w", encoding="utf-8").write(mindmap_opml(root, nodes))
@@ -1168,25 +1196,6 @@ def mindmap_md(root, nodes):
         out.append("")
     return "\n".join(out) + "\n"
 
-
-def _mm_to_pdf(svg_path, pdf_path):
-    """SVG → PDF（LibreOffice 无头转换；与 docx→pdf 同一条链、同一套降级口径）。
-    返回 "" 成功，否则返回跳过原因（不阻断主流程）。"""
-    if not PDF_EXPORT:
-        return "config.render.pdf_export=false"
-    if _cfgmod and not _cfgmod.tool_available(_CFG, "soffice"):
-        return "未检测到 LibreOffice"
-    import subprocess
-    try:
-        r = subprocess.run([SOFFICE, "--headless", "--convert-to", "pdf",
-                            "--outdir", os.path.dirname(pdf_path), svg_path],
-                           capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=PDF_TIMEOUT)
-        if r.returncode != 0:
-            return "LibreOffice 返回码 %d" % r.returncode
-    except Exception as e:  # noqa: BLE001
-        return "转换失败：%s" % e
-    return "" if os.path.exists(pdf_path) else "转换后未见产物"
 
 # ---------- html 导出（10 类 × 网页浏览版 · 单文件） ----------
 # 设计要点：
@@ -1316,9 +1325,29 @@ def _ph_spans(s):
                   r'<span class="ph">**\1**</span>', s)
 
 
+def _label_spans(s):
+    """意见字段名 → 带色 class 的 span（2026-12-14，与 Word 批注同一套四色）。
+
+    只匹配**行首的项目符号行**（`- 风险描述：…`），不碰正文里出现的同名文字——
+    合同原文不会以「- 风险描述：」起头，故不会误伤。
+    与 _risk_spans 同一手法：转 HTML 前塞 raw 内联标签，markdown 库原样保留。
+    """
+    _CLS = {"评级": "lbl-rating", "风险描述": "lbl-risk",
+            "修改建议": "lbl-advice", "法律依据": "lbl-basis"}
+
+    def _rep(m):
+        name = m.group(2)
+        cls = _CLS.get(name)
+        if not cls:
+            return m.group(0)
+        return '%s<span class="%s">%s</span>%s' % (m.group(1), cls, name, m.group(3))
+
+    return re.sub(r"(?m)^(\s*[-*]\s*)(评级|风险描述|修改建议|法律依据)(：|:)", _rep, s)
+
+
 def md_to_html(md_text):
     """Markdown → HTML 正文片段。markdown 库可用则用之，否则降级内置转换器。"""
-    src = _ph_spans(_risk_spans(md_text))
+    src = _label_spans(_ph_spans(_risk_spans(md_text)))
     if _mdlib is not None:
         try:
             return _mdlib.markdown(src, extensions=_MD_EXT)
@@ -1373,6 +1402,11 @@ del{background:#fdeceb;color:#b0302a}
       line-height:1.6;letter-spacing:1px}
 .risk.r3{background:#d8443c}.risk.r2{background:#e3a637}.risk.r1{background:#3e9b6b}
 .ph{color:#0000FF;font-weight:700}
+/* 意见字段标签四色（2026-12-14 定案，与 Word 批注／Excel 表头同源） */
+.lbl-rating{color:#FF8080;font-weight:700}
+.lbl-risk{color:#FF0000;font-weight:700}
+.lbl-advice{color:#0000FF;font-weight:700}
+.lbl-basis{color:#FFC000;font-weight:700}
 .foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:#8b93a6;font-size:12.5px}
 @media print{
   body{background:#fff;font-size:11pt}

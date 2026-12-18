@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老皇历 · 御用协纪辨方版 · 文档合规审查助手</title>
+<style>
+  :root{ --pri:#579572; --pri-soft:#E3EEEB; --line:#D6E6DE; --ink-2:#4E6B60; --ink-3:#7C9A8E; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:var(--surface)}
+  #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 100px);height:calc(100dvh - 100px)}
+</style>
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
+(function(){
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  if (!OK[t]) t = 'lvse';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme);
+  });
+})();
+</script>
+<style>
+/* --pri 等本页变量跟随四套主题（theme.css 定义 --primary 等） */
+html[data-theme="indigo"]{ --pri:#1B8A8F; --pri-soft:#E6F5F5; --line:#B7E0E0; }
+html[data-theme="crimson"]{ --pri:#9C4A42; --pri-soft:#FBECEA; --line:#E9C2BC; }
+html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
+</style>
+</head>
+<body>
+<iframe id="lcFrame" title="老皇历 · 御用协纪辨方版" src="https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA" allow="clipboard-write; fullscreen"></iframe>
+
+<script>
+/* 加载失败兜底（主动探测）：fetch HEAD 看这条链接还有效没；非 200 → 顶部提示 */
+(function(){
+  var f = document.getElementById('lcFrame');
+  if (!f) return;
+  var url = f.src;
+  function showFail(msg){
+    if (document.getElementById('lcfail')) return;
+    var d = document.createElement('div');
+    d.id = 'lcfail';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    d.innerHTML = '<span>' + msg + '</span>' +
+      '<a href="' + url + '" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
+    document.body.appendChild(d);
+  }
+  if (url && /^https?:/.test(url)) {
+    fetch(url, {method:'HEAD'}).then(function(r){
+      if (r.status !== 200) showFail('这个内嵌页的分享链接已失效（HTTP ' + r.status + '）——原站可能重新发布过，把新链接发我更新即可。');
+    }).catch(function(){ /* 网络问题：交给下面 9s 兜底 */ });
+  }
+  var loaded = false;
+  f.addEventListener('load', function(){ loaded = true; });
+  setTimeout(function(){
+    if (!loaded) showFail('这个内嵌页 9 秒内没加载出来（网络慢，或原站换了地址）。');
+  }, 9000);
+})();
+</script>
+<script src="../_shared/tabs.js?v=20261218" data-tab="calendar"></script>
+</body>
+</html>

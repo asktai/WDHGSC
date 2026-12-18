@@ -5,13 +5,14 @@
 文档合规审查助手AI合同 · 端到端冒烟测试（smoke-test）
 ===============================================================
 用途：一条命令验证本机环境下技能链路是否可用——预处理（提取/清洗/留痕）→ 交付物产出
-      （9 类型 × docx/excel/pdf）→ 结果自检，逐项打印 PASS/FAIL 并以退出码反映结果。
+      （9 类型 × docx/excel/html）→ 结果自检，逐项打印 PASS/FAIL 并以退出码反映结果。
 
 用法：
     python smoke-test.py [--base <工作根目录，默认取 config.json>] [--keep] [--in-base] [--full] [--fast]
 
     （默认）快速档：跳过 PDF 导出与 OCR 等耗时项，这些项记 SKIP、**项数不变**，
-            保留链路与内容断言；实测耗时约为全量档的一半（约 40 秒 vs 90 秒）。
+            保留链路与内容断言；本机实测两档耗时相近（各约 6 分钟，2026-12-10 实测
+            快档 360 秒、全量档 345 秒——旧文写的「40 秒／90 秒」是早前机器的读数，已废）。
             **日常改动后跑这个即可**，省时省资源。
     --full    全量档：含 PDF 导出与 OCR，**装机验收与发版前请跑这一档**。
     --fast    （兼容旧用法）即快速档；因快速档已设为默认，此参数可省略、保留只为不打断旧脚本。
@@ -75,27 +76,21 @@ import hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# 2026-12-15 架构重构·C：纯工具函数已抽到 smoke_lib.py（不依赖冒烟运行状态）。
+# 本文件保留：段（[0]…[3.xx]，线性）、调度 main、运行态判据 check/skip（用 FAILS/PASSES/SKIPS）。
+from smoke_lib import (run, head_lines, tail_line, _read_skill_full, _read_full_spec,
+                       _spec_files, _gate_src, _swap_gate_env, make_src_docx, CHK_MODS)
 
-def _read_skill_full(skill_path):
-    """读「精简入口 SKILL.md ＋ 完整规范 references/full-spec.md」合并体。
 
-    2026-12-04 入口瘦身：原 SKILL.md（262KB）拆成 ~59KB 精简入口 ＋
-    逐字保留的 references/full-spec.md。冒烟里有大量断言是「某口径句在某章节」
-    （1.6 禁令、二十六节快审、红字口径…），这些句子已搬到完整规范里。
-    若只读入口，会「查无此文」→ 30 项假红；正确读法是合并体，与 check.py
-    的 _read_skill() 完全对称。完整规范不存在时（老形态副本）退回只读入口。
-    """
-    parts = []
-    try:
-        with open(skill_path, encoding="utf-8") as f:
-            parts.append(f.read())
-    except OSError:
-        pass
-    full = os.path.join(os.path.dirname(skill_path), "references", "full-spec.md")
-    if os.path.exists(full):
-        with open(full, encoding="utf-8") as f:
-            parts.append(f.read())
-    return "\n".join(parts)
+
+
+
+
+
+
+
+
+
 
 
 # 冒烟结果台账（运行侧生成物，不随开发侧留存；供 check.py 校验文档所写项数是否为真）
@@ -105,7 +100,7 @@ sys.path.insert(0, HERE)
 PY = sys.executable
 FAILS = []
 PASSES = []
-SKIPS = []
+SKIPS = []          # 元素：(名称, 原因, 类别)；类别见 skip() 的 kind 说明
 
 
 def check(name, ok, detail=""):
@@ -114,9 +109,17 @@ def check(name, ok, detail=""):
     return ok
 
 
-def skip(name, why=""):
-    """可选依赖缺失时跳过：不计入失败，避免在未装 Poppler/Tesseract 的机器上必然红灯。"""
-    SKIPS.append(name)
+def skip(name, why="", kind="env"):
+    """跳过一项：不计入失败，但**占一条项数**（两档守恒靠这个）。
+
+    kind 两类，分开计是为了让「开发源」与「运行实例」两张跳过清单能逐类对齐：
+      · env  环境缺件——缺 Poppler／Tesseract／LibreOffice／python-docx，或样本被删；
+             这一类**两边必须同名同数**，多一项就是环境不一致，要看。
+      · form 形态应跳——实例是分发副本（无沿革、不能当出包源，也没有开发侧脚本），
+             这类**只在实例侧出现**，是设计不是缺陷；它比 env 多的条数恒定，可核。
+    此前跳过只记名称不记类别，两份清单摆在一起只差一个数字，谁也说不清那 2 项是什么。
+    """
+    SKIPS.append((name, why, kind))
     print(f"  [SKIP] {name}" + (f"  —— {why}" if why else ""))
 
 
@@ -206,61 +209,12 @@ def build_spec(path):
     return path
 
 
-def make_src_docx(path, text):
-    """由纯文本（SAMPLE）生成一个 .docx 原稿，每行一段，供 --source-docx 联调原稿级修订。
-
-    选用 SAMPLE 是因为 spec 里各条款的 original 文本本就是 SAMPLE 的子串，
-    能稳定落到原稿段落、产出真正的 Word 原生修订（w:ins/w:del），而非降级。
-    """
-    import docx as _dx
-    d = _dx.Document()
-    for line in text.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        if line.startswith("#"):
-            line = line.lstrip("#").strip()
-        d.add_paragraph(line)
-    d.save(path)
-    return path
 
 
-def run(cmd, timeout=600):
-    # errors="replace"（**不是 ignore**）：被 spawn 的脚本都已自钉 stdout 为 UTF-8，正常不会有
-    # 非法字节；万一真有（子脚本崩在写一半、第三方工具吐 GBK），**ignore 会把字符静默吞掉**，
-    # 断言表现为"匹配不上"，而输出里连替换符都没有，`_garbled_hint` 之类的编码诊断也就无从触发
-    # ——正好落回 12.5.9 说的"报错指错方向"（会被当成判据被删／脚本崩了）。replace 让字节显形。
-    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
 
 
-def head_lines(text, budget=200, max_lines=3):
-    """按「整行」截断子进程输出，用来做检查项详情。
-
-    为什么不直接 text[:90]：冒烟日志是给人看的证据，按字符硬切会把一行从中间
-    切断（实例侧路径比开发侧长，同一个检查项在两侧切出来的残句还不一样，看日志
-    的人会误以为字段值本身就是残缺的）。这里改为整行取舍：放得下的行完整保留，
-    放不下就停下并标省略号——宁可少一行，不出残句。
-    """
-    out = []
-    for line in (text or "").splitlines():
-        line = line.rstrip()
-        if not line:
-            continue
-        if len(out) >= max_lines or sum(len(x) for x in out) + len(line) > budget:
-            out.append("…")
-            break
-        out.append(line)
-    return " / ".join(out)
 
 
-def tail_line(text, budget=90):
-    """取最后一条非空行做详情（用于「最后一行才是结论」的输出）。整行不动，超长才切头。"""
-    lines = [l.rstrip() for l in (text or "").splitlines() if l.strip()]
-    if not lines:
-        return ""
-    last = lines[-1]
-    return last if len(last) <= budget else "…" + last[-(budget - 1):]
 
 
 # 反向注入用的跑法：**不跑整个 check.py**，只在本进程里导入副本的 check 模块、
@@ -330,7 +284,7 @@ print(json.dumps({"errs": m.ERRS, "warns": m.WARNS,
 
 
 def _inject_gate_tests(tmp):
-    """反向注入：把门禁故意改坏，断言门禁**必须报错**（铁律 25.5.3）。
+    """反向注入：把门禁故意改坏，断言门禁**必须报错**（铁律 §26.5.3）。
 
     为什么非要这一组：正向用例只能说"现在的代码是对的"，说不了"以后改坏了会被拦住"。
     不可测的承诺等于没有承诺——这正是 SECURITY.md 那次事故的根源（句子写了、没人验）。
@@ -371,10 +325,12 @@ def _inject_gate_tests(tmp):
         # 副本必须带上 references/full-spec.md，否则守卫读的是残缺文本——
         # 注入改了 SKILL.md 里的锚点，守卫却因另一半缺失走了不同分支，
         # 出现「注入成功但守卫不报错」的假红。
-        _fs_src = os.path.join(_root_dir, "references", "full-spec.md")
-        if os.path.exists(_fs_src):
+        _ref_src = os.path.join(_root_dir, "references")
+        if os.path.isdir(_ref_src):
             os.makedirs(os.path.join(base, "references"), exist_ok=True)
-            shutil.copy(_fs_src, os.path.join(base, "references", "full-spec.md"))
+            for _rf in os.listdir(_ref_src):
+                if _rf.endswith(".md"):
+                    shutil.copy(os.path.join(_ref_src, _rf), os.path.join(base, "references", _rf))
         # v3.35.2：带上 version.json 与 VERSION.md —— 清单门禁两个文件缺一就早早 return，
         # 副本里没有它们时用例会「通过」但什么都没验（假绿的典型形状）。
         for _f in ("version.json", "VERSION.md"):
@@ -428,6 +384,16 @@ def _inject_gate_tests(tmp):
         fp = os.path.join(tgt, fn)
         t = open(fp, encoding="utf-8").read()
         if old not in t:
+            # 2026-12-15 拆包：check.py 的判据已拆到 chk_*.py —— 对 check.py 的注入点
+            # 若入口里找不到，就到同目录 chk_*.py 里找并改（守卫本体的分卷）。
+            if fn == "check.py" and os.path.isdir(tgt):
+                for _cf in sorted(os.listdir(tgt)):
+                    if _cf.startswith("chk_") and _cf.endswith(".py"):
+                        _cp = os.path.join(tgt, _cf)
+                        _ct = open(_cp, encoding="utf-8").read()
+                        if old in _ct:
+                            open(_cp, "w", encoding="utf-8").write(_ct.replace(old, new, 1))
+                            return True
             return False
         open(fp, "w", encoding="utf-8").write(t.replace(old, new, 1))
         return True
@@ -524,7 +490,7 @@ def _inject_gate_tests(tmp):
     #    旧写法是单个关键词 `in` 全文：把「默认关」改成「可关」后，
     #    "默认"在别处仍出现 17 次，门禁照样全绿——拿"词在别处"冒充"承诺还在"。
     #    注意本条验的是**承诺整条消失**；只弱化其中一处（总述与分述并存）仍不会红，
-    #    那是第 25 条的活儿——咬合防"文档没说"，不防"文档说弱了"，已在铁律 27.3.4 写明。
+    #    那是 §26 的活儿——咬合防"文档没说"，不防"文档说弱了"，已在铁律 §28.3.4 写明。
     if rewrite_doc_all("默认关", "可关"):
         bad, errs, _ = run_gate("sec_matrix")
         hit = any("M4" in m for m in errs)
@@ -588,7 +554,8 @@ def _inject_gate_tests(tmp):
         # 门禁读「入口＋完整规范」合并体，只改一份另一份仍在 → 守卫不报错、
         # 注入测试假红。故两块文件里凡出现 old 全部替换。
         hit = False
-        for rel in ("SKILL.md", os.path.join("references", "full-spec.md")):
+        _rels = ["SKILL.md"] + [os.path.join("references", _n) for _n, _p in _spec_files(os.path.join(base, "references"))]
+        for rel in _rels:
             fp = os.path.join(base, rel)
             if not os.path.exists(fp):
                 continue
@@ -718,12 +685,12 @@ def _inject_gate_tests(tmp):
         # 注入点不跟着搬，断言就变成「注入点未命中」——冒烟会红，但红的是冒烟自己，
         # 不是被守卫抓住，等于守卫失守却看不出来（正是 v3.30.0 修过的同类假信号）。
         if rewrite("format-engine.py", 'FORMAT_FALLBACK = "docx"',
-                   'FORMAT_FALLBACK = "docx,md,excel,html,pdf"'):
+                   'FORMAT_FALLBACK = "docx,md,excel,html,pptx"'):
             bad, errs, _ = run_gate("fmt_default")
             hit = any("文档说的比给的少" in m for m in errs)
             case("反向注入⑩：默认格式悄悄放宽到 5 种 → 文档仍写「仅 WORD」必须红",
                  hit, "已报文档说的比给的少", "未报；" + (bad or "errs=%s" % errs))
-            rewrite("format-engine.py", 'FORMAT_FALLBACK = "docx,md,excel,html,pdf"',
+            rewrite("format-engine.py", 'FORMAT_FALLBACK = "docx,md,excel,html,pptx"',
                     'FORMAT_FALLBACK = "docx"')
         else:
             out.append(("反向注入⑩：放宽 FORMAT_FALLBACK → 必须红", False, "注入点未命中"))
@@ -761,14 +728,14 @@ def _inject_gate_tests(tmp):
 
         # ⑭ 帮助串漏登一个格式键（v3.28.0）：--formats 帮助串是格式数真源，
         #    漏写一键 → 格式数静默少数、文档承诺对不上。check_format_matrix 第 3 条必须拦。
-        if rewrite("make-docx.py", "excel,pdf,html,pptx,mindmap,image（不写则仅",
-                   "excel,pdf,html,pptx,mindmap（不写则仅"):
+        if rewrite("make-docx.py", "excel,html,pptx,mindmap,image（不写则仅",
+                   "excel,html,pptx,image（不写则仅"):
             bad, errs, _ = run_gate("fmt_matrix")
             hit = any("帮助串" in m and "不一致" in m for m in errs)
             case("反向注入⑭：--formats 帮助串漏写 mindmap → 格式矩阵必须红",
                  hit, "已报帮助串与 FORMAT_ALL 不一致", "未报；" + (bad or "errs=%s" % errs))
-            rewrite("make-docx.py", "excel,pdf,html,pptx,mindmap（不写则仅",
-                    "excel,pdf,html,pptx,mindmap,image（不写则仅")
+            rewrite("make-docx.py", "excel,html,pptx,image（不写则仅",
+                    "excel,html,pptx,mindmap,image（不写则仅")
         else:
             out.append(("反向注入⑭：帮助串漏登 → 必须红", False, "注入点未命中"))
 
@@ -862,7 +829,7 @@ def _inject_gate_tests(tmp):
         #    这正是用户实测报「建筑行业库没有显示出来」的那一处，守不住就等于没修。
         #    注意：注入⑩–⑬ 会把副本根的 SKILL.md **换成一小段假的**（格式门禁只读其中一节），
         #    而行业清单门禁要读真的 SKILL.md 三处清单——故先恢复真件，否则报的是
-        #    「找不到 4. 加载库」而不是被注入的那一处（误报掩盖真信号）。
+        #    「找不到 5. 加载库」而不是被注入的那一处（误报掩盖真信号）。
         try:
             shutil.copy(os.path.join(os.path.dirname(HERE), "SKILL.md"), base)
             shutil.copy(os.path.join(os.path.dirname(HERE), "README.md"), base)
@@ -870,7 +837,7 @@ def _inject_gate_tests(tmp):
             out.append(("反向注入㉑㉒：恢复副本真文档", False, repr(e)))
         _rd = os.path.join(base, "README.md")
         _rsrc = open(_rd, encoding="utf-8").read()
-        _rbad = _rsrc.replace("制造业·建筑地产）", "制造业·房地产）", 1)
+        _rbad = _rsrc.replace("制造业·建筑地产·金融借贷）", "制造业·房地产·金融借贷）", 1)
         if _rbad != _rsrc:
             open(_rd, "w", encoding="utf-8").write(_rbad)
             bad, errs, _ = run_gate("ind_list")
@@ -883,8 +850,8 @@ def _inject_gate_tests(tmp):
 
         # ㉒ 行业清单顺序漂移：名称都在，但顺序变了 → 必须拦（题号会指向不同的库）。
         _rbad = _rsrc.replace(
-            "（医药·食品·新零售·新媒体·新能源·人力资源·医疗卫生·制造业·建筑地产）",
-            "（建筑地产·医药·食品·新零售·新媒体·新能源·人力资源·医疗卫生·制造业）", 1)
+            "（医药·食品·新零售·新媒体·新能源·人力资源·医疗卫生·制造业·建筑地产·金融借贷）",
+            "（建筑地产·医药·食品·新零售·新媒体·新能源·人力资源·医疗卫生·制造业·金融借贷）", 1)
         if _rbad != _rsrc:
             open(_rd, "w", encoding="utf-8").write(_rbad)
             bad, errs, _ = run_gate("ind_list")
@@ -1077,6 +1044,7 @@ def main():
     print("=" * 62)
 
     # --- 0. 依赖自检 ---
+    # ──────── 段 [0] 依赖自检
     print("\n[0] 依赖自检")
     for m in ("docx", "openpyxl"):
         try:
@@ -1086,11 +1054,15 @@ def main():
             check(f"Python 依赖 {m}", False, str(e))
     for k, ok in tools.items():
         if k == "soffice":
-            check("外部依赖 LibreOffice（必需：doc 转换 / PDF 导出）", ok, "缺失时 doc 类文件无法预处理")
+            # 2026-12-14：LibreOffice 已非必需——老格式停收、PDF 改由 HTML 打印。
+            # 装了也好（无用），没装也不影响任何功能，故本项恒 PASS 并如实显示状态。
+            check("外部依赖 LibreOffice（已不需要；PDF 改由 HTML 打印）", True,
+                  "" if ok else "本机未装（无影响）")
         else:
-            check(f"外部依赖 {k}（可选）", ok, "缺失仅影响 PDF/扫描件功能")
+            check(f"外部依赖 {k}（可选）", ok, "缺失仅影响扫描件/OCR 功能")
 
     # --- 1. 预处理链路 ---
+    # ──────── 段 [1] 预处理链路（提取→清洗→留痕）
     print("\n[1] 预处理链路（提取→清洗→留痕）")
     src = os.path.join(work, "冒烟测试合同.md")
     with open(src, "w", encoding="utf-8") as f:
@@ -1114,6 +1086,7 @@ def main():
           now_sha == src_sha, "前 %s… 后 %s…" % (src_sha[:12], now_sha[:12]))
 
     # --- 1.5 真实文件链路（随包自检样本：Word 含敏感信息 / 扫描型 PDF / 图片合同）---
+    # ──────── 段 [1.5] 真实文件链路（samples/ 下自检样本）
     print("\n[1.5] 真实文件链路（samples/ 下自检样本）")
     sdir = os.path.join(os.path.dirname(HERE), "samples")
     ocr_ok = bool(tools.get("pdftoppm")) and bool(tools.get("tesseract"))
@@ -1122,7 +1095,7 @@ def main():
         ("扫描件示例.pdf", "扫描型 PDF（无文字层）", ["设备维护服务合同", "违约金"], True, False),
         ("图片合同示例.jpg", "图片格式合同", ["采购合同", "质保"], True, False),
         ("合同比对A版.docx", "合同 A 版（docx）", ["软件开发服务合同", "贰拾捌万元"], False, False),
-        ("合同比对B版.doc", "合同 B 版（.doc 老格式）", ["软件开发服务合同", "叁拾贰万元"], False, True),
+        ("合同比对B版.docx", "合同 B 版（docx）", ["软件开发服务合同", "叁拾贰万元"], False, False),
     ]
     sample_out = os.path.join(work, "样本预处理")
     if not any(os.path.exists(os.path.join(sdir, c[0])) for c in cases):
@@ -1137,8 +1110,8 @@ def main():
             p = os.path.join(sdir, fn)
             if not check(f"样本存在：{label}", os.path.exists(p), "" if os.path.exists(p) else fn):
                 continue
-            tip = "（需 Poppler + Tesseract）" if need_ocr else "（需 LibreOffice 转换 .doc）"
-            if a.fast and need_ocr:   # 只跳 OCR（耗时大头）；.doc 转换保留，以保住 A/B 比对链路
+            tip = "（需 Poppler + Tesseract）" if need_ocr else ""
+            if a.fast and need_ocr:   # 只跳 OCR（耗时大头）
                 # 跳过项须与全量档**逐项一一对上**，否则两档总数不守恒，
                 # 而 check.py 的项数守卫默认「两档一致」，文档写哪个数都会漂。
                 # 全量档此用例真正 check 的是 3 项：预处理执行 / 取出可审文本 /
@@ -1156,7 +1129,7 @@ def main():
                 continue
             if need_soffice and not tools.get("soffice"):
                 for sub in ("预处理执行", "取出可审文本", "内容可识别（关键词命中）"):
-                    skip(f"{label} {sub}", "依赖缺失（LibreOffice 转换 .doc），补齐后重跑")
+                    skip(f"{label} {sub}", "依赖缺失（LibreOffice 转换），补齐后重跑")
                 continue
             r = run([PY, os.path.join(HERE, "preprocess.py"), p, "--out", sample_out])
             if not check(f"{label} 预处理执行", r.returncode == 0,
@@ -1171,6 +1144,7 @@ def main():
             check(f"{label} 内容可识别（关键词命中）", any(k in t for k in kws), f"{len(t)} 字符")
 
     # --- 1.6 脱敏链路（对样本提取文本实跑，校验真实敏感信息被替换）---
+    # ──────── 段 [1.6] 脱敏链路（敏感信息样本）
     print("\n[1.6] 脱敏链路（敏感信息样本）")
     cl = os.path.join(sample_out, "敏感信息示例", "text", "敏感信息示例.clean.txt")
     if not os.path.exists(cl):
@@ -1191,7 +1165,8 @@ def main():
         else:
             check("样本脱敏：产出脱敏文本", False, "未见输出文件")
 
-    # --- 1.7 比对链路（A/B 两版样本 → 文件比对报告，兼验 .doc 老格式可比对）---
+    # --- 1.7 比对链路（A/B 两版样本 → 文件比对报告）---
+    # ──────── 段 [1.7] 比对链路（合同 A/B 两版样本）
     print("\n[1.7] 比对链路（合同 A/B 两版样本）")
     ta = os.path.join(sample_out, "合同比对A版", "text", "合同比对A版.clean.txt")
     tb = os.path.join(sample_out, "合同比对B版", "text", "合同比对B版.clean.txt")
@@ -1231,6 +1206,7 @@ def main():
                   f"命中 {len(hits)}/3")
 
     # --- 1.8 降级通道（未装 LibreOffice 时的 python-docx 直读兜底）---
+    # ──────── 段 [1.8] 降级通道（python-docx 直读 docx）
     print("\n[1.8] 降级通道（python-docx 直读 docx）")
     try:
         import preprocess as _pp
@@ -1246,11 +1222,12 @@ def main():
         check("python-docx 直读 docx（降级通道可用）", False, repr(e))
 
     # --- 2. 交付物链路 ---
-    print("\n[2] 交付物链路（10 类型 × docx/excel/html/pdf/pptx/mindmap）")
+    # ──────── 段 [2] 交付物链路（11 类型 × docx/excel/html/pptx/mindmap；PDF 已停用自动导出，PDF 原稿批注版另见 pdf-annotate 自检）
+    print("\n[2] 交付物链路（11 类型 × docx/excel/html/pptx/mindmap；PDF 已停用自动导出，PDF 原稿批注版另见 pdf-annotate 自检）")
     spec = build_spec(os.path.join(work, "spec.json"))
     outdir = os.path.join(work, "交付物")
     fmts = ("docx,excel,html" if a.fast
-            else "docx,excel,html,pdf,pptx,mindmap")   # --fast 跳过 PDF 导出（耗时大头）
+            else "docx,excel,html,pptx,mindmap")   # --fast 跳过较重项；2026-12-14 起 pdf 不再进清单
     # v3.29.0：mindmap 默认只出 SVG；全量档加 --mindmap-html/--mindmap-png 验证三形态
     mk = run([PY, os.path.join(HERE, "make-docx.py"), spec,
               "--reviewer", "SMOKE-TEST", "--ts", datetime.datetime.now().strftime("%Y%m%d-%H%M"),
@@ -1264,7 +1241,62 @@ def main():
     kinds = ["红线标记修订版", "清洁版", "审查意见报告",
              "原文脱敏版", "原文照录版", "文件比对报告", "新旧比对", "模板版"]
     for k in kinds:
-        check(f"产出 {k}.docx", any(k in f and f.endswith(".docx") and "批注版" not in f for f in produced))
+        if k == "清洁版":
+            # 清洁版完整性守卫（本次修缺）：清洁版是「完整合同」，不是改动条款清单——
+            # ①正例：未改条款（第一条标的、第五条各执一份）必须原样在文内；
+            # ②反例：只登记改动条款、无 original_text 的 spec 必须硬阻断（退码 2、零产物），
+            #   不许再出「只列改动条款」的残缺件。两断言合一，冒烟项数守恒。
+            _cf = [f for f in produced if "清洁版" in f and f.endswith(".docx")]
+            _ok, _detail = bool(_cf), ("未见输出文件" if not _cf else "")
+            if _cf:
+                try:
+                    import docx as _dxc2
+                    _qt = "\n".join(p.text for p in
+                                    _dxc2.Document(os.path.join(outdir, _cf[0])).paragraphs)
+                    _lost = [x for x in ("第一条 标的：", "第五条 本合同一式两份") if x not in _qt]
+                    _ok = not _lost
+                    _detail = ("未改条款丢失：%s" % "、".join(_lost)) if _lost else ""
+                except Exception as _e:
+                    _ok, _detail = False, repr(_e)
+            _bout = os.path.join(work, "残缺清洁版")
+            _bspec = os.path.join(work, "spec_no_full.json")
+            with open(spec, encoding="utf-8-sig") as _f:
+                _bj = json.load(_f)
+            _bj.pop("original_text", None)
+            with open(_bspec, "w", encoding="utf-8") as _f:
+                json.dump(_bj, _f, ensure_ascii=False)
+            _br = run([PY, os.path.join(HERE, "make-docx.py"), _bspec,
+                       "--reviewer", "SMOKE-TEST",
+                       "--ts", datetime.datetime.now().strftime("%Y%m%d-%H%M"),
+                       "--types", "clean", "--out", _bout])
+            _bfiles = os.listdir(_bout) if os.path.isdir(_bout) else []
+            _blocked = (_br.returncode == 2) and not any(x.endswith(".docx") for x in _bfiles)
+            if _ok and not _blocked:
+                _detail = "残缺 spec 未硬阻断（退码 %s，产物 %d 件）" % (_br.returncode, len(_bfiles))
+            # ③Excel 端（本次补）：清洁版 xlsx 必须是「合同全文」逐行表，
+            #   未改条款也要在，且不得带「原文」「评级」两列（清洁版要能发对方，不能夹带痕迹）。
+            _xf = [f for f in produced if "清洁版" in f and f.endswith(".xlsx")]
+            if _ok and _blocked and not _xf:
+                _ok, _detail = False, "未见 清洁版.xlsx"
+            if _ok and _blocked and _xf:
+                try:
+                    import openpyxl as _oxl
+                    _ws = _oxl.load_workbook(os.path.join(outdir, _xf[0]))["合同全文"]
+                    _rows = [[c for c in row] for row in _ws.iter_rows(values_only=True)]
+                    _flat = "\n".join(str(r[1]) for r in _rows[1:] if r and len(r) > 1 and r[1])
+                    _miss = [x for x in ("第一条 标的：", "第五条 本合同一式两份") if x not in _flat]
+                    _hdr = [str(c) for c in (_rows[0] or []) if c]
+                    _leak = [c for c in _hdr if ("原文" in c or "评级" in c or "修订" in c)]
+                    if _miss:
+                        _ok, _detail = False, "Excel 清洁版丢失未改条款：%s" % "、".join(_miss)
+                    elif _leak:
+                        _ok, _detail = False, "Excel 清洁版带痕迹列：%s" % "、".join(_leak)
+                except Exception as _e:
+                    _ok, _detail = False, "Excel 清洁版读取失败：%r" % (_e,)
+            check("产出 清洁版（docx 完整合同 + Excel 全文表不带痕迹 + 残缺 spec 硬阻断）",
+                  _ok and _blocked, _detail)
+        else:
+            check(f"产出 {k}.docx", any(k in f and f.endswith(".docx") and "批注版" not in f for f in produced))
     check("产出 审查意见批注版.docx（类型 5，--comments 兼容开关）",
           any("批注版" in f and f.endswith(".docx") for f in produced))
 
@@ -1283,8 +1315,9 @@ def main():
     check("格式缺省（对照）：显式指定 --formats docx 时不再提示",
           _b.returncode == 0 and "本次未指定 --formats" not in _ob, tail_line(_ob))
     check("产出 Excel（.xlsx）", any(f.endswith(".xlsx") for f in produced))
-    # 无 --source-docx 时 1 修订版降级为 5 红线标记修订版（去重），故实出 9 类 HTML
-    check("产出 HTML（.html，9 类全覆盖：无原稿时 1 降级为 4）",
+    # 无 --source-docx 时 1 修订版降级为 5 红线标记修订版（去重）；本用例 --types 未含 PDF 专属的 6，
+    # 故 10 个 docx 类型去重后实出 9 类 HTML（PDF 原稿批注版的标注能力由 pdf-annotate.py --self-test 单独验证）
+    check("产出 HTML（.html，9 类全覆盖：无原稿时 1 降级为 5）",
           sum(1 for f in produced if f.endswith(".html")) >= 9)
     # --- v3.28.0：PPT 讲解版与思维导图（一物两件）；快速档 fmts 不含 pptx/mindmap，须 skip 保持项数守恒 ---
     # 项数守恒铁律：快速档的每条 skip 必须与全量档的每条 check **逐条同名一一对应**。
@@ -1407,11 +1440,14 @@ def main():
             ok_html = False
     check("HTML 单文件自检（目录/三色标签/打印按钮/零外链）", ok_html)
     if a.fast:
-        skip("产出 PDF（.pdf，依赖 LibreOffice）", "快速档已跳过（跑全量档加 --full）")
+        skip("产出 PDF（已停用：改由 HTML 打印）", "PDF 自动导出已删除（2026-12-14）")
     else:
-        check("产出 PDF（.pdf，依赖 LibreOffice）", any(f.endswith(".pdf") for f in produced))
+        check("产出 PDF（已停用：改由 HTML 打印）",
+              not any(f.endswith(".pdf") for f in produced),
+              "不应再产出 .pdf；出现即说明旧导出逻辑残留")
 
     # --- 2.x 降级链 1→4 与 原稿级修订粒度（v3.26.15 新增；v3.27.0 编号随 3/4/5 互换更新）---
+    # ──────── 段 [2.x] 降级链 1→4（无原稿→红线标记修订版）· 原稿级修订粒度（有原稿）
     print("\n[2.x] 降级链 1→4（无原稿→红线标记修订版）· 原稿级修订粒度（有原稿）")
     _xdir = os.path.join(work, "降级链")
     # (a) 无 --source-docx：类型 1 必须按设计降级为 5 红线标记修订版（不得冒充原稿修改）
@@ -1458,14 +1494,15 @@ def main():
         check("原稿级修订粒度自检", False, str(e))
 
     # --- 3. 内容自检 ---
+    # ──────── 段 [3] 产出内容自检
     print("\n[3] 产出内容自检")
     try:
         import docx
         d = docx.Document(os.path.join(outdir, [f for f in produced if "审查意见报告" in f and "批注" not in f and f.endswith(".docx")][0]))
         body = "\n".join(p.text for p in d.paragraphs)
-        check("报告含免责声明（报告段＋使用段全文）",
+        check("报告含免责声明（报告段；使用段只在对话）",
               "免责声明" in body and "现行有效" in body
-              and "须人工复核" in body and "商业使用须作者书面授权" in body)
+              and "本报告仅基于" in body)
         check("报告含风险描述与法条", "风险描述" in body and "法律依据" in body)
     except Exception as e:
         check("报告内容自检", False, str(e))
@@ -1559,6 +1596,7 @@ def main():
         check("排版档位自检", False, str(e))
 
     # --- 3.z 交付物呈现口径（文档型不人为增加抬头；元数据进文档属性；3/6/7 零批注） ---
+    # ──────── 段 [3.z] 交付物呈现口径（去抬头 · 文档属性 · 零批注）
     print("\n[3.z] 交付物呈现口径（去抬头 · 文档属性 · 零批注）")
     # 本综合用例无 --source-docx：类型 1 已降级为 5 红线标记修订版，故以「红线标记修订版」入表
     # （slug 仅作标注，查找靠中文名）；修订版不入表（无原稿不产出，由 [2.x] 单独验证）。
@@ -1586,6 +1624,7 @@ def main():
         check("交付物呈现口径自检", False, str(e))
 
     # --- 3.y 半档 C（--source-docx：3、6、7 以原稿做底，版式沿用原稿） ---
+    # ──────── 段 [3.y] 半档C 排版保真（--source-docx）
     print("\n[3.y] 半档C 排版保真（--source-docx）")
     try:
         import docx as _dxc
@@ -1618,6 +1657,7 @@ def main():
         check("半档C 自检", False, str(e))
 
     # --- 3.z 原稿级修订（1 修订版 / 4 红线版：在原稿 run 之间插痕迹）---
+    # ──────── 段 [3.z] 原稿级修订（1 修订版 / 4 红线版）
     print("\n[3.z] 原稿级修订（1 修订版 / 4 红线版）")
     try:
         import docx as _dxr
@@ -1724,13 +1764,14 @@ def main():
     # 这一组是 D-2 的回归守卫：v3.26.6 及以前 type 2 根本不读 --source-docx，
     # 交出的是「新建清单 ＋ 批注挂在清单标题上」，与 1 修订版行为不一致却看不出来。
     # 判据取**段落序列逐段相等**——只要它偷懒重建，段落数与文字必然不同，一眼红。
+    # ──────── 段 [3.z2] 原稿就地批注（5 审查意见批注版）
     print("\n[3.z2] 原稿就地批注（5 审查意见批注版）")
     _NC = ["批注版：以 --source-docx 为底（段落序列与原稿逐段相等）",
            "批注版：意见挂到原稿对应段落",
            "批注版：批注者＝审查人、条数＝实质意见数",
            "批注版：无原稿时回退并标注非原稿",
            "批注版：部分定位不到仍属原稿件（无档位标记、属性标注部分落位）",
-           "批注版：.doc 老格式先转 .docx 再做底"]
+           "批注版：不再接受 .doc 等老格式（应拒绝并提示自转 .docx）"]
     try:
         import docx as _dxn
         from docx.oxml.ns import qn as _qn2
@@ -1822,33 +1863,23 @@ def main():
                       "%s｜段落序列仍等于原稿=%s｜属性含部分落位=%s"
                       % (_pf[0] if _pf else "无产出", _ptx2 == _ptx, "降级（部分）" in _czmeta))
 
-                # 正路 2：.doc 老格式——预读按文件头识别、转 .docx 后再做底
-                _soc = shutil.which("soffice") or shutil.which("libreoffice")
-                if not _soc:
-                    skip(_NC[5], "本机无 LibreOffice：.doc 转换路径未验（缺它时技能降级并标注）")
-                else:
-                    _dd = os.path.join(work, "doc样本")
-                    os.makedirs(_dd, exist_ok=True)
-                    try:
-                        run([_soc, "-env:UserInstallation=file://" + os.path.join(_dd, "lo-profile"),
-                             "--headless", "--convert-to", "doc:MS Word 97", "--outdir", _dd, _sd],
-                            timeout=300)
-                    except Exception:
-                        pass
-                    _docf = os.path.join(_dd, os.path.splitext(os.path.basename(_sd))[0] + ".doc")
-                    if not os.path.exists(_docf):
-                        skip(_NC[5], "LibreOffice 未产出 .doc 样本，转换路径未验")
-                    else:
-                        _do = os.path.join(work, "批注-doc源")
-                        _dff = _run_cmt(_csp, _do, _docf)
-                        _dtx2 = ([p.text for p in _dxn.Document(os.path.join(_do, _dff[0])).paragraphs]
-                                 if _dff else [])
-                        check(_NC[5], _dtx2 == _ptx,
-                              "%s｜段落序列与原稿一致=%s" % (_dff[0] if _dff else "无产出", _dtx2 == _ptx))
+                # 正路 2：老格式已不再接收（2026-12-14 使用者定案）——验证「拒绝 ＋ 提示自转」，
+                # 不再用 LibreOffice 转一份 .doc 出来做底（转换慢、常失败，且与新产品口径冲突）。
+                _dd = os.path.join(work, "doc拒绝")
+                os.makedirs(_dd, exist_ok=True)
+                _docf = os.path.join(_dd, "老格式样本.doc")
+                with open(_docf, "wb") as _f:
+                    _f.write(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64)   # OLE 复合文档头
+                _rr = run([PY, os.path.join(HERE, "preprocess.py"), _docf,
+                           "--out", os.path.join(_dd, "out")])
+                check(_NC[5],
+                      _rr.returncode == 2 and "不再接收" in (_rr.stderr or ""),
+                      "exit=%s｜stderr=%s" % (_rr.returncode, (_rr.stderr or "")[:120]))
     except Exception as _e:
         check("原稿就地批注自检", False, repr(_e))
 
     # --- 3.4 法条核验（legal-verify.py ＋ core/legal-articles.json）---
+    # ──────── 段 [3.4] 法条核验（离线原文库比对）
     print("\n[3.4] 法条核验（离线原文库比对）")
     try:
         lv = os.path.join(HERE, "legal-verify.py")
@@ -2015,6 +2046,7 @@ def main():
         check("法条核验自检", False, repr(e))
 
     # --- 3.45 模板引擎（占位符必填／条件段／版本留痕）---
+    # ──────── 段 [3.45] 模板引擎（模板版出件前的硬闸）
     print("\n[3.45] 模板引擎（模板版出件前的硬闸）")
     try:
         te = os.path.join(HERE, "tpl-engine.py")
@@ -2044,14 +2076,19 @@ def main():
             check("模板引擎：结构合规的模板体检通过",
                   r1.returncode == 0 and "版本 1.0.0" in (r1.stdout or ""), head_lines(r1.stdout))
 
-            # ② 出件模式：必填未填要拦
+            # ② 模板版（render）：必填未填**照样放行**——模板产物本就该带占位符
             p_blank = os.path.join(work, "tpl-blank.json")
             json.dump(_tpl(HDR + "甲方：{{甲方全称}}", values={}, sw={}),
                       open(p_blank, "w", encoding="utf-8"), ensure_ascii=False)
             r2 = run([PY, te, "render", p_blank])
-            check("模板引擎：必填占位符未填实即拦下（退出 1）",
-                  r2.returncode == 1 and "必填占位符未填实" in (r2.stdout or ""),
-                  head_lines(r2.stdout))
+            check("模板引擎：模板版允许必填未填（占位符原样保留）",
+                  r2.returncode == 0 and "{{甲方全称}}" in (r2.stdout or ""), head_lines(r2.stdout))
+
+            # ②-b 套用（use）：必填未填必须拦——填实是套用阶段的事，这半不能松
+            r2b = run([PY, te, "use", p_blank])
+            check("模板引擎：套用时必填未填即拦下（退出 1）",
+                  r2b.returncode == 1 and "必填占位符未填实" in ((r2b.stdout or "") + (r2b.stderr or "")),
+                  head_lines(r2b.stdout))
 
             # ③ 条件段按开关取舍：开=留、关=删
             p_sw = os.path.join(work, "tpl-sw.json")
@@ -2097,17 +2134,34 @@ def main():
             check("模板引擎：模板版出件把版本号写进文档属性与正文",
                   r6.returncode == 0 and "1.0.0" in got, "版本串%s在产出中" % ("" if "1.0.0" in got else "不"))
 
-            # ⑦ 出件闸生效：必填未填时 make-docx 必须拒绝出件
+            # ⑦ 模板版出件：必填未填也能出（模板本就带占位符），且占位符须原样保留
+            out7 = os.path.join(work, "tpl-out2")
             r7 = run([PY, os.path.join(HERE, "make-docx.py"), p_blank, "--types", "template",
-                      "--reviewer", "冒烟测试", "--out", os.path.join(work, "tpl-out2"),
-                      "--ts", "20260101-0000"])
-            check("模板引擎：模板不合规时 make-docx 拒绝出件（拦得住）",
-                  r7.returncode != 0 and "校验未通过" in ((r7.stdout or "") + (r7.stderr or "")),
-                  head_lines(r7.stdout))
+                      "--reviewer", "冒烟测试", "--out", out7, "--ts", "20260101-0000"])
+            _t7 = ""
+            try:
+                from docx import Document as _D7
+                _f7 = [f for f in os.listdir(out7) if f.endswith(".docx")]
+                if _f7:
+                    _t7 = "\n".join(p.text for p in _D7(os.path.join(out7, _f7[0])).paragraphs)
+            except Exception:
+                pass
+            check("模板引擎：模板版必填未填照样出件，占位符原样保留",
+                  r7.returncode == 0 and "{{甲方全称}}" in _t7,
+                  "rc=%s；占位符%s" % (r7.returncode, "在" if "{{甲方全称}}" in _t7 else "不在"))
+
+            # ⑦-b 闸仍在：缺版本留痕时 make-docx 必须拒绝出件（拦得住，没被这次放宽带松）
+            r7b = run([PY, os.path.join(HERE, "make-docx.py"), p_nover, "--types", "template",
+                       "--reviewer", "冒烟测试", "--out", os.path.join(work, "tpl-out3"),
+                       "--ts", "20260101-0000"])
+            check("模板引擎：缺版本留痕时 make-docx 拒绝出件（闸未放松）",
+                  r7b.returncode != 0 and "校验未通过" in ((r7b.stdout or "") + (r7b.stderr or "")),
+                  head_lines(r7b.stdout))
     except Exception as e:
         check("模板引擎自检", False, repr(e))
 
     # --- 3.47 核验引擎（产物出得去出不去的裁判）---
+    # ──────── 段 [3.47] 核验引擎（四类核验／三档出口）
     print("\n[3.47] 核验引擎（四类核验／三档出口）")
     try:
         vf = os.path.join(HERE, "verify.py")
@@ -2169,6 +2223,7 @@ def main():
         check("核验引擎自检", False, repr(e))
 
     # --- 3.48 失衡画像（单文档内部多处问题的横向归纳）---
+    # ──────── 段 [3.48] 失衡画像（横向归纳）
     print("\n[3.48] 失衡画像（横向归纳）")
     try:
         im = os.path.join(HERE, "imbalance.py")
@@ -2228,6 +2283,7 @@ def main():
         check("失衡画像自检", False, repr(e))
 
     # --- 3.49 法规库失效巡检（引擎 13：库与已登记源是否仍一致）---
+    # ──────── 段 [3.49] 法规库失效巡检（离线自检，不联网）
     print("\n[3.49] 法规库失效巡检（离线自检，不联网）")
     try:
         fp = os.path.join(HERE, "freshness-patrol.py")
@@ -2247,6 +2303,7 @@ def main():
         check("法规库失效巡检自检", False, repr(e))
 
     # --- 3.50 法规库交叉验证（引擎 14：库内条文多源比对是否可信）---
+    # ──────── 段 [3.50] 法规库交叉验证（多源比对算法 + 库内置信）
     print("\n[3.50] 法规库交叉验证（多源比对算法 + 库内置信）")
     try:
         xc = os.path.join(HERE, "legal-crosscheck.py")
@@ -2286,6 +2343,7 @@ def main():
         check("法规库交叉验证自检", False, repr(e))
 
     # --- 3.51 法规检索引擎（引擎 16：检索 + 要件呈现，红线是「不下结论」）---
+    # ──────── 段 [3.51] 法规检索引擎（要件呈现 + 红线：不下结论）
     print("\n[3.51] 法规检索引擎（要件呈现 + 红线：不下结论）")
     try:
         lp = os.path.join(HERE, "legal-search.py")
@@ -2372,6 +2430,7 @@ def main():
         check("法规检索引擎自检", False, repr(e))
 
     # --- 3.52 结构化引擎（引擎 3：字段树 + 原文锚点）---
+    # ──────── 段 [3.52] 结构化引擎（字段树 + 原文锚点）
     print("\n[3.52] 结构化引擎（字段树 + 原文锚点）")
     try:
         sp2 = os.path.join(HERE, "structure.py")
@@ -2406,6 +2465,7 @@ def main():
         check("结构化引擎自检", False, repr(e))
 
     # --- 3.53 公文格式引擎（引擎 10：GB/T 9704 体检）---
+    # ──────── 段 [3.53] 公文格式引擎（GB/T 9704 体检）
     print("\n[3.53] 公文格式引擎（GB/T 9704 体检）")
     try:
         gp = os.path.join(HERE, "gb9704.py")
@@ -2523,6 +2583,7 @@ def main():
         check("公文格式引擎自检", False, repr(e))
 
     # --- 3.54 法规汇编引擎（引擎 17：编册，红线是「只搬运不撰写」）---
+    # ──────── 段 [3.54] 法规汇编引擎（编册 + 红线：只搬运不撰写）
     print("\n[3.54] 法规汇编引擎（编册 + 红线：只搬运不撰写）")
     try:
         cp2 = os.path.join(HERE, "legal-compile.py")
@@ -2629,6 +2690,7 @@ def main():
     # v3.35.0 明确撤销「五张」口径——仅 banner-dark 被 SKILL/README 顶部引用，其余四张是
     # 无引用孤儿图，白占 530 KB 包容量。守卫的下半句仍然有效：**删图须连生成器一起删**，
     # 否则下次重绘它们会长回来——本段四条用例把「只出一张」钉住，防口径悄悄回潮。
+    # ──────── 段 [3.55] 品牌头标（1 张横幅，不含版本号）
     print("\n[3.55] 品牌头标（1 张横幅，不含版本号）")
     try:
         _hd = os.path.join(work, "hdr")
@@ -2668,6 +2730,7 @@ def main():
     # --- 3.56 出包裁剪（version.json 只带 latest，history 不随技能分发）---
     # 决策依据：history 是发布侧演进记录，与 VERSION.md 重复维护必分家（v3.25.7 实测断档）；
     # 使用者只需 latest。这里钉住裁剪函数与出包自检两头，防有人「顺手把 history 加回来」。
+    # ──────── 段 [3.56] 出包裁剪（包内 version.json 只带 latest）
     print("\n[3.56] 出包裁剪（包内 version.json 只带 latest）")
     try:
         import importlib.util as _iu3
@@ -2691,6 +2754,7 @@ def main():
     # history 必须存在 → 同一份 check.py，开发源 0 错、装好的副本必红，四个版本都如此，
     # 只是此前从没人在**产物**上跑过门禁。修法是让包自带 `_分发副本: true` 标记自证身份。
     # 这里做真副本双向验证：有标记＝分发态须过；无标记且无 history＝开发源须报错。
+    # ──────── 段 [3.57] 分包副本自证（历史版本信息不对外提供）
     print("\n[3.57] 分包副本自证（历史版本信息不对外提供）")
     _tmp4 = None
     try:
@@ -2784,6 +2848,7 @@ def main():
             _sh5.rmtree(_tmp4, ignore_errors=True)
 
     # --- 3.58 编码链（非 UTF-8 环境下门禁不得误诊）---
+    # ──────── 段 [3.58] 编码链（中文 Windows／GBK 环境）
     print("\n[3.58] 编码链（中文 Windows／GBK 环境）")
     try:
         # 千问办公实测（v3.26.2）：装好的副本在 GBK 控制台下跑 check.py 报两条 [E]——
@@ -2804,6 +2869,8 @@ def main():
         for _fn in sorted(os.listdir(HERE)):
             if not _fn.endswith(".py"):
                 continue
+            if _fn.startswith("chk_") and _fn.endswith(".py"):   # 2026-12-15 拆包：check.py 内部实现，随入口统一自钉
+                continue
             with open(os.path.join(HERE, _fn), encoding="utf-8", errors="replace") as _fh:
                 if "stdout.reconfigure" not in _fh.read():
                     _nopin.append(_fn)
@@ -2816,6 +2883,7 @@ def main():
     # 背景：发布链此前只验开发源与运行实例，两者都是"自家的地盘"，产物只是被**假定**与源一致。
     # 这个假定一直成立到它不成立为止——「装好的副本跑门禁必红」连存四个版本无人知，正是因为
     # **从没人在产物上跑过**。这一节改真出包、真解包、真跑，不再用"拷目录模拟产物"。
+    # ──────── 段 [3.59] 产物验收（解包即验，不用目录模拟）
     print("\n[3.59] 产物验收（解包即验，不用目录模拟）")
     _tmp6 = None
     try:
@@ -2830,8 +2898,10 @@ def main():
         except Exception:
             pass
         if _is_dist6:
-            skip("产物验收：真出包（分发副本无沿革，不能当出包源——出包只在开发源做）")
-            skip("产物验收：源有沿革而产物没有（同上，需出包源）")
+            skip("产物验收：真出包（分发副本无沿革，不能当出包源——出包只在开发源做）",
+                 "分发态：本副本不提供历史版本信息", kind="form")
+            skip("产物验收：源有沿革而产物没有（同上，需出包源）",
+                 "分发态：同上", kind="form")
         else:
             _tmp6 = _tf6.mkdtemp(prefix="dcr_packopt_")
             _sp6 = _iu6.spec_from_file_location("_pk6", os.path.join(HERE, "pack.py"))
@@ -2860,6 +2930,7 @@ def main():
         if _tmp6:
             shutil.rmtree(_tmp6, ignore_errors=True)
 
+    # ──────── 段 [3.59b] 产物验收判据自测（变异注入）
     print("\n[3.59b] 产物验收判据自测（变异注入）")
     try:
         _r7 = run([PY, os.path.join(HERE, "verify-dist.py"), "--selftest"])
@@ -2869,7 +2940,7 @@ def main():
         check("产物验收判据自测", False, repr(e))
 
     # --- [3.60]–[3.65] 六组注入统一改走「整目录镜像副本」----------------------
-    # 铁律 16.2：注入须在副本里做，且「副本操作不得污染正式文件（改完校验源码哈希未变）」。
+    # 铁律 §17.2：注入须在副本里做，且「副本操作不得污染正式文件（改完校验源码哈希未变）」。
     # 此前这六组是「原地改正式文件 + finally 还原」——正常收工能还原，但异常中断
     # （Ctrl-C／超时／进程被杀）时 finally 不执行，污染就固化在装机侧：2026-11-08
     # 全检实测，运行实例 README.md:66 残留 [3.65] 的注入值 169 条（应为 159 条）。
@@ -2890,6 +2961,7 @@ def main():
 
     _MH0 = {r: _fhash(r) for r in _MDOCS}
 
+    # ──────── 段 [3.60] 交互降级（清单一律无伪控件符号 · 选不中即逐条问）
     print("\n[3.60] 交互降级（清单一律无伪控件符号 · 选不中即逐条问）")
     _skp = os.path.join(_mr, "SKILL.md")
     _skbak = None
@@ -2917,6 +2989,7 @@ def main():
         if _skbak is not None:
             open(_skp, "wb").write(_skbak)      # 无论成败都按字节还原，正式文件全程只读（只动副本）
 
+    # ──────── 段 [3.61] 提示词版正向断言（默认项不得含做不出的类型 · 行业须 9 个）
     print("\n[3.61] 提示词版正向断言（默认项不得含做不出的类型 · 行业须 9 个）")
     _pvp = os.path.join(_mr, "文档合规审查助手AI合同提示词版.md")
     _pvbak = None
@@ -2933,7 +3006,7 @@ def main():
             # v3.47.1：顶层作答方式退回数字主写法须报（字母化的答法断层）。
             ("顶层作答退回「回数字即可」", "回字母即可", "回数字即可",
              "顶层作答方式仍把「回数字即可」当主写法"),
-            ("顶层作答删掉字母连写示例 4CE", "4CE", "4选3,5",
+            ("顶层作答删掉字母连写示例 5CE", "5CE", "5选3,5",
              "顶层作答方式未以字母连写为主写法"),
         ]:
             if _old not in _pvt:
@@ -2951,12 +3024,20 @@ def main():
         if _pvbak is not None:
             open(_pvp, "wb").write(_pvbak)      # 无论成败都按字节还原，正式文件全程只读（只动副本）
 
+    # ──────── 段 [3.62] 功能菜单完整性（引擎在用，就必须在菜单里点得到）
     print("\n[3.62] 功能菜单完整性（引擎在用，就必须在菜单里点得到）")
     # v3.54.0 入口再拆一层后，菜单全文已移入 references/full-spec.md，入口只留
     # `fast.py menu` 指针。判据跟着内容走：读完整规范而非入口，否则入口一瘦身就误报
     # （内容并没丢，只是换了文件）。门禁 check.py 同样读「入口＋完整规范」合并体，
     # 故注入改坏 full-spec 里的菜单后，门禁仍会报错——区分度断言依旧成立。
-    _skp = os.path.join(_mr, "references", "full-spec.md")
+    _skp = None
+    for _n, _p in _spec_files(os.path.join(_mr, "references")):
+        _t0 = open(_p, encoding="utf-8").read()
+        if "【Q1 · 本技能功能" in _t0:
+            _skp = _p
+            break
+    if _skp is None:
+        _skp = os.path.join(_mr, "references", "full-spec.md")
     _skbak = None
     try:
         _skbak = open(_skp, "rb").read()
@@ -2965,20 +3046,21 @@ def main():
         _blk = _mm.group(1) if _mm else ""
         # 选项字母化后（v3.46.0）：菜单项编号是字母，数字只用于题号。
         # v3.47.3 加 W「口径归纳入库」→ 23 项；v3.47.16 加 X「快速审查合同」→ 24 项；
-        # v3.47.17 加 Z「快速阅读文档」→ 25 项；v3.47.22 体检迁出、Z 顶上变 Y，
-        # 菜单回到 25 项 A–Y。**加菜单项必须同步这一行**，否则这项就成了恒绿装饰。
+        # v3.47.17 加 Z「快速阅读文档」→ 25 项；v3.47.22 体检迁出、Z 顶上变 Y，菜单回到 25 项 A–Y；
+        # v3.60.0 加 Z「批量校稿」→ 26 项 A–Z（字母表已用满）。**加菜单项必须同步这一行**，
+        # 否则这项就成了恒绿装饰。将来再加项已无字母可用，须并入现有组或整体重编。
         _lets = re.findall(r"(?m)^\s*([A-Z])\.\s", _blk)
         _idx = [ord(c) - 65 for c in _lets]
         # 编号连续是硬要求：跳号的话用户回「M」会打空，而菜单看上去毫无异样
-        check("功能菜单 25 项、编号 A–Y 连续",
-              len(_idx) == 25 and _idx == list(range(25)),
+        check("功能菜单 26 项、编号 A–Z 连续",
+              len(_idx) == 26 and _idx == list(range(26)),
               "实有 %d 项：%s" % (len(_idx), "".join(_lets)))
         # 七类曾漏掉（或从未有过入口）的能力必须在场——正面断言，缺一项即红
         _need = ["格式转换", "OCR", "结构化", "法规检索", "法规汇编", "引用核验", "公文写作", "合规咨询",
-                 "快速阅读文档"]
+                 "快速阅读文档", "批量校稿"]
         _lost = [k for k in _need if k not in _blk]
-        check("菜单含曾漏掉的七类能力入口＋快速阅读（Y 项）",
-              not _lost, "缺：%s" % "、".join(_lost) if _lost else "八项齐备")
+        check("菜单含曾漏掉的七类能力入口＋快速阅读（Y 项）＋批量校稿（Z 项）",
+              not _lost, "缺：%s" % "、".join(_lost) if _lost else "十项齐备")
         # 区分度：把「法规检索」那一行删掉，门禁必须报错——否则上面两条只是恒绿的装饰
         _line = re.search(r"(?m)^\s*[A-Z]\.\s*法规检索.*\n", _blk)
         if _line:
@@ -3029,6 +3111,7 @@ def main():
         if _skbak is not None:
             open(_skp, "wb").write(_skbak)      # 无论成败按字节还原，正式文件全程只读（只动副本）
 
+    # ──────── 段 [3.63] frontmatter 平台必填字段（缺一个，平台就整包拒收）
     print("\n[3.63] frontmatter 平台必填字段（缺一个，平台就整包拒收）")
     # 背景（这条守卫的来历，别删）：v3.26.5 因「两段中文长文重复」把 `description_zh`
     # 整个删了，还在门禁里写了**负向断言**防回潮——结果是把包做成了平台必然拒收的包：
@@ -3121,6 +3204,7 @@ def main():
         if _bak2 is not None:
             open(_skp2, "wb").write(_bak2)
 
+    # ──────── 段 [3.64] 提问结构：一个提问只装一个答案维度（v3.26.9）
     print("\n[3.64] 提问结构：一个提问只装一个答案维度（v3.26.9）")
     # 背景（别删）：实测出现过把「审查尺度（粗细）」与「谈判地位（强弱）」合成一张卡片，
     # 只给「中性·强势方／中性·均衡／严苛·强势方／宽松·弱势方」四个组合选项——
@@ -3150,7 +3234,8 @@ def main():
             """
             # 锚点可能在入口、完整规范、或**两份都有**——合并体里只要还有一份
             # 守卫就不报错，故两块凡出现 needle 全部替换，并逐个记录原文用于还原。
-            targets = [p for p in (_sk64, _fs64)
+            _spec64 = [_p for _n, _p in _spec_files(os.path.join(_mr, "references"))]
+            targets = [p for p in ([_sk64] + _spec64)
                        if os.path.exists(p) and needle in open(p, encoding="utf-8").read()]
             if not targets:
                 check("注入[%s] 锚点" % name, False, "锚点漂移，注入无效（先修锚点再谈判据）")
@@ -3194,21 +3279,22 @@ def main():
         if _b64 is not None:
             open(_sk64, "wb").write(_b64)      # 无论成败按字节还原，正式文件全程只读（只动副本）
 
-    print("\n[3.65] 文档数字守卫的区分度（159 条 / 交付物类数 / 计数口径分组）")
+    # ──────── 段 [3.65] 文档数字守卫的区分度（167 条 / 交付物类数 / 计数口径分组）
+    print("\n[3.65] 文档数字守卫的区分度（167 条 / 交付物类数 / 计数口径分组）")
     # 背景（H-15 收口，2026-11-06）：这三个数字此前**没有守卫**——文档写 159 的 12 行里，
-    # 门禁只咬住「规则数 N」与「通用库 N 条」两种措辞，SKILL.md 5 行全漏；`10 类` 18 处零守卫；
+    # 门禁只咬住「规则数 N」与「通用库 N 条」两种措辞，SKILL.md 5 行全漏；`11 类` 18 处零守卫；
     # `core/01` 第 9 行的「计数口径」与第 8 行的「规则数」是同一事实两处写，只查了一处。
     # 而 README 对外写着「规则条数（159 条）已纳入常驻校验」——**承诺大于实际**（25.3）。
     # 补完守卫后，此处按 16.2 钉住"它真的拦得住"：逐条改坏一处，门禁须报错且报出该条专属措辞。
     # 只读副本门禁输出、不自己重写判据（13.2 边界）；改坏的是镜像副本，不是正式文件。
     for _rel, _old, _new, _tag, _kw in [
-        ("SKILL.md", "159 条、内置 9 个行业库", "169 条、内置 9 个行业库",
+        ("SKILL.md", "167 条、内置 10 个行业库", "169 条、内置 10 个行业库",
          "SKILL 数字清单里的规则条数", "通用规则条数失准"),
-        ("README.md", "**159 条** | **只读**", "**169 条** | **只读**",
+        ("README.md", "**167 条** | **只读**", "**169 条** | **只读**",
          "README 表格单元格里的规则条数", "通用规则条数失准"),
         ("SKILL.md", "**10 类全脱**：＋ 信用代码", "**11 类全脱**：＋ 信用代码",
          "对外出域脱敏类数", "交付物类型／脱敏类数失准"),
-        ("SKILL.md", "10 类交付物（多选）× 8 格式家族", "9 类交付物（多选）× 8 格式家族",
+        ("SKILL.md", "11 类交付物（多选）× 7 格式家族", "9 类交付物（多选）× 7 格式家族",
          "交付物类型数", "交付物类型／脱敏类数失准"),
         ("core/01-general-risk-rules.md", "·F29·", "·F28·",
          "计数口径的明细加总", "计数口径"),
@@ -3219,18 +3305,26 @@ def main():
         # 锚点在哪就改哪（check.py 读「入口＋完整规范」合并体，改 full-spec.md
         # 同样能触发数字守卫），否则「锚点丢失，注入无效」。
         _rel65 = _rel
-        if _rel == "SKILL.md":
+        _cands = [_mr + "/SKILL.md"] if _rel65 == "SKILL.md" else [os.path.join(_mr, _rel)]
+        if _rel65 == "SKILL.md":
             _entry = open(os.path.join(_mr, "SKILL.md"), encoding="utf-8").read()
             if _old not in _entry:
-                _rel65 = "references/full-spec.md"
-        _p65 = os.path.join(_mr, _rel65)
-        _b65 = None
+                _cands = []
+        _cands += [_p for _n, _p in _spec_files(os.path.join(_mr, "references"))]
+        _p65 = _b65 = None
         try:
-            _b65 = open(_p65, "rb").read()
-            _t65 = _b65.decode("utf-8")
-            if _old not in _t65:
+            _hit = None
+            for _c in _cands:
+                _ct = open(_c, encoding="utf-8").read()
+                if _old in _ct:
+                    _hit = _c
+                    break
+            if _hit is None:
                 check("数字守卫注入锚点仍在（%s）" % _tag, False, "锚点丢失，注入无效")
                 continue
+            _p65 = _hit
+            _b65 = open(_p65, "rb").read()
+            _t65 = _b65.decode("utf-8")
             open(_p65, "wb").write(_t65.replace(_old, _new, 1).encode("utf-8"))
             _r65 = run([PY, _GATE])
             check("注入[%s] 门禁须报错——证明这条数字守卫有区分度（不是恒绿）" % _tag,
@@ -3238,18 +3332,19 @@ def main():
         except Exception as e:
             check("数字守卫注入（%s）" % _tag, False, repr(e))
         finally:
-            if _b65 is not None:
+            if _b65 is not None and _p65 is not None:
                 open(_p65, "wb").write(_b65)   # 无论成败按字节还原，正式文件全程只读（只动副本）
 
     # 16.2 收口：六组注入跑完，正式文件须哈希一字未变——不是"看注释说会还原"。
     # 这条本身也是守卫：日后若有人把某组注入改回原地写正式文件，它当场报红。
     _MH1 = {r: _fhash(r) for r in _MDOCS}
     _drift = [r for r in _MDOCS if _MH0[r] != _MH1[r]]
-    check("副本注入未污染正式文件（4 份文档哈希前后一致，铁律 16.2）",
+    check("副本注入未污染正式文件（4 份文档哈希前后一致，铁律 §17.2）",
           not _drift, "漂移：%s" % (_drift or "无"))
     shutil.rmtree(_MROOT, ignore_errors=True)
 
     # --- 3.66 库外条文联网核对（v3.33.0：本地优先、联网补位）---
+    # ──────── 段 [3.66] 库外条文联网核对（本地优先、联网补位）
     print("\n[3.66] 库外条文联网核对（本地优先、联网补位）")
     try:
         ll = os.path.join(HERE, "legal-lookup.py")
@@ -3299,6 +3394,7 @@ def main():
         check("库外条文核对自检", False, repr(e))
 
     # --- 3.67 审查人署名（使用者自填 → 问满三次 → 兜底名，不阻断出件）---
+    # ──────── 段 [3.67] 审查人署名
     print("\n[3.67] 审查人署名")
     try:
         FB = "LAWYER"
@@ -3330,6 +3426,7 @@ def main():
         check("审查人署名自检", False, repr(e))
 
     # --- 3.68 预读卡（brief.py：体量／结构／类型／降级——事实必须由脚本给）---
+    # ──────── 段 [3.68] 预读卡
     print("\n[3.68] 预读卡")
     try:
         smp = os.path.join(os.path.dirname(HERE), "samples", "合同比对A版.docx")
@@ -3464,6 +3561,7 @@ def main():
         check("预读卡自检", False, repr(e))
 
     # --- 3.69 摘要出域确认（先问能不能提交模型；拒绝后框架仍在，措辞不许写「不联网」）---
+    # ──────── 段 [3.69] 摘要出域确认
     print("\n[3.69] 摘要出域确认")
     try:
         # ① 摘要素材必须取脚本给的那份抽样文本——模型自己另截，就会把「读过一部分」当「读过全文」
@@ -3520,6 +3618,7 @@ def main():
         check("摘要出域确认自检", False, repr(e))
 
     # --- 3.70 冒烟项数守卫（H-26：半刷新态不误伤，文档写错仍必拦）---
+    # ──────── 段 [3.70] 冒烟项数守卫（半刷新态）
     print("\n[3.70] 冒烟项数守卫（半刷新态）")
     _tmp7 = None
     try:
@@ -3578,6 +3677,7 @@ def main():
             _sh8.rmtree(_tmp7, ignore_errors=True)
 
     # --- 3.71 交互双模式（逐条／一次答完：模式问、默认、三次兜底、切换、提示行、冒号速记）---
+    # ──────── 段 [3.71] 交互双模式
     print("\n[3.71] 交互双模式")
     try:
         # 读合并体（入口＋完整规范）：二十六节快审、红字口径等已搬进完整规范。
@@ -3611,12 +3711,14 @@ def main():
               and "Qn…Qn+10" not in _seg and "题号 4 ＝ Qn+3" not in _seg,
               "映射未同步，下一版会重号")
         check("门禁守卫 check_interaction_mode 已注册",
-              "check_interaction_mode" in open(os.path.join(HERE, "check.py"), encoding="utf-8").read()
-              and "check_interaction_mode()" in open(os.path.join(HERE, "check.py"), encoding="utf-8").read(),
+              "check_interaction_mode" in _gate_src()
+              and "check_interaction_mode()" in _gate_src(),
               "守卫缺或未注册")
         # v3.47.13：修订基线口径固化（选项 A/B/C、默认 C、无修订不问），
         # 治的是运行时现场把第 11 题写成「甲/乙/丙」中文序号的真缺陷。
-        _ck = open(os.path.join(HERE, "check.py"), encoding="utf-8").read()
+        # 2026-12-15 拆包：守卫本体已拆成 check.py（入口）+ chk_*.py（域实现），
+        # 「守卫已注册」断言要读全部源码文本，不能只读入口。
+        _ck = _gate_src()
         check("修订基线口径固化在 1.0.3（ABC 三选项＋默认 C＋无修订不问）",
               all(t in _seg for t in ("修订基线", "A 全部接受后再审", "B 全部拒绝后再审",
                                       "C 按当前读法审", "未指定按 C", "无未接受修订则此项不出现")),
@@ -3680,6 +3782,7 @@ def main():
         check("交互双模式自检", False, repr(e))
 
     # --- 3.72 修订痕迹拟真（时间轴）---
+    # ──────── 段 [3.72] 修订痕迹拟真（时间轴）
     print("\n[3.72] 修订痕迹拟真（时间轴）")
     try:
         from docx import Document as _HDoc
@@ -3781,6 +3884,7 @@ def main():
         check("修订痕迹拟真自检", False, repr(e))
 
     # --- 3.73 口径归纳入库闸门（v3.47.3：未确认不写，六道闸门 + 反向注入）---
+    # ──────── 段 [3.73] 口径归纳入库闸门（preview 不写库 / 六道拒绝 / TOCTOU / 注入）
     print("\n[3.73] 口径归纳入库闸门（preview 不写库 / 六道拒绝 / TOCTOU / 注入）")
     # v3.47.12：原实现两处写死 r"令牌：(/[^\s]+)"，只认 POSIX 绝对路径；Windows 下
     # rules-mine.py 打印 `令牌：C:/Users/...`，正则不中 → _tokp 为空 → 8 项连锁假红。
@@ -3903,9 +4007,14 @@ def main():
         shutil.copytree(os.path.dirname(HERE), _mr73,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
         _skp = os.path.join(_mr73, "SKILL.md")
-        # 入口瘦身后「归纳 ≠ 入库」铁律已搬到 references/full-spec.md，锚点在哪改哪。
+        # 入口瘦身后「归纳 ≠ 入库」铁律已搬到 references 分卷，锚点在哪改哪。
         if "归纳 ≠ 入库" not in open(_skp, encoding="utf-8").read():
-            _skp = os.path.join(_mr73, "references", "full-spec.md")
+            for _n, _p in _spec_files(os.path.join(_mr73, "references")):
+                if "归纳 ≠ 入库" in open(_p, encoding="utf-8").read():
+                    _skp = _p
+                    break
+            else:
+                _skp = os.path.join(_mr73, "references", "full-spec.md")
         _skb = open(_skp, "rb").read()
         try:
             _skt = _skb.decode("utf-8")
@@ -3945,6 +4054,7 @@ def main():
         check("私有库计数口径自检", False, repr(e))
 
     # --- 3.74 脚本名分对照表守卫（引擎复盘：37 脚本全覆盖 + 反向注入）---
+    # ──────── 段 [3.74] 脚本名分对照表（ROSTER 覆盖 / 引擎号咬合 / E2 计数 / 注入）
     print("\n[3.74] 脚本名分对照表（ROSTER 覆盖 / 引擎号咬合 / E2 计数 / 注入）")
     try:
         import tempfile as _tf
@@ -3999,6 +4109,7 @@ def main():
         check("名分守卫自检", False, repr(e))
 
     # --- 3.75 description 六词守卫（新增能力触发词纳入必含清单 + 反向注入）---
+    # ──────── 段 [3.75] description 能力触发词守卫（六词纳入必含清单 / 反向注入）
     print("\n[3.75] description 能力触发词守卫（六词纳入必含清单 / 反向注入）")
     try:
         import tempfile as _tf
@@ -4078,14 +4189,14 @@ def main():
         # (f) 反向注入 5：完整版删「首轮主动出菜单」规则 → 须报错
         # 入口瘦身后该串在 SKILL.md 与 references/full-spec.md 各有一份，
         # 守卫读合并体——两份都改掉才等于「规则真的没了」，只改一份是假红。
-        _gfs = os.path.join(_gskill, "references", "full-spec.md")
-        _gfs_bak = open(_gfs, "rb").read() if os.path.exists(_gfs) else None
+        _gfs_list = [_p for _n, _p in _spec_files(os.path.join(_gskill, "references"))]
+        _gfs_baks = {p: open(p, "rb").read() for p in _gfs_list if os.path.exists(p)}
         try:
             _t = _tb.replace("首轮主动出菜单", "首轮被动出菜单")
             open(_gsk, "wb").write(_t.encode("utf-8"))
-            if _gfs_bak is not None:
-                _ft = _gfs_bak.decode("utf-8").replace("首轮主动出菜单", "首轮被动出菜单")
-                open(_gfs, "wb").write(_ft.encode("utf-8"))
+            for _gp in _gfs_list:
+                _ft = open(_gp, "rb").read().decode("utf-8").replace("首轮主动出菜单", "首轮被动出菜单")
+                open(_gp, "wb").write(_ft.encode("utf-8"))
             _r5 = run([PY, _ggate])
             _o5 = (_r5.stdout or "") + (_r5.stderr or "")
             check("注入[完整版删首轮主动出菜单] 门禁须报错（首轮规则守卫有区分度）",
@@ -4093,8 +4204,8 @@ def main():
                   tail_line(_o5))
         finally:
             open(_gsk, "wb").write(_gb)
-            if _gfs_bak is not None:
-                open(_gfs, "wb").write(_gfs_bak)
+            for _gp, _gbk in _gfs_baks.items():
+                open(_gp, "wb").write(_gbk)
 
         # (g) 反向注入 6：提示词版删「首轮主动出菜单」规则 → 须报错
         try:
@@ -4153,6 +4264,7 @@ def main():
 
     # --- 3.5 版本与依赖（分发与落地成本）---
     # --- 3.76 润色引擎两档（v3.47.10：去AI味与法言法语同一条引擎、按档取组）---
+    # ──────── 段 [3.76] 润色引擎两档（去AI味／法言法语）
     print("\n[3.76] 润色引擎两档（去AI味／法言法语）")
     try:
         import tempfile as _tf
@@ -4186,6 +4298,7 @@ def main():
     except Exception as e:                                     # noqa: BLE001
         check("润色引擎两档自检", False, repr(e))
 
+    # ──────── 段 [3.77] 快速阅读文档（第二十七节 · 菜单 Y 项）＋ 免责段红加粗
     print("\n[3.77] 快速阅读文档（第二十七节 · 菜单 Y 项）＋ 免责段红加粗")
     try:
         # 读合并体：第二十七节已搬进 references/full-spec.md。
@@ -4251,6 +4364,7 @@ def main():
     # v3.47.22：selfcheck.py 已迁到开发侧 maint/tools/，随包侧无交付位概念故记 SKIP。
     # 清单解析正则写歪、或把缺件判成非红，体检仍旧报「主包 N 件／通用 N 件」，
     # 屏幕上一切正常，而"这版到底该发哪几件"就再没人核。故正向判绿、反向必红各一条。
+    # ──────── 段 [3.78] 交付位与清单核对（开发侧 selfcheck.py；用户侧无交付位则跳过）
     print("\n[3.78] 交付位与清单核对（开发侧 selfcheck.py；用户侧无交付位则跳过）")
     try:
         import importlib.util as _ilu2
@@ -4259,8 +4373,14 @@ def main():
         if not os.path.exists(_scp):
             # 用户侧装的是随包技能，没有 dev/maint/ 这套开发侧目录，交付位概念不存在——
             # 照实记 SKIP，不伪装成通过（SKIP 不抵通过）。开发侧跑冒烟时此脚本必在。
-            check("交付位：清单与实物一一对应时判绿（开发侧脚本不在，记跳过）", True, "SKIP")
-            check("交付位：缺一件必红且点名缺哪件（开发侧脚本不在，记跳过）", True, "SKIP")
+            # 2026-12-10 改：原先写 `check(..., True, "SKIP")`——屏幕印 [PASS] 却在明细里
+            # 写「记跳过」，实际**算进了通过数**。没跑过的项记成通过，与 §17.3 第 4 行
+            # 「验证跑过了吗」正面冲突，也让「源 538／实例 536」这个差额说不清。
+            # 现改为真跳过并归 form 类（形态差异，不是缺依赖）。
+            skip("交付位：清单与实物一一对应时判绿（开发侧脚本不在）",
+                 "分发态：随包侧无开发侧脚本", kind="form")
+            skip("交付位：缺一件必红且点名缺哪件（开发侧脚本不在）",
+                 "分发态：随包侧无开发侧脚本", kind="form")
         else:
             _sp2 = _ilu2.spec_from_file_location("_selfcheck_latest_probe", _scp)
             _scm = _ilu2.module_from_spec(_sp2)
@@ -4293,6 +4413,7 @@ def main():
     except Exception as e:                                     # noqa: BLE001
         check("交付位与清单核对自检", False, repr(e))
 
+    # ──────── 段 [3.79] 模板占位符蓝＋粗（v3.47.20：{{…}} 上蓝，正文不许被染蓝）
     print("\n[3.79] 模板占位符蓝＋粗（v3.47.20：{{…}} 上蓝，正文不许被染蓝）")
     try:
         import importlib.util as _ilu3
@@ -4334,6 +4455,7 @@ def main():
     # --- 3.80 判据库与判定器（v3.50.0）---
     # 这组必须有：判定器的失效方式是「判得整整齐齐，但判错」——判据库少一条锚点、
     # 企业底线填宽了被静默采用、判定器崩了退回人工却不报，屏幕上都是「审查完成」。
+    # ──────── 段 [3.80] 判据库与判定器（core/04 · decision.py · 企业口径）
     print("\n[3.80] 判据库与判定器（core/04 · decision.py · 企业口径）")
     try:
         import importlib.util as _ilu4
@@ -4461,6 +4583,7 @@ def main():
         check("判据库与判定器自检", False, repr(e))
 
     # --- 3.81 修订形态闸与接受视图不变量（2026-12-04）---
+    # ──────── 段 [3.81] 修订形态闸与接受视图不变量（序号变更不得拖正文进痕迹）
     print("\n[3.81] 修订形态闸与接受视图不变量（序号变更不得拖正文进痕迹）")
     try:
         import importlib.util as _ilu5
@@ -4629,7 +4752,7 @@ def main():
 
         # 反向注入：删掉形态闸 → 门禁必须红（打瘸必报，不是恒返空表）
         _g = os.path.join(HERE, "check.py")
-        _gsrc = open(_g, encoding="utf-8").read()
+        _gsrc = _gate_src()          # 2026-12-15 拆包：守卫本体＝check.py＋chk_*.py
         _engsrc = open(_rep, encoding="utf-8").read()
         check("门禁接线：三闸的硬阻断与引擎 token 均在位",
               "whole_block_violations(" in _gsrc and "accept_view_violations(" in _gsrc
@@ -4709,6 +4832,7 @@ def main():
         check("修订形态闸与接受视图不变量自检", False, repr(e))
 
     # --- 3.82 法条库与核验链路咬合（2026-12-04）---
+    # ──────── 段 [3.82] 法条库与核验链路咬合（收了就得读得到·款号不谎报）
     print("\n[3.82] 法条库与核验链路咬合（收了就得读得到·款号不谎报）")
     try:
         import importlib.util as _ilu6
@@ -4789,7 +4913,7 @@ def main():
               "对照组失效")
 
         # 门禁接线：新闸必须在位（库与脚本的接缝检查）
-        _g6 = open(os.path.join(HERE, "check.py"), encoding="utf-8").read()
+        _g6 = _gate_src()
         check("门禁接线：「库中每部法都必须能被核验链路识别」这道闸已挂在 check.py 上",
               "check_legal_db_names_reachable" in _g6
               and "check_legal_db_names_reachable()" in _g6,
@@ -4830,6 +4954,7 @@ def main():
         check("法条库与核验链路咬合自检", False, repr(e))
 
     # --- 3.83 《现行有效法律目录》清单（2026-12-04 收录）---
+    # ──────── 段 [3.83] 现行有效法律目录清单（全国全景·与库内条文库是两件事）
     print("\n[3.83] 现行有效法律目录清单（全国全景·与库内条文库是两件事）")
     try:
         _dbp83 = os.path.join(os.path.dirname(HERE), "core", "legal-articles.json")
@@ -4894,7 +5019,7 @@ def main():
               not _dup83, "重复：%s" % ("；".join(str(x) for x in _dup83[:3]) or ""))
 
         # 门禁接线：新闸必须挂在 check.py 上（不然目录被改坏无人拦）
-        _g83 = open(os.path.join(HERE, "check.py"), encoding="utf-8").read()
+        _g83 = _gate_src()
         check("门禁接线：「现行有效法律目录清单自洽」这道闸已挂在 check.py 上",
               "check_legal_catalog" in _g83 and "check_legal_catalog()" in _g83,
               "门禁未接线")
@@ -4922,7 +5047,14 @@ def main():
             _sp83.loader.exec_module(_ck83)
             _errs83 = []
             _orig_err83 = _ck83.err
-            _ck83.err = lambda m: _errs83.append(m)
+            # 2026-12-15 拆包：判据散布在 chk_*.py 各模块，err 也要在各模块上换钩子
+            _err_mods83 = [m for m in [sys.modules.get(_n) for _n in
+                            ("_ck83", "chk_rules", "chk_review", "chk_law", "chk_draft",
+                             "chk_docs", "chk_engine", "chk_config", "chk_shared")]
+                          if m is not None and callable(getattr(m, "err", None))]
+            _orig_err_map83 = [(m, m.err) for m in _err_mods83]
+            for _m in _err_mods83:
+                _m.err = lambda m: _errs83.append(m)
             # **把坏副本的路径直接喂给门禁**（走 db_path 参数）。
             # 早前这里改的是 `_ck83.ROOT`，但门禁拼的是 ROOT/core/legal-articles.json，
             # 而坏副本写在临时目录**根**下——路径根本对不上，函数在「文件不存在」
@@ -4930,8 +5062,9 @@ def main():
             # **教训**：反向注入的桩必须落在门禁**真正会去读**的那个路径上，
             # 否则「未报错」既可能是判据不灵，也可能是压根没读到坏数据——不可区分。
             _ck83.check_legal_catalog(db_path=_copy83)
-            _ck83.err = _orig_err83
             _broken_ok83 = bool(_errs83)
+            for _m, _e in _orig_err_map83:
+                _m.err = _e
         except Exception as e:                                 # noqa: BLE001
             _broken_ok83 = False
             _errs83 = [repr(e)]
@@ -4947,6 +5080,7 @@ def main():
         check("现行有效法律目录清单自检", False, repr(e))
 
     # --- 3.84 法规库 30 天更新提醒（只提醒，不自动更新）---
+    # ──────── 段 [3.84] 法规库更新提醒（30 天一轮 · 每天最多 3 次 · 只提醒不自动更新）
     print("\n[3.84] 法规库更新提醒（30 天一轮 · 每天最多 3 次 · 只提醒不自动更新）")
     try:
         import datetime as _dt84
@@ -5068,6 +5202,7 @@ def main():
         check("法规库更新提醒自检", False, repr(e))
 
     # --- 3.85 菜单触发词与乱输入兜底（文档层契约 · 含反向注入）---
+    # ──────── 段 [3.85] 菜单触发词与乱输入兜底（打开技能只显示菜单）
     print("\n[3.85] 菜单触发词与乱输入兜底（打开技能只显示菜单）")
     try:
         import importlib.util as _ilu85
@@ -5092,16 +5227,32 @@ def main():
             所以临时目录里要摆成同样的形状，再把 ROOT／HERE 指过去。
             """
             errs = []
-            orig_err = _ck85.err
-            _ck85.err = lambda m: errs.append(m)
-            old_root, old_here = _ck85.ROOT, _ck85.HERE
-            _ck85.ROOT = root_dir
-            _ck85.HERE = os.path.join(root_dir, "scripts")
+            # 2026-12-15 拆包：判据分布在 check.py ＋ chk_*.py 多个模块，
+            # 它们各自持有 ROOT/HERE/err —— 临时根要在**全部这些模块**上同改同还。
+            _mods85 = [sys.modules.get(_n) for _n in
+                       ("_ck85", "chk_rules", "chk_review", "chk_law", "chk_draft",
+                        "chk_docs", "chk_engine", "chk_config", "chk_shared")]
+            _mods85 = [m for m in _mods85 if m is not None]
+            _saved85 = []
+            _err_old85 = []
+            for _m in _mods85:
+                if hasattr(_m, "ROOT"):
+                    _saved85.append((_m, _m.ROOT, getattr(_m, "HERE", None)))
+                    _m.ROOT = root_dir
+                    if hasattr(_m, "HERE"):
+                        _m.HERE = os.path.join(root_dir, "scripts")
+                if callable(getattr(_m, "err", None)):
+                    _err_old85.append((_m, _m.err))
+                    _m.err = lambda m: errs.append(m)
             try:
                 getattr(_ck85, fn_name)()
             finally:
-                _ck85.ROOT, _ck85.HERE = old_root, old_here
-                _ck85.err = orig_err
+                for _m, _r, _h in _saved85:
+                    _m.ROOT = _r
+                    if _h is not None:
+                        _m.HERE = _h
+                for _m, _e in _err_old85:
+                    _m.err = _e
             return errs
 
         _real_root = os.path.dirname(HERE)
@@ -5113,10 +5264,12 @@ def main():
             shutil.copy(os.path.join(_real_root, "SKILL.md"), os.path.join(d, "SKILL.md"))
             # 入口瘦身后 check_menu_triggers 读「入口＋完整规范」合并体：
             # 临时根必须带上 full-spec.md，否则守卫看到的是残缺文本 → 对照组误报。
-            _fs85 = os.path.join(_real_root, "references", "full-spec.md")
-            if os.path.exists(_fs85):
+            _ref85 = os.path.join(_real_root, "references")
+            if os.path.isdir(_ref85):
                 os.makedirs(os.path.join(d, "references"), exist_ok=True)
-                shutil.copy(_fs85, os.path.join(d, "references", "full-spec.md"))
+                for _rf in os.listdir(_ref85):
+                    if _rf.endswith(".md"):
+                        shutil.copy(os.path.join(_ref85, _rf), os.path.join(d, "references", _rf))
             shutil.copy(os.path.join(HERE, "update-notice.py"),
                         os.path.join(d, "scripts", "update-notice.py"))
             # _config.py 一并复制：脚本要 import 它，缺了会让**自检跑不起来**，
@@ -5127,7 +5280,8 @@ def main():
                 # 注入函数作用于「入口＋完整规范」两份：锚点在哪份就改哪份。
                 # 入口瘦身后「不自动更新」「menu 触发词」等口径句已搬进 full-spec.md，
                 # 只改 SKILL.md 的话，守卫读的合并体（入口+full-spec）里那句还在 → 注入无效。
-                for rel in ("SKILL.md", os.path.join("references", "full-spec.md")):
+                _rels = ["SKILL.md"] + [os.path.join("references", _n) for _n, _p in _spec_files(os.path.join(d, "references"))]
+                for rel in _rels:
                     p = os.path.join(d, rel)
                     if not os.path.exists(p):
                         continue
@@ -5215,6 +5369,7 @@ def main():
     except Exception as e:                                     # noqa: BLE001
         check("菜单触发词自检", False, repr(e))
 
+    # ──────── 段 [3.86] 解析链与修订引擎两处边界修复（REVIEW-2026-12-04-01 遗留项）
     print("\n[3.86] 解析链与修订引擎两处边界修复（REVIEW-2026-12-04-01 遗留项）")
     try:
         import importlib.util as _ilu86
@@ -5304,6 +5459,7 @@ def main():
     except Exception as e:                                     # noqa: BLE001
         check("解析链与修订引擎边界自检", False, repr(e))
 
+    # ──────── 段 [3.5] 版本与依赖
     print("\n[3.5] 版本与依赖")
     try:
         v = run([PY, os.path.join(HERE, "version.py")])
@@ -5347,6 +5503,8 @@ def main():
         tiers, srcs = {}, {}
         for fn in sorted(os.listdir(HERE)):
             if not fn.endswith(".py"):
+                continue
+            if fn.startswith("chk_") and fn.endswith(".py"):   # 2026-12-15 拆包：check.py 内部实现，不单独定档
                 continue
             srcs[fn] = open(os.path.join(HERE, fn), encoding="utf-8").read()
             m = tier_re.search(srcs[fn])
@@ -5455,7 +5613,8 @@ def main():
                 ensure_ascii=False))
             _errs_before = len(_m.ERRS)
             _old_root = getattr(_m, "ROOT", None)
-            _m.ROOT = _bad_dir     # 让判据在临时目录找台账
+            _restore_root_tmp = _swap_gate_env(new_root=_bad_dir)   # 让判据在临时目录找台账
+            _m.ROOT = _bad_dir
             _m.check_smoke_count()
             _caught = len(_m.ERRS) > _errs_before
             _m.ERRS[:] = _m.ERRS[:_errs_before]
@@ -5474,6 +5633,7 @@ def main():
             _m.check_smoke_count()
             _passed_legacy = len(_m.ERRS) == _errs_before
             _m.ERRS[:] = _m.ERRS[:_errs_before]
+            _restore_root_tmp()
             if _old_root is not None:
                 _m.ROOT = _old_root
             check("两档守恒判据：同指纹（同一份源码）两档项数不等须报「不守恒」", _caught,
@@ -5502,12 +5662,16 @@ def main():
 
                 def _probe_up(murl, page, doctext):
                     _d = _mk_up(murl, page, doctext)
+                    _rs_up = _swap_gate_env(new_root=_d, new_here=os.path.join(_d, "scripts"))
                     _m.HERE = os.path.join(_d, "scripts")
                     _m.ROOT = _d
-                    _n0 = len(_m.ERRS)
-                    _m.check_update_source()
-                    _caught_up = len(_m.ERRS) > _n0
-                    del _m.ERRS[_n0:]
+                    try:
+                        _n0 = len(_m.ERRS)
+                        _m.check_update_source()
+                        _caught_up = len(_m.ERRS) > _n0
+                        del _m.ERRS[_n0:]
+                    finally:
+                        _rs_up()
                     _sh_up.rmtree(_d, ignore_errors=True)
                     return _caught_up
 
@@ -5533,7 +5697,7 @@ def main():
         except Exception as e:
             check("两档守恒判据：指纹三支反证（同指纹报／异指纹放／缺指纹放）", False, repr(e))
 
-        # ── 反向注入（铁律 25.5.3：门禁须证明拦得住，不做注入等于"尚未落实"）──
+        # ── 反向注入（铁律 §26.5.3：门禁须证明拦得住，不做注入等于"尚未落实"）──
         # 上面几条是**正向断言**（现状必须合规），只能证明"现在是对的"；
         # 证明不了"将来改坏了会被拦住"。故在临时目录造一个**假技能目录**（拷 scripts/），
         # 故意改坏一处，跑一次 check.py，要求它**必须报错**。用完即删。
@@ -5585,9 +5749,18 @@ def main():
     except Exception as e:
         print("提示：冒烟台账写入失败（不影响本次结果）：", repr(e))
     if SKIPS:
-        print("跳过项（可选依赖缺失，不计入失败）：")
-        for s in SKIPS:
-            print("  -", s)
+        # 分两类打印（2026-12-10）：此前只印一句「可选依赖缺失」，把分发态的「形态应跳」
+        # 也说成缺依赖，于是源侧 1 项、实例侧 3 项摆在一起像出了故障，实际差的是设计。
+        # 现在同一类别两边必须同名同数（env），form 类只在实例侧、条数恒定，差额一眼可核。
+        _env = [s for s in SKIPS if s[2] == "env"]
+        _form = [s for s in SKIPS if s[2] == "form"]
+        print(f"跳过 {len(SKIPS)} 项（均不计入失败，且已占项数——两档守恒不受影响）：")
+        for _label, _grp in (("环境缺件", _env), ("形态应跳（分发副本，非缺陷）", _form)):
+            if not _grp:
+                continue
+            print(f"  · {_label} {len(_grp)} 项")
+            for _n, _w, _k in _grp:
+                print("    - " + _n + (f"  —— {_w}" if _w else ""))
     if FAILS:
         print("失败项：")
         for f in FAILS:

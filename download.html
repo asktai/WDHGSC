@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载技能包 · 文档合规审查助手AI合同</title>
+<style>
+  :root{
+    --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --primary:#0f766e; --primary-hover:#0d6459; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --warn:#92400e; --warn-bg:#fffbeb; --warn-line:#fcd34d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font:15px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:30px 20px 56px}
+
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:-.2px}
+  h1 em{font-style:normal;color:var(--primary)}
+  .ver{color:var(--text-3);font-size:12.5px;margin:0 0 22px}
+
+  /* 微信提示条 */
+  .wxbar{
+    display:none;background:var(--warn-bg);border:1px solid var(--warn-line);
+    border-radius:var(--radius);padding:15px 16px;margin-bottom:20px;
+  }
+  .wxbar.on{display:block}
+  .wxbar .t{font-weight:800;color:var(--warn);font-size:15px;margin:0 0 6px}
+  .wxbar .d{color:#78350f;font-size:13px;line-height:1.7;margin:0 0 12px}
+  .wxbar .d b{color:#7c2d12}
+  .copybtn{
+    display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;
+    padding:9px 18px;border-radius:10px;cursor:pointer;
+    background:var(--primary);border:1px solid var(--primary);color:#fff;
+  }
+  .copybtn:active{background:var(--primary-hover)}
+  .copybtn.done{background:#047857;border-color:#047857}
+
+  .cards{display:flex;flex-direction:column;gap:12px}
+  a.dl{
+    display:block;text-decoration:none;color:inherit;
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:0 1px 2px rgba(15,23,42,.04);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  a.dl:hover{border-color:var(--primary);box-shadow:0 2px 8px rgba(15,118,110,.10)}
+  a.dl .row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  a.dl b{font-size:15.5px}
+  a.dl .ext{font-size:11px;font-weight:700;color:var(--primary);background:var(--primary-soft);
+            border:1px solid var(--primary-line);padding:1px 7px;border-radius:999px}
+  a.dl .size{margin-left:auto;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  a.dl .sub{font-size:13px;color:var(--text-2);display:block}
+  a.dl .go{font-size:12.5px;font-weight:700;color:var(--primary);margin-top:9px;display:block}
+
+  .note{margin-top:22px;font-size:12.5px;color:var(--text-2);line-height:1.8}
+  .note h3{font-size:13px;margin:0 0 8px;color:var(--text)}
+  .note ol{margin:0 0 14px;padding-left:20px}
+  .note code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12px}
+  .disclaim{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);
+            font-size:11.5px;color:var(--text-3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>下载 <em>文档合规审查助手AI合同</em></h1>
+  <p class="ver" id="ver">v3.63.0 · 2026-12-14 更新 · 共 2 件</p>
+
+  <!-- 微信内提示：微信不允许直接下载 zip/skill，只能引导到浏览器 -->
+  <div class="wxbar" id="wxbar">
+    <p class="t">微信里无法下载文件</p>
+    <p class="d">
+      这是微信的限制，网页无法绕过。请任选一种：
+      <br>① 点右上角 <b>⋯</b> → <b>在浏览器打开</b>，再点下面的下载按钮；
+      <br>② 点下面按钮复制链接，粘贴到手机浏览器的地址栏。
+    </p>
+    <button class="copybtn" id="copybtn" type="button">复制链接</button>
+  </div>
+
+  <div class="cards">
+    <a class="dl" id="dl-skill" href="files/doc-compliance-review.skill" download>
+      <div class="row">
+        <b>技能包 .skill</b><span class="ext">WorkBuddy</span>
+        <span class="size" id="sz-skill"></span>
+      </div>
+      <span class="sub">在 WorkBuddy 里一键安装，技能名显示为中文</span>
+      <span class="go" data-go>点击下载 →</span>
+    </a>
+
+    <a class="dl" id="dl-zip" href="files/doc-compliance-review-universal.zip" download>
+      <div class="row">
+        <b>通用版 .zip</b><span class="ext">通用</span>
+        <span class="size" id="sz-zip"></span>
+      </div>
+      <span class="sub">其他平台安装，技能名为 ASCII（doc-compliance-review）</span>
+      <span class="go" data-go>点击下载 →</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <h3>怎么装</h3>
+    <ol>
+      <li><b>WorkBuddy</b>：下载 <code>.skill</code> → 在工作台「插件 / 技能」里导入该文件 → 授权后即可使用。</li>
+      <li><b>其他平台</b>：下载 <code>通用版 .zip</code> → 解压得到 <code>doc-compliance-review/</code> 目录 → 放进平台的 skills 目录。</li>
+      <li>两版内容相同，只差 <code>SKILL.md</code> 里的名称两行——中文平台用 <code>.skill</code>，要求 ASCII 名称的平台用通用版。</li>
+    </ol>
+    <h3>装完能做什么</h3>
+    <ol>
+      <li>合同逐条审查：125 项规则（通用 63 ＋ 9 个行业库 62），出三色分级与改法建议。</li>
+      <li>起草合同、两版比对出比对台账、法规检索、红线修订。</li>
+      <li>本地生成审查报告，可导出 Word / Excel / HTML 等格式。</li>
+    </ol>
+  </div>
+
+  <p class="disclaim">
+    本工具为辅助审查工具，产出不构成法律意见，须经执业律师复核。<br>
+    文档合规审查助手AI合同 · 网页版 · 版本与文件名固定，链接长期有效。
+  </p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var ua = navigator.userAgent || "";
+  var isWX = /MicroMessenger/i.test(ua);
+  var bar = document.getElementById("wxbar");
+  var btn = document.getElementById("copybtn");
+
+  // 从 ?p=skill|zip 取本次扫码对应的包：浏览器内直接开始下载，微信内只高亮对应项
+  var p = (new URLSearchParams(location.search).get("p") || "").toLowerCase();
+  var FILE = { skill: "files/doc-compliance-review.skill",
+               zip:   "files/doc-compliance-review-universal.zip" };
+
+  if (isWX){
+    bar.classList.add("on");
+    if (p === "skill") document.getElementById("dl-skill").style.borderColor = "var(--primary)";
+    if (p === "zip")   document.getElementById("dl-zip").style.borderColor   = "var(--primary)";
+  } else if (FILE[p]){
+    // 浏览器内：带参数则自动开始下载（仍保留按钮作为手动兜底）
+    setTimeout(function(){ location.href = FILE[p]; }, 400);
+  }
+
+  // 复制本页完整链接（含 ?p=），到浏览器粘贴后可直接触发对应下载
+  btn.addEventListener("click", function(){
+    var url = location.href;
+    var done = function(){
+      btn.textContent = "已复制，去浏览器粘贴";
+      btn.classList.add("done");
+      setTimeout(function(){ btn.textContent = "复制链接"; btn.classList.remove("done"); }, 2600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = url; ta.style.position = "fixed"; ta.style.top = "-9999px";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ alert("复制失败，请手动长按地址栏复制：" + url); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  // 显示文件体积（部署后由脚本回填真实值；取不到则留空，不阻塞）
+  fetch("files/sizes.json", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (!d) return;
+      if (d.skill) document.getElementById("sz-skill").textContent = d.skill;
+      if (d.zip)   document.getElementById("sz-zip").textContent   = d.zip;
+    }).catch(function(){});
+  /* ---------- 点击反馈 ---------- */
+  ["skill","zip"].forEach(function(k){
+    var a = document.getElementById("dl-" + k);
+    if (!a) return;
+    var go = a.querySelector("[data-go]");
+    var orig = go ? go.textContent : "";
+    a.addEventListener("click", function(ev){
+      track("view", p);
+      track("click", k);
+      if (isWX){
+        // 微信内下载必然失败：拦掉这次点击，把人引到提示条
+        ev.preventDefault();
+        bar.classList.add("on");
+        bar.scrollIntoView({block:"center", behavior:"smooth"});
+        bar.style.transition = "box-shadow .25s";
+        bar.style.boxShadow = "0 0 0 4px rgba(252,211,77,.55)";
+        setTimeout(function(){ bar.style.boxShadow = "none"; }, 900);
+        if (go){ go.textContent = "微信内无法下载，请用浏览器打开 ↑"; setTimeout(function(){ go.textContent = orig; }, 2600); }
+        return;
+      }
+      if (go){ go.textContent = "已开始下载…"; setTimeout(function(){ go.textContent = orig; }, 2600); }
+    });
+  });
+
+  /* ---------- 轻量统计（懒初始化，不阻塞、失败静默）----------
+     只记：事件类型 / 包名 / 是否微信 / 是否手机。不记 IP、不记 UA 原文、不记任何个人标识。 */
+  var CLOUD = null, cloudTried = false;
+  var CLOUD_CFG = {
+    endpoint: "https://contract-checkup-10523.app.workbuddy.host",
+    oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+    publishableKey: "wbpk_aUi5V314pha5AtUSpEEgf4_q2ZgM2A7fU7ZFGKnAHzQLUbOJTqWeDxE"
+  };
+
+  // 需要时才建客户端；SDK 没到位就返回 null，下次再试
+  function ensureCloud(){
+    if (CLOUD) return CLOUD;
+    if (!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) return null;
+    try { CLOUD = window.WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CFG); }
+    catch(e){ CLOUD = null; }
+    return CLOUD;
+  }
+
+  function track(event, pkg){
+    var key = "dl_" + event + "_" + (pkg || "");
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch(e){}
+    var c = ensureCloud();
+    if (!c) return;
+    try {
+      var q = c.database.from("download_events").insert({
+        event: event,
+        pkg: pkg || null,
+        in_wechat: !!isWX,
+        mobile: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent)
+      });
+      // SDK 返回的是 thenable：只有挂上 .then 才会真正发请求（只挂 .catch 不驱动）
+      if (q && q.then) q.then(function(){}, function(){});
+    } catch(e){}
+  }
+
+  // 预加载 SDK（700ms 后，不抢首屏），到位后补记一次 view
+  setTimeout(function(){
+    if (cloudTried) return;
+    cloudTried = true;
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js";
+    s.onload = function(){ if (ensureCloud()) track("view", p); };
+    document.head.appendChild(s);
+  }, 700);
+})();
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@
 设计边界（**不与 check.py 重复造判据**）：
   本脚本只验**产物独有的差异**——打包这一趟有损变换造成的得失：少了什么、被清空了什么、
   被改写成了什么、头部与负载是否自洽。结构、字段、数字口径、文档一致性等**通用门禁一律
-  交 check.py**（解包后在副本里跑它）。两处各写一份判据，必然分叉（铁律 12.2 真源唯一）。
+  交 check.py**（解包后在副本里跑它）。两处各写一份判据，必然分叉（铁律 §13.2 真源唯一）。
 """
 import sys as _sys
 
@@ -49,7 +49,11 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable
-SKILL_DIR = os.path.basename(os.path.dirname(HERE))     # 从自身位置推，不写死
+# 2026-12-14 修：期望的顶层目录名**取 pack 的真源（slug）**，不再从自身位置推。
+# 原因：本脚本会在运行实例里跑，而实例目录名是中文「文档合规审查助手AI合同」；
+# pack.py 打包顶层用的是 slug「doc-compliance-review」（3.60.0 的包就是它，平台接受）。
+# 从自身位置推 → 在中文实例里必然把自己的包判成坏包（3.61.0 出包即因此被拦）。
+SKILL_DIR = os.path.basename(os.path.dirname(HERE))      # 兜底值，下面取到 pack 后覆盖
 # 平台上限：真源是 pack.py 的常量（不在此另写一份，否则两处必漂）
 try:
     sys.path.insert(0, HERE)
@@ -57,12 +61,13 @@ try:
     MAX_DEPTH = _pack.PLATFORM_MAX_DEPTH
     MAX_MB = _pack.PLATFORM_MAX_MB
     _CONST_SRC = "pack.py"
+    SKILL_DIR = getattr(_pack, "SKILL_DIR", None) or SKILL_DIR   # 顶层目录名同取真源
 except Exception:                                          # 包内缺 pack.py 时降级，但仍须报错
     MAX_DEPTH, MAX_MB, _CONST_SRC = 2, 3, "内置默认（未取到 pack.py）"
 
 
 def _utf8_env(extra=None):
-    """spawn 子进程时的编码隔离（铁律 12.5.9：不在对方 locale 下赌运气）。"""
+    """spawn 子进程时的编码隔离（铁律 §13.5.9：不在对方 locale 下赌运气）。"""
     e = dict(os.environ)
     e["PYTHONIOENCODING"] = "utf-8"
     e["PYTHONUTF8"] = "1"

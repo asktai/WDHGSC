@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关于 · 文档合规审查助手AI合同</title>
+<style>
+  :root{
+    --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --primary:#0f766e; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --warn:#b45309; --warn-bg:#fffbeb; --danger:#b91c1c;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
+
+  header.hero{text-align:center;margin-bottom:26px}
+  .logo{width:52px;height:52px;border-radius:14px;background:var(--primary);color:#fff;
+        display:inline-grid;place-items:center;font-size:22px;font-weight:700;margin-bottom:10px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:-.2px}
+  .tagline{color:var(--text-2);font-size:13px;margin:0}
+  .ver{display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-size:11.5px;
+       color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-line);
+       padding:3px 10px;border-radius:999px}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(15,23,42,.04);padding:18px;margin-bottom:16px}
+  .card>h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card>h2 .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+              font-size:11px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+  .card>p.sub{margin:0 0 14px;font-size:12.5px;color:var(--text-3)}
+
+  /* 二维码 */
+  .qrs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){ .qrs{grid-template-columns:1fr} }
+  .qr{text-align:center;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
+  .qr img{width:100%;max-width:190px;height:auto;border-radius:8px;background:#fff;padding:6px;
+          border:1px solid var(--border);image-rendering:pixelated}
+  .qr b{display:block;margin-top:8px;font-size:13px}
+  .qr span{display:block;font-size:11.5px;color:var(--text-3);line-height:1.55;margin-top:3px}
+  .qr a{display:inline-block;margin-top:6px;font-size:11.5px;color:var(--primary);word-break:break-all}
+
+  /* 检索 */
+  .search{display:flex;gap:8px;margin-bottom:12px}
+  .search input{flex:1;padding:9px 12px;font:inherit;font-size:13px;border:1px solid var(--border-strong);
+                border-radius:9px;background:var(--surface);outline:none;min-width:0}
+  .searchbtn{flex:0 0 auto;padding:9px 18px;border:1px solid var(--primary);border-radius:9px;
+             background:var(--primary);color:#fff;font:inherit;font-size:13px;font-weight:600;
+             cursor:pointer;white-space:nowrap;transition:.15s}
+  .searchbtn:hover{filter:brightness(.94)}
+  @media(max-width:520px){ .searchbtn{padding:9px 13px} }
+  .search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .flist{display:grid;gap:8px}
+  .fitem{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface)}
+  .fitem .ft{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+  .fitem b{font-size:13px}
+  .fitem .where{font-size:10.5px;color:var(--text-3);border:1px solid var(--border);
+                border-radius:999px;padding:0 6px;margin-left:auto;flex:0 0 auto}
+  .fitem p{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.6}
+  .fempty{color:var(--text-3);font-size:13px;text-align:center;padding:20px}
+
+  /* 命令词 */
+  .cmd{display:grid;gap:8px}
+  .cmd .row{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:baseline;
+            border-bottom:1px dashed var(--border);padding-bottom:8px}
+  .cmd .row:last-child{border-bottom:0;padding-bottom:0}
+  .cmd .k{font-size:12px;color:var(--text-3)}
+  .cmd .v{font-size:13px}
+  code{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;
+       padding:1px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  @media(max-width:520px){ .cmd .row{grid-template-columns:1fr;gap:2px} }
+
+  /* 教程 */
+  ol.steps{margin:0;padding-left:20px}
+  ol.steps li{margin-bottom:7px;font-size:13px;line-height:1.7}
+  ol.steps li b{color:var(--text)}
+
+  /* 声明 */
+  .claim{font-size:12.5px;line-height:1.85;color:var(--text-2)}
+  .claim p{margin:0 0 8px}
+  .claim p:last-child{margin-bottom:0}
+  .claim b{color:var(--text)}
+  .warnbox{background:var(--warn-bg);border:1px solid #fcd34d;color:#78350f;
+           border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.7;margin-top:10px}
+
+  footer.foot{text-align:center;color:var(--text-3);font-size:11.5px;line-height:1.9;margin-top:22px}
+  footer.foot a{color:var(--primary);text-decoration:none}
+</style>
+<link rel="stylesheet" href="../../assets/theme.css">
+<script>
+/* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
+(function(){
+  var OK = {ink:1, indigo:1, crimson:1, ochre:1};
+  var t = 'ink';
+  try { t = localStorage.getItem('dcr.theme') || 'ink'; } catch(e){}
+  if (!OK[t]) t = 'ink';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) {
+      document.documentElement.setAttribute('data-theme', d.theme);
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo">合</div>
+    <h1>文档合规审查助手AI合同</h1>
+    <p class="tagline">给每天要看合同的人 · 审查、起草、查法条、算金额</p>
+    <span class="ver">v3.62.0 · 2026-12-14</span>
+  </header>
+
+  <section class="card">
+    <h2><span class="n">1</span>两枚码</h2>
+    <p class="sub">网页版扫了就能用；技能包扫码下载，装进 WorkBuddy 或支持技能的平台。</p>
+    <div class="qrs">
+      <div class="qr">
+        <img src="data:image/png;base64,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" alt="网页版二维码">
+        <b>网页版</b>
+        <span>四件工具直接用，不装东西<br>链接长期不变，可存为书签</span>
+      </div>
+      <div class="qr">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAnwAAAJ8CAIAAADrj+sBAAAPIUlEQVR4nO3cwY3jwBVFUbUx+946A+cfjjPwVhHQGRgEpnzxq+qcAKYpktJFzeL9PM/zAQD+//4R/A0AQHQBoOOkCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABD58xnm95//+tzq+59/j7rPq66nfKblNb/5W+V9Lk37XDu+Y9Pew1N9h32/nHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AuHV7ecctzTdWbZ+u+nfKvdZyo3jaNe+4gz1tc/vN9ZTXfOou982/qyUnXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiW24vT9vknLaPWm7evjFto3jHvdYdTduL9tybZ3HzFvQbTroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4ARI7dXj7Vjju00zZUV13PqdvUO+4qn8r9OY+TLgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR28sHKvda3/ytaddTbvmWu8rlv7Nq33vafvW06+E8TroAEBFdAIiILgBERBcAIqILABHRBQDRBYCzOOkCQER0ASAiugAQEV0AiBy7vVzu65am7Qav2uBddT3lv3PzMy1N23B+87em3cNVTv1cJSddAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACJbbi9P284tlXvI/p3m/uy4mXzq+7PKjp/r5t/VkpMuAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILAJGf53mqv8WgfdRyN3jaxuy0Hdppn6t8N1bZ8ZqnvRs0nHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiGy5vWw/tmGf+e/fw1Ot2gSetrm9o2kb6eXf+m74bjjpAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABD58zlUuYs7bYd22ibwqvuz417rqc9r2gYve/kd9j0tOekCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAcOv28qk7q9M+17Qd42lbvjvuad+8mewe/v39Ke/zG+W7WnLSBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0AeDW7eUdN2+nbflOU15z+Sx2fKbT9plLO+4zT+P+/D0nXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwBu3V7ecce43HSdZtpu8Co3b8xO+36t+ls7fq5pW/Q7/q1pnHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiPw8z/PZzc07xqfuPJc72Dvucq9iX7e5Pzu+Y9N+E07lpAsAogsAZ3HSBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAyJ/PoabtmtJYtTFbPvdTt3NtSu/F+9xw0gWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEg8vM8z2eSafufq9jF3etZTHsPT31/pj2L0o7P/Y1pW/TfYffQSRcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAW7eX35i20/vGtD3SaaZtZZfKd2zHreNyo/jU35Zyf/jU93AVJ10AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIltuL5em7ZquUu6aTtvOnfa3bn4Wb0y7h29M2wnf8Tfq1N9nJ10AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIn8+w0zba52207vqb61y6sbsjpuub5TXvOP7vOO7ser+lPf5u+F3ZxUnXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwBu3V6etqtcbkG/Me1zrWJze45p7/ypG87Tdp7L343fDZ/FKk66ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAER+nuf5TDJtg/dm0+7hqo3ZN25+N27eOvaO3fksSk66ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAES23F6eto867XpK0z77tOt5Y9o1r9rcPnW723ewuc87/ia84aQLABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXAEQXAM7ipAsAEdEFgMif6g/dbtpG6LRd3FV/a8c95Gnvz7Rt4Td2/Ozld9D7M4eTLgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwCRq7eXp+2s7vi3dtzOnbY7/cbN78+061nl5t+f32Hfr5KTLgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwCRq7eXVzl1R7TcQ151PTvuvp56PaduJk8z7f1547vh93QVJ10AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIj/P83wmKfc2y/3PHXeMmWPa9+Lmz/Xmmlf9tpz676yy4++Yky4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAt24vv1Fue+5o2nbutOvZcZd72n0+dSd82jXv+Nz535x0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdALh1e3nHPdtp+6jTPtfNW9nT7vOpO73TPvu0Dec3dvyefjd8n510ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIhsub1sj/Tv78+p27Cnbh1P+1s7vhurTHumN28m/w7rxRtOugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgDcur1cmrbbOW2Lddpnv3kb9uZnevP+8I73cNo79rW9DAB38t/LABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiPz5bKjc2yw3XadthE7bNT11g3faPvMb3o29to533FU+lZMuAEREFwAiogsAogsAZ3HSBYCI6AJARHQBICK6ABARXQCIiC4AREQXAG7dXt5x03XHz17utU57pqc+i/Lf2XHv99Q99mnfr/K5f4f9brzhpAsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6ALArdvLq5y6R7rj55q2H3vqdvcb0zaTy+/FtH3mm+/Pd9h9LjnpAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABD5eZ7nc6sddztXbai+seNnL/dsp9nxs+94zatM2x+e9tvyu+Hv8xtOugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBErt5ePnXXdNr26bRN1x1N26Gd9m5Mew/f2PF5lX7Dd6PkpAsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJA5M9nQ9M2VHfcWd1xi/WNUz/XtK3acrv71C3om/0Oe14lJ10AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIj/P83wmmbbX+sa0Tddyj3Tadu40O27DvjHtO1ia9h2cZsfvaclJFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYBbt5dpNoptw865P+VW7Y4b1zu+q6dukk/7/fkOe1ffcNIFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBIPLnM8yOO6urvNkRvXnXdNq7UT6LcoN3x/u8o/I+7/j+fA997k66ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AEF0AOMu47eVTNzlP3eAtn8WOz32Vafd52nu442e/eUf9Zv57GQAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYDIltvLO+61lnbca121Z1s+91V2vOY3yo3iVdez43s47f3Z8Xej5KQLABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQOTY7eWblVu1b5Tbp9M++yqr9n5X3Z9yf3jH93CVU3eMfy9+pk66ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAERsL2/m1O3TadvCq0y7nlX3sNxVnrY//Maqe1hugJffwW/4OzbtO+ikCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkDk2O3laXubq5Tbp+U27LR93Wnvz7RrLrdzy73ocnf61K318v7syEkXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgMiW28s3b3uWG7Plzuq0fd1Vpl3PG9P2tKc99x2/F6vsuDs9jZMuAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILAJGf53mqvwUAV3PSBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAIqILABHRBYCI6AJARHQBICK6ABARXQCIiC4AREQXACKiCwAR0QWAiOgCQER0ASAiugAQEV0AiIguAEREFwAiogsAEdEFgIjoAkBEdAEgIroAEBFdAIiILgBERBcAPo3/Av4uXX5G69EFAAAAAElFTkSuQmCC" alt="技能包二维码">
+        <b>技能包</b>
+        <span>装进 WorkBuddy 后说「小查」唤醒<br>要装在别的平台，用通用版 zip</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>能做什么</h2>
+    <p class="sub">输关键词过滤，比如「审查」「脱敏」「利息」「仲裁」。</p>
+    <div class="search">
+      <input id="q" type="search" placeholder="搜功能…" autocomplete="off">
+      <button type="button" id="qgo" class="searchbtn">检索</button>
+    </div>
+    <div class="flist" id="flist"></div>
+    <div class="fempty" id="fempty" hidden>没有匹配的功能，换个词试试。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>命令词</h2>
+    <p class="sub">装好技能包后，直接说话就行；唤醒词是「小查」。</p>
+    <div class="cmd">
+      <div class="row"><span class="k">唤醒</span><span class="v"><code>小查</code> —— 说「小查」两个字它就接手</span></div>
+      <div class="row"><span class="k">审查</span><span class="v">「小查，审查这份文档，标出风险并给修订建议」／「帮我看看这份租赁协议有没有坑」</span></div>
+      <div class="row"><span class="k">起草</span><span class="v">「起草一份劳务合同，用我们公司的标准立场」／「把这份合同转成模板」</span></div>
+      <div class="row"><span class="k">比对</span><span class="v">「对比这两版文档的差异，出比对台账」／「对方回稿改了什么」</span></div>
+      <div class="row"><span class="k">脱敏</span><span class="v">「把这份文档里的敏感信息脱敏后导出」</span></div>
+      <div class="row"><span class="k">提炼</span><span class="v">「精要总结这份合同」／「画一张条款结构思维导图」</span></div>
+      <div class="row"><span class="k">法条</span><span class="v">「查一下民法典关于违约金的规定」／「出汇编」／「条款反查」</span></div>
+      <div class="row"><span class="k">校稿</span><span class="v">「这批文档向这份蓝本对齐，出修订版清洁版定稿版」</span></div>
+      <div class="row"><span class="k">维护</span><span class="v">「私有库维护」／「行业库备份」／「技能版本」「法规库更新」</span></div>
+      <div class="row"><span class="k">不会用</span><span class="v">「帮助」「菜单」「教程」「向导」——会问你几个问题再动手</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>怎么用</h2>
+    <p class="sub">网页版、技能版、提示词版（纯文本），选一个顺手的。</p>
+    <h3 style="font-size:13px;margin:0 0 6px">网页版（不装东西）</h3>
+    <ol class="steps">
+      <li>扫码打开，或在浏览器输网址。</li>
+      <li><b>审合同</b>：把合同粘进左栏（或传 .docx），点「开始审查」，几十毫秒出结果，按高/中/低三色分级；想要 AI 加持点「AI 增强版」。</li>
+      <li><b>写合同</b>：选合同类型，填要素，点「生成草案」，缺什么标什么，不编造金额和名称。</li>
+      <li><b>查法规</b>：输关键词或直接问一句话，查条文原文，引用的法条逐条比对本地库，不靠模型记忆；库里没有的可联网找。</li>
+      <li><b>算金额</b>：诉讼费、利息、赔偿，分项算完可以勾选组装成一份报告导出。</li>
+    </ol>
+    <h3 style="font-size:13px;margin:16px 0 6px">技能版（要装，能力更全）</h3>
+    <ol class="steps">
+      <li>扫技能码下载 <code>.skill</code>，在 WorkBuddy 里装；其他平台用通用版 zip。</li>
+      <li>把文档拖进对话，或说「小查，审查这份文档」。</li>
+      <li>它会先问你两张轴：<b>审查尺度</b>（严苛／中性／宽松）和<b>谈判地位</b>（强势／均衡／弱势），然后逐条出报告。</li>
+    </ol>
+    <h3 style="font-size:13px;margin:16px 0 6px">提示词版（纯文本，复制即用）</h3>
+    <ol class="steps">
+      <li>下载 <a href="prompt.md" download style="color:var(--primary);font-weight:600">提示词版 .md</a>（约 48 KB），复制全文——从「你是一名资深企业法务…」到文件末尾。</li>
+      <li>粘到所用平台的<b>系统提示词／自定义指令／智能体人设</b>里（ChatGPT、Claude、DeepSeek、豆包、Kimi、通义千问、元宝、文心、Gemini 都行）；没这项就贴进第一轮对话。</li>
+      <li>上传或粘贴文档，按它问的<b>题号回字母</b>（如 <code>5CE</code>），等报告。不装东西、不跑脚本，输出是可直接复制的 Markdown。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span>声明</h2>
+    <div class="claim">
+      <p><b>给的是辅助，不是意见。</b>本工具做确定性检查——条款在不在、数值有没有越过法定红线、表述像不像高危模板，<b>不判断条款对某一方是否有利</b>。那需要读懂商业背景与谈判地位，只有律师能做。正式意见仍须执业律师复核。</p>
+      <p><b>不开 AI 时，合同正文不上传、不存储、不留痕。</b>开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费、也拿不到你的 key。上云的只有「审了几份、各风险各几项」这类数字，不含任何合同文字、条款原文或文件名。</p>
+      <p><b>法条以官方文本为准。</b>本地库是核验真值源，每条带来源与 sha256 指纹，但库里没有的条号一律标「待核验」，不等于该条不存在或无效。</p>
+      <p><b>许可：</b>个人使用免费；商业使用须取得书面授权。</p>
+      <div class="warnbox">涉密文件请用技能版的离线模式，或在网页版全程不开 AI。任何工具都不该成为你跳过复核的理由。</div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    作者 胡皓 · 文档合规审查助手AI合同 v3.62.0<br>
+    网页版 <a href="https://doc-review-web.app.workbuddy.host/?sharecode=FG2OQ3NWPK" target="_blank" rel="noopener">doc-review-web.app.workbuddy.host</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var FEATURES = [
+    { t:"纯提示词版", w:"提示词", d:"不装技能也能用的纯文本提示词：复制到任意大模型的系统提示词／自定义指令里，黏上文档即可逐条审查；适配 ChatGPT、Claude、DeepSeek、豆包、Kimi、通义千问、元宝、文心、Gemini。" },
+    { t:"合同逐条审查", w:"网页", d:"135 项规则按通用层＋行业层＋私有层三层跑，覆盖主体、标的、价款、违约责任、争议解决与仲裁管辖等，命中按高/中/低三色分级，每条都能溯源到规则与法条。" },
+    { t:"要素完整性检查", w:"网页", d:"当事人、标的、价款、期限、签名盖章、通知送达，缺哪项直接标出来。" },
+    { t:"违约金与定金校验", w:"网页", d:"违约金倍数是否超司法上限、定金是否超主合同标的额 20%、日万分之五折算成年化多少。" },
+    { t:"单方权利滥用识别", w:"网页", d:"最终解释权、单方变更解除、沉默即同意、以一方认定为准，这类条款会被单独挑出。" },
+    { t:"引用法条核验", w:"网页", d:"报告里引的每一条法条，逐条比对本地库原文；条号对不上、原文不符的一律降级为待核验。" },
+    { t:"合同草稿生成", w:"网页", d:"买卖、服务、采购、租赁、承揽、保密 NDA 六类骨架，填要素即出；未填项标【待定】，不编造。" },
+    { t:"法规原文检索", w:"网页", d:"27 部法 1442 条原文，按关键词或按法律浏览，每条带版本与施行日期。" },
+    { t:"法律金额计算", w:"网页", d:"诉讼费、保全费、利息、违约金、赔偿金等 45 个计算项，可勾选组装成一份报告导出。" },
+    { t:"AI 摘要与解释", w:"网页·可选", d:"用自己的模型 API：四段摘要、逐条解释风险、给改法、另提疑点。不改审查结论，只做辅助。" },
+
+    { t:"逐条审查与红线", w:"技能", d:"读 .docx 原文，逐条给风险与改法，可出带修订痕迹的红线稿。" },
+    { t:"两版比对台账", w:"技能", d:"对方回稿改了什么，逐条列出增删改，出比对台账。" },
+    { t:"脱敏", w:"技能", d:"当事人、金额、账号等敏感信息替换后导出，适合外发或给外部律师看。" },
+    { t:"精要总结与思维导图", w:"技能", d:"长合同压成要点，或出条款结构图，先看骨架再抠细节。" },
+    { t:"起草与模板", w:"技能", d:"起草合同、把已有合同转成模板、套模板批量出稿。" },
+    { t:"批量校稿", w:"技能", d:"一批文档向一个蓝本对齐，出修订版／清洁版／定稿版／旧稿四套文件夹。" },
+    { t:"私有库与行业库", w:"技能", d:"把你自己的内控口径沉淀成私有规则；行业库按行业补强制规定。" },
+    { t:"公文体检", w:"技能", d:"GB/T 9704 格式检查：字体字号、行距、页码、标题层级。" },
+    { t:"法规汇编与反查", w:"技能", d:"按主题出法规汇编；给一条条款反查它出自哪部法第几条。" },
+    { t:"版本与库更新", w:"技能", d:"技能版本检测、法规库更新，避免拿着一年前的库做判断。" }
+  ];
+
+  var box = document.getElementById("flist");
+  var empty = document.getElementById("fempty");
+  var q = document.getElementById("q");
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  function paint(kw){
+    kw = (kw || "").trim().toLowerCase();
+    var list = FEATURES.filter(function(f){
+      if (!kw) return true;
+      return (f.t + " " + f.d + " " + f.w).toLowerCase().indexOf(kw) >= 0;
+    });
+    box.innerHTML = list.map(function(f){
+      return '<div class="fitem"><div class="ft"><b>' + esc(f.t) + '</b>'
+        + '<span class="where">' + esc(f.w) + '</span></div>'
+        + '<p>' + esc(f.d) + '</p></div>';
+    }).join("");
+    empty.hidden = list.length > 0;
+  }
+
+  q.addEventListener("input", function(){ paint(q.value); });
+  document.getElementById("qgo").addEventListener("click", function(){ paint(q.value); q.focus(); });
+  q.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); paint(q.value); } });
+  paint("");
+})();
+</script>
+</body>
+</html>

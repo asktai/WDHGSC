@@ -1,0 +1,86 @@
+/* ============================================================================
+   四套主题 · 公共样式（WDHGSC）—— 全部取自《色卡素材库》(M8)，不是拍脑袋配色
+   用法：<head> 里在自有 <style> 之后引本文件，外加一段读 localStorage 设 data-theme 的脚本。
+
+   四套（色卡出处 → 角色 BG/INK/PRI/ACC/AUX → INK/BG 对比度，WCAG 口径）：
+     ① lvse   青出于蓝  M8 §9-01   鱼肚白 #F7F4ED · 青灰 #2B333E · 靛青 #1661AB · 群青 #1772B4 · 景泰蓝 #2775B6   INK/BG 11.6 AAA
+     ② shuilv 水绿相宜  M8 §9-03→§13 压深  月白 #EEF7F2 · 绿灰 #314A43 · 深水绿 #44765C · 竹绿 #1BA784 · 浅碧 #8FD9C1  INK/BG 8.8 AAA
+     ③ chenxuan 陈宣    M8 §13 自调  陈宣 #EDE0C4 · 褐墨 #3B2E1F · 苔绿 #5F6B4A · 褐金 #8A6526 · 旧金 #D2B67C  INK/BG 10.1 AAA
+     ④ yelan  暗夜蓝    M8 §3 普鲁士蓝 #003153 系深底 + 亮蓝主色 #5C9CF5   INK/BG 11.4 AAA
+   语义色（成功/警告/危险）一律不动——颜色带含义，不归主题管。
+   权重：html[data-theme="x"](0,1,1) > 各页 :root(0,1,0)，放内联样式后照样生效。
+   ========================================================================== */
+
+:root,
+html[data-theme="lvse"]{
+  --primary:#1661AB; --primary-hover:#12508C; --primary-soft:#E3EDF8; --primary-line:#AFC8E4;
+  --bg:#F7F4ED; --surface:#fff; --text:#2B333E; --text-2:#4A5563; --text-3:#6E7A88; --border:#DED9CB;
+  --pri:#1661AB; --pri-soft:#E3EDF8; --line:#AFC8E4;
+}
+
+html[data-theme="shuilv"]{
+  --primary:#44765C; --primary-hover:#365F4A; --primary-soft:#DCEFE6; --primary-line:#9CCBB7;
+  --bg:#EEF7F2; --surface:#fff; --text:#314A43; --text-2:#45635A; --text-3:#6F8B80; --border:#CFE3D9;
+  --pri:#44765C; --pri-soft:#DCEFE6; --line:#9CCBB7;
+}
+
+html[data-theme="chenxuan"]{
+  --primary:#5F6B4A; --primary-hover:#4B5539; --primary-soft:#E8E9D2; --primary-line:#BFC49D;
+  --bg:#EDE0C4; --surface:#FBF6E9; --text:#3B2E1F; --text-2:#5A4832; --text-3:#7D6A4F; --border:#D8CAA8;
+  --pri:#5F6B4A; --pri-soft:#E8E9D2; --line:#BFC49D;
+}
+
+html[data-theme="yelan"]{
+  --primary:#5C9CF5; --primary-hover:#7DB2FB; --primary-soft:#0B2745; --primary-line:#1E4B7A;
+  --bg:#0B2745; --surface:#10304F; --text:#E6EDF6; --text-2:#B7C6D8; --text-3:#8A9DB3; --border:#1E466B;
+  --pri:#5C9CF5; --pri-soft:#0B2745; --line:#1E4B7A;
+}
+
+/* 暗夜蓝：按钮/输入/卡片不能白底白字；主色亮蓝上压白字不够（2.79:1），字须用深色 */
+html[data-theme="yelan"] body{background:var(--bg);color:var(--text)}
+html[data-theme="yelan"] .card{background:var(--surface)}
+html[data-theme="yelan"] input,html[data-theme="yelan"] textarea,html[data-theme="yelan"] select{
+  background:var(--surface);color:var(--text);border-color:var(--border)}
+html[data-theme="yelan"] button.ghost,html[data-theme="yelan"] .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* 只对「主按钮」（primary 亮蓝底 #5C9CF5，白字仅 2.79:1 不够）把字改深 #0B2745。
+   其余 button 要么透明底、要么 ghost 底，必须保持 --text/--text-3，切勿一刀切 */
+html[data-theme="yelan"] button.primary,html[data-theme="yelan"] .btn.primary{color:#0B2745 !important}
+/* 注意：不要对「所有 button」改深字——contract-checkup 的 .fbrow button / #btnStd 等是透明底（深色背景），
+   改深字就看不见（2026-12-17 截图「字都看不到」就是这么来的）。只治 primary 亮蓝底的。
+   compare 页裸 button 是 primary 底 → 只有那个页的 button 在 .file 上下文；用类名限定避免伤及他人 */
+html[data-theme="yelan"] .card button.primary:not(.ghost),html[data-theme="yelan"] button.primary{color:#0B2745 !important}
+/* 主题弹层：深底，字必须浅（否则深蓝字压深蓝底看不见）——特异性要压过上面 :not() 那条 */
+html[data-theme="yelan"] .wdthemepop button{background:transparent !important;color:var(--text) !important}
+html[data-theme="yelan"] .wdthemepop button:not(.x):not(.ghost):not(.wdbtn){color:var(--text) !important}
+html[data-theme="yelan"] .wdthemepop button:hover{background:var(--primary-soft) !important}
+html[data-theme="yelan"] .wdthemepop button.on{color:var(--primary) !important}
+
+/* ---------- 主题切换器 ---------- */
+.dcr-themes{display:flex;align-items:center;gap:7px}
+.dcr-themes .lab{font-size:11.5px;color:var(--text-3);margin-right:2px;white-space:nowrap}
+.dcr-theme-dot{width:15px;height:15px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;flex:0 0 auto;transition:transform .15s,border-color .15s;appearance:none;-webkit-appearance:none}
+.dcr-theme-dot:hover{transform:scale(1.15)}
+.dcr-theme-dot[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 2px #fff inset}
+.dcr-theme-dot.t-lvse{background:#1661AB}
+.dcr-theme-dot.t-shuilv{background:#44765C}
+.dcr-theme-dot.t-chenxuan{background:#5F6B4A}
+.dcr-theme-dot.t-yelan{background:#0B2745;border-color:#5C9CF5}
+
+/* ---------- 外壳（顶栏/侧栏/底栏/菜单/主题弹层）跟随主题 ---------- */
+.wdtop{background:var(--surface) !important;border-bottom-color:var(--border) !important;color:var(--text)}
+.wdtop a{color:var(--text) !important}
+.wdtop .ver{color:var(--text-3) !important;border-color:var(--border) !important}
+.wdtop .wdbtn{background:var(--surface) !important;border-color:var(--border) !important;color:var(--text) !important}
+.wdtop .wdbtn:hover,.wdtop .wdbtn.on{border-color:var(--primary) !important;color:var(--primary) !important}
+.wdtop .wdbtn.on{background:var(--primary-soft) !important}
+.wdtop .seal{background:linear-gradient(160deg,var(--primary),var(--primary)) !important}
+.wdtabs{background:var(--surface) !important;border-color:var(--border) !important}
+.wdtabs a{color:var(--text-3) !important}
+.wdtabs a.on{color:var(--primary) !important;background:var(--primary-soft) !important}
+.wdmoremenu{background:var(--surface) !important;border-color:var(--border) !important}
+.wdmoremenu a{color:var(--text) !important}
+.wdmoremenu a:hover{background:var(--primary-soft) !important}
+.wdthemepop{background:var(--surface) !important;border-color:var(--border) !important}
+.wdthemepop button{color:var(--text) !important}
+.wdthemepop button:hover{background:var(--primary-soft) !important}
+.wdthemepop button.on{color:var(--primary) !important}

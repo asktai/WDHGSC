@@ -29,7 +29,7 @@
 
 探测顺序（先命中先得）：常见安装位置（含版本目录通配）→ PATH 中的同名命令。
 写回只覆盖**探测到的项**，未探测到的项保留原值，避免把已填好的路径清空。
-退出码：必需依赖（LibreOffice）缺失为 1，其余为 0（缺可选依赖只提示、不判失败）。
+退出码：必需依赖缺失为 1，其余为 0（缺可选依赖只提示、不判失败）。2026-12-14 起 LibreOffice 降为可选（只影响 PDF 导出）。
 
 **不联网、不自动安装**：安装指引只负责把**该敲的命令**摆出来（也可写成脚本文件），
 由使用者自己决定跑不跑——装包会访问网络，这一步必须留在人的手里。
@@ -56,7 +56,7 @@ LOCAL_PATH = _cfgmod.LOCAL_PATH   # 本机覆盖层（不进 git、不随包）
 
 # 各工具用途与缺失影响（写给人看：决定装不装）
 USAGE = {
-    "soffice": ("老格式转文本、docx 生成、PDF 导出", "必需"),
+    "soffice": ("仅 PDF 导出（老格式已不再接收；不装则 PDF 格式跳过）", "可选"),
     "pdftotext": ("PDF 取字（文字型 PDF）", "推荐"),
     "pdftoppm": ("PDF 转图 / 扫描件处理", "推荐"),
     "tesseract": ("扫描件与图片 OCR（中文需 chi_sim）", "推荐"),
@@ -71,6 +71,7 @@ PY_DEPS = [
     ("markdown", "markdown", "HTML 交付物转换（缺失时自动降级内置转换器，HTML 照样出）", "可选"),
     ("pptx", "python-pptx", "PPT 讲解版（仅 3/8/9 报告讲解类；缺失时跳过不阻断）", "推荐"),
     ("matplotlib", "matplotlib", "思维导图 PNG（缺失时只出交互 HTML 导图，跳过不阻断）", "推荐"),
+    ("pymupdf", "pymupdf", "PDF 原稿批注版（类型 6／F 在原 PDF 上标注；缺失时该类型不可用、降级提示，不影响其余 10 类）", "推荐"),
 ]
 
 # 分平台安装命令（只列主流包管理器；使用者按自己机器挑一条）
@@ -221,7 +222,7 @@ def install_guide(miss_tools, miss_pips, plat, out_file=None):
         lines.append("缺失项安装命令（平台：%s）—— 逐条核对后再运行，装包会联网" % plat)
     if "soffice" in miss_tools:
         lines.append("")
-        lines.append(":: LibreOffice（老格式转换、PDF 导出）")
+        lines.append(":: LibreOffice（仅 PDF 导出；不装则 PDF 格式跳过，其余格式不受影响）")
         lines += ["    " + c for c in INSTALL["soffice"][plat]]
     if "pdftotext" in miss_tools or "pdftoppm" in miss_tools:
         lines.append("")

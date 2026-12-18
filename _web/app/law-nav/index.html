@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法律网址导航 · 文档合规审查助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23579572'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E法%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
+<script>
+(function(){ var OK={lvse:1,shuilv:1,chenxuan:1,yelan:1}; var t='lvse'; try{ t=localStorage.getItem('dcr.theme')||'lvse'; }catch(e){} if(!OK[t]) t='lvse'; document.documentElement.setAttribute('data-theme',t);
+  window.addEventListener('message', function(e){ var d=e.data; if (d && d.type==='dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme); });
+})();
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{ --bg:#EEF7F2;--surface:#fff;--text:#314A43;--text-3:#7C9A8E;--border:#D6E6DE;--pri:#579572;--pri-soft:#E3EEEB; }
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 14px 70px}
+.hero{text-align:center;padding:12px 0 6px}
+.hero h1{font-size:20px;letter-spacing:.5px}
+.hero .sub{font-size:12px;color:var(--text-3);margin-top:4px}
+.q{position:relative;margin:12px auto 0;max-width:520px}
+.q input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:24px;font:inherit;font-size:14px;background:var(--surface);color:var(--text);outline:none;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.q input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.q .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--text-3);font-size:16px;cursor:pointer;padding:4px 8px}
+.stat{text-align:center;font-size:12px;color:var(--text-3);margin:10px 0 2px}
+/* 折叠式分类（手风琴） */
+.acc{margin-top:8px}
+.sec{border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:8px;overflow:hidden}
+.sec>.h{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.sec>.h:hover{background:#FAFDFB}
+.sec>.h .nm{font-size:14px;font-weight:600;color:var(--text)}
+.sec>.h .cnt{font-size:11px;color:var(--text-3);background:var(--pri-soft);border-radius:10px;padding:1px 7px}
+.sec>.h .arrow{margin-left:auto;color:var(--text-3);font-size:12px;transition:transform .18s}
+.sec.open>.h .arrow{transform:rotate(90deg)}
+.sec>.b{display:none;padding:2px 12px 12px}
+.sec.open>.b{display:block}
+/* 卡片网格：更紧凑 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.link{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;transition:box-shadow .15s,border-color .15s}
+.link:hover{box-shadow:0 3px 12px rgba(15,23,42,.12);border-color:var(--pri)}
+.link .t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.link .d{font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;color:var(--text-3);font-size:13px;padding:28px 0}
+.foot{margin-top:26px;font-size:11px;color:var(--text-3);text-align:center;line-height:1.9}
+/* 宽屏 */
+@media(min-width:900px){
+  .wrap{padding:24px 30px 80px}
+  .hero h1{font-size:24px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>法律网址导航</h1>
+    <div class="sub">法律人常用精华站点 · 105 个权威入口，16 个大类，点开即跳</div>
+    <div class="q">
+      <input id="q" type="search" placeholder="搜站点名 / 关键词，如：裁判文书、仲裁、工商、北大法宝…" autocomplete="off">
+      <button class="clr" id="qclr" title="清空" hidden>✕</button>
+    </div>
+    <div class="stat" id="stat"></div>
+  </header>
+  <div class="acc" id="groups"></div>
+  <div class="empty" id="empty" hidden>没找到相关站点，换个词试试。</div>
+  <footer class="foot">
+    数据来源：浏览器书签整理 · 仅收录法律相关站点，链接版权归原站所有<br>
+    文档合规审查助手 · 网页版 v1.68.5
+  </footer>
+</div>
+<script src="data.js?v=20261217"></script>
+<script>
+(function(){
+  'use strict';
+  var DATA = window.LAW_NAV || [];
+  var Q = '';
+  var OPEN = {};          // 展开状态
+  /* 分类固定顺序：常用在前 */
+  var ORDER = ['AI 助手','搜索引擎','法律法规','司法检索','诚信执行','破产重整','查企业 / 信用','查资质 / 知识产权','法条 / 案例工具','仲裁','律师 / 律协','公证 / 存证','政府机构','合同 / 文书范本','法考 / 培训','涉外 / 港澳台'];
+  var PIN = ['AI 助手', '搜索引擎'];   // 默认展开
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function host(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } }
+
+  /* 大类按 (置顶优先, 数量) 排序 */
+  var gCount = {};
+  DATA.forEach(function(d){ gCount[d.g] = (gCount[d.g]||0)+1; });
+  var gOrder = Object.keys(gCount).sort(function(a,b){
+    var pa = ORDER.indexOf(a), pb = ORDER.indexOf(b);
+    if (pa !== pb) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+    return gCount[b]-gCount[a];
+  });
+  /* 默认只展开置顶的 AI 助手、搜索引擎 + 第一个大分类 */
+  var defaultOpen = {};
+  PIN.forEach(function(g){ if (gCount[g]) { defaultOpen[g] = true; OPEN[g] = true; } });
+
+  var qEl = document.getElementById('q'), clrEl = document.getElementById('qclr');
+  qEl.addEventListener('input', function(){ Q = qEl.value.trim().toLowerCase(); clrEl.hidden = !Q; render(); });
+  clrEl.addEventListener('click', function(){ qEl.value=''; Q=''; clrEl.hidden=true; render(); });
+
+  function render(){
+    var list = DATA.filter(function(d){
+      if (!Q) return true;
+      return (d.t + ' ' + d.u + ' ' + d.g + ' ' + (d.c||'')).toLowerCase().indexOf(Q) >= 0;
+    });
+    document.getElementById('stat').textContent = '共 ' + list.length + ' 个站点 · ' + Object.keys(gCount).length + ' 个大类' + (Q ? ' · 搜索「' + qEl.value.trim() + '」' : '');
+    var groups = {};
+    list.forEach(function(d){ (groups[d.g] = groups[d.g] || []).push(d); });
+    var html = '';
+    gOrder.forEach(function(g){
+      var arr = groups[g]; if (!arr || !arr.length) return;
+      var isOpen = Q ? true : (OPEN[g] !== undefined ? OPEN[g] : !!defaultOpen[g]);
+      html += '<section class="sec' + (isOpen ? ' open' : '') + '" data-g="' + esc(g) + '">'
+        + '<div class="h"><span class="nm">' + esc(g) + '</span><span class="cnt">' + arr.length + '</span><span class="arrow">▶</span></div>'
+        + '<div class="b"><div class="grid">'
+        + arr.map(function(d){
+          return '<a class="link" href="' + esc(d.u) + '" target="_blank" rel="noopener noreferrer">'
+            + '<div class="t">' + esc(d.t) + '</div>'
+            + '<div class="d">' + esc(host(d.u)) + '</div></a>';
+        }).join('')
+        + '</div></div></section>';
+    });
+    document.getElementById('groups').innerHTML = html;
+    document.getElementById('empty').hidden = list.length > 0;
+  }
+
+  document.getElementById('groups').addEventListener('click', function(e){
+    var h = e.target.closest('.sec > .h'); if (!h) return;
+    var sec = h.parentNode, g = sec.getAttribute('data-g');
+    var open = sec.classList.toggle('open');
+    OPEN[g] = open;
+  });
+
+  render();
+})();
+</script>
+<script src="../_shared/tabs.js?v=20261218" data-tab="nav"></script>
+</body>
+</html>

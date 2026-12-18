@@ -64,6 +64,73 @@ def read(path):
         return f.read()
 
 
+def _read_spec_in_line_order():
+    """拼回「原始节号顺序」的完整规范全文（2026-12-15 先B 之后用）。
+
+    分卷是按域拆的，块顺序与旧 full-spec 不同；本函数把七份里的
+    1–28 大节按原始节号顺序重排，行号基准与拆分前一致。
+    分卷不存在时退回读旧单文件 full-spec.md。"""
+    ref_dir = os.path.join(ROOT, "references")
+    try:
+        parts = sorted(f for f in os.listdir(ref_dir)
+                       if f.endswith(".md") and f.startswith("spec-0"))
+    except OSError:
+        parts = []
+    if not parts:
+        p = os.path.join(ref_dir, "full-spec.md")
+        return read(p) if os.path.exists(p) else ""
+
+    # 先把每份分卷的正文按 "## " 大节切块，并取节号（〇/一/二/…/二十八）
+    import re as _re
+    cn = "〇零一二三四五六七八九十百"
+    blocks = {}          # 节号 key -> 文本
+    order = []
+    for f in parts:
+        t = read(os.path.join(ref_dir, f))
+        k = t.find("\n## ")
+        body = t[k + 1:] if k >= 0 else t
+        lines = body.splitlines(keepends=True)
+        idx = [i for i, l in enumerate(lines) if l.startswith("## ")]
+        idx.append(len(lines))
+        for a, b in zip(idx, idx[1:]):
+            head = lines[a][3:].strip()
+            m = _re.match(r"^([%s]+)、|^人设" % cn, head)
+            key = m.group(1) if (m and m.group(1)) else ("人设" if head.startswith("人设") else head[:12])
+            # 原始布局：每节之后（下一节 "## " 前）有一个空行；切块时含上它，保证拼回与原文字节一致
+            end_extra = b
+            while end_extra < len(lines) and lines[end_extra].strip() == "":
+                end_extra += 1
+            blocks[key] = "".join(lines[a:b])
+            order.append(key)
+    # 原序：人设、〇、一、二、…、二十八（按中文数字排序）
+    def _rank(k):
+        if k == "人设":
+            return -1
+        if all(ch in cn for ch in k):
+            trans = {"〇": 0, "零": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
+                     "七": 7, "八": 8, "九": 9}
+            v = 0
+            if k == "十":
+                return 10
+            if "十" in k:
+                left, right = k.split("十", 1)
+                v = (trans.get(left, 1) if left else 1) * 10 + (trans.get(right, 0) if right else 0)
+                return v
+            for ch in k:
+                v = v * 10 + trans.get(ch, 0)
+            return v
+        return 999
+    out = []
+    for key in sorted(set(order), key=_rank):
+        out.append(blocks[key])
+    # 原 full-spec 头部 17 行（封面/免责声明/简介）单独存在 _full-spec-head.md，
+    # 拼在最前，保证 BLOCKS 里的 title 块（8–18 行）行号基准回归。
+    head_path = os.path.join(ref_dir, "_full-spec-head.md")
+    head = read(head_path) if os.path.exists(head_path) else ""
+    body = "".join(out).rstrip("\n")
+    return (head + body) if head else body
+
+
 def write(path, text):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -90,12 +157,12 @@ BLOCKS = [
     ("disclaim", 151, 176, "## 一、启动流程"),
     ("notice",   176, 206, "**步骤 0.4 法规库更新提醒"),
     ("menu",     206, 278, "**步骤 0.5 向导入口"),
-    ("bg",       278, 302, "**步骤 0.6 背景资料录入"),
-    ("g1",       302, 321, "**步骤 1.0 开场一次问完"),
-    ("g2",       321, 397, "**1.0.2 预读卡"),
-    ("g3",       397, 468, "**1.0.3 开场清单"),
-    ("g4",       468, 566, "**1.0.4 提问总纲"),
-    ("workflow", 718, 744, "## 二、工作流"),
+    ("bg",       281, 305, "**步骤 0.6 背景资料录入"),
+    ("g1",       305, 324, "**步骤 1.0 开场一次问完"),
+    ("g2",       324, 400, "**1.0.2 预读卡"),
+    ("g3",       400, 471, "**1.0.3 开场清单"),
+    ("g4",       471, 566, "**1.0.4 提问总纲"),
+    ("workflow", 722, 744, "## 二、工作流"),
 ]
 
 # 压缩块：键 → (压缩块文件名, 该块应覆盖的原文区间键)
@@ -235,11 +302,14 @@ def main():
     ap.add_argument("--check", action="store_true", help="只校验不写")
     args = ap.parse_args()
 
-    spec_path = os.path.join(ROOT, "references", "full-spec.md")
-    if not os.path.exists(spec_path):
-        print("缺 references/full-spec.md，无法生成入口", file=_sys.stderr)
+    # 2026-12-15 架构重构·先B：完整规范已按域拆为 references/spec-01..07 七份分卷，
+    # 原 full-spec.md 成索引。这里先按「原始节号顺序」把它们拼回旧全文视图，
+    # 行号基准（BLOCKS 的 8..744）与拆分前完全一致，锚点自检照旧有效。
+    spec = _read_spec_in_line_order()
+    if not spec:
+        print("缺 references/spec-0*.md（或旧 references/full-spec.md），无法生成入口",
+              file=_sys.stderr)
         return 2
-    spec = read(spec_path)
     L = spec.split("\n")
 
     # frontmatter：从现有 SKILL.md 取（拆分时它留在入口）；没有则从完整规范头部取

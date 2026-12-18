@@ -58,7 +58,14 @@ OUT_DIR  = os.path.join(BASE_DIR, "输出")
 # 说明：以上均可被 config.json 覆盖，亦可由命令行 --base/--in/--out 覆盖。
 # ============================================
 
-DOC_EXTS = {".doc", ".docx", ".dot", ".dotx", ".rtf", ".wps", ".odt"}
+DOC_EXTS = {".docx", ".dotx", ".docm", ".dotm"}   # 2026-12-14：只留 python-docx 可直读的 zip 容器
+# 不再接收的旧格式（2026-12-14 使用者定案）：请使用者自行另存为 .docx 再上传。
+# 为什么禁：这些格式 python-docx 打不开，全靠 LibreOffice 转换——约 9 秒/份、常失败、
+# 版式与表格易丢，使用者那边「传了处理不了」的麻烦远大于收益。转成 .docx 后约 0.015 秒/份直读。
+REJECT_EXTS = {".doc", ".dot", ".wps", ".rtf", ".odt"}
+REJECT_HINT = ("❌ 不再接收该格式：%s\n"
+               "   请用 Word 或 WPS 打开 → 「另存为」→ 选 .docx → 重新上传。\n"
+               "   （本技能只直读 .docx；老格式必须先转成 .docx 才能处理）")
 # zip 容器的 Word 系：python-docx 可直读（约 0.015 s/份），优先走原生直读，不走外部转换器。
 ZIP_DOC_EXTS = {".docx", ".dotx", ".docm", ".dotm"}
 PDF_EXTS = {".pdf"}
@@ -92,18 +99,8 @@ def run(cmd):
     except Exception as e:
         log("命令失败:", cmd, e); return None
 
-def soffice_ready():
-    """LibreOffice 是否可用：配置的绝对路径存在，或命令名在 PATH 中。"""
-    p = (SOFFICE or "").strip()
-    if not p:
-        return False
-    if os.path.isabs(p):
-        return os.path.exists(p)
-    return bool(shutil.which(p))
-
-
 def extract_docx_native(path):
-    """不依赖 LibreOffice：用 python-docx 直读段落与表格（仅 zip 类 docx/dotx/docm）。
+    """用 python-docx 直读段落与表格（仅 zip 类 docx/dotx/docm）。
 
     主用途：docx 是最高频格式，直读约 0.015 s/份，比 LibreOffice 转换（约 9 s/份）快两个数量级，
     故对可直读格式**优先直读**，直读为空才回退转换器。
@@ -129,36 +126,20 @@ def extract_docx_native(path):
 
 
 def extract_office(path, outdir, force_convert=False):
-    """Office → 文本，返回 (文本, 取道)。
+    """Office → 文本（**只做 python-docx 直读**，不再调用 LibreOffice）。
 
-    取道顺序（性能优先，产出文本一致）：
-      1. docx/dotx/docm/dotm（zip 容器）→ python-docx 直读，约 0.015 s/份；
-         **直读为空才回退** LibreOffice 转换。
-      2. 老格式（.doc/.wps/.rtf/.odt，OLE 复合文档）→ python-docx 打不开，只能走转换器。
-      3. --force-convert：一律走转换器（用于对齐旧产出文本或排查直读差异）。
-    转换器不可用且无法直读时返回空文本并说明，由上层按「提取失败」处理。
+    2026-12-14：老格式（.doc/.dot/.wps/.rtf/.odt）已不再接收，LibreOffice 转换设计随之删除，
+    soffice 在本技能里只保留「导出 PDF」一个用途（见 format-engine）。直读为空（非 zip 容器、
+    或全图片型 docx）时如实报「提取失败」，由上层提示使用者另存/改用可读形态。
+    force_convert 参数保留只为兼容既有调用，现已无作用。
     """
     name = os.path.basename(path)
-    ext = os.path.splitext(path)[1].lower()
-    if not force_convert and ext in ZIP_DOC_EXTS:
-        native = extract_docx_native(path)
-        if native.strip():
-            log("python-docx 直读：", name)
-            return native, "native"
-        log("python-docx 直读为空 → 回退转换器：", name)
-    if not soffice_ready():
-        log("未检测到 LibreOffice，且该格式未能直读（.doc/.wps/.rtf/.odt 需转换器）：", name)
-        return "", "native-fail"
-    run([SOFFICE, "--headless", "--convert-to", "txt:Text (encoded):UTF8", "--outdir", outdir, path])
-    base = os.path.splitext(os.path.basename(path))[0]
-    t = os.path.join(outdir, base + ".txt")
-    txt = open(t, encoding="utf-8", errors="ignore").read() if os.path.exists(t) else ""
-    if not txt.strip():
-        native = extract_docx_native(path)
-        if native:
-            log("LibreOffice 转换结果为空 → python-docx 直读兜底：", name)
-            return native, "native"
-    return txt, "soffice"
+    native = extract_docx_native(path)
+    if native.strip():
+        log("python-docx 直读：", name)
+        return native, "native"
+    log("直读为空（非 zip 容器或全图片型）：", name)
+    return "", "native-fail"
 
 def extract_pdf(path, outdir, allow_ocr=True):
     base = os.path.splitext(os.path.basename(path))[0]
@@ -282,8 +263,6 @@ def main():
     ap.add_argument("--in", dest="indir", default=None, help="输入文件夹（默认 <base>\\输入）")
     ap.add_argument("--out", default=None, help="输出目录（默认 <base>\\输出）")
     ap.add_argument("--no-ocr", action="store_true", help="禁用 OCR（扫描件仅标记）")
-    ap.add_argument("--force-convert", action="store_true",
-                    help="docx 类也强制走 LibreOffice 转换（默认直读，快约两个数量级；用于对齐旧产出文本）")
     args = ap.parse_args()
     base = args.base or BASE_DIR
     indir = args.indir or os.path.join(base, "输入")
@@ -309,14 +288,23 @@ def main():
     if missing:
         log("输入不存在（请核对路径）：", "、".join(os.path.abspath(p) for p in missing)); sys.exit(2)
     KNOWN = DOC_EXTS | PDF_EXTS | IMG_EXTS | TXT_EXTS
+    # 旧格式显式拒绝并给转换指引（2026-12-14）。不能像原先那样静默过滤——
+    # 静默过滤时使用者只看到「未发现可处理文档」，不知道是自己传了 .doc。
+    _rej = [f for f in files if os.path.splitext(f)[1].lower() in REJECT_EXTS]
+    if _rej:
+        for f in _rej:
+            print(REJECT_HINT % os.path.basename(f), file=sys.stderr)
+        files = [f for f in files if os.path.splitext(f)[1].lower() not in REJECT_EXTS]
+        if not files:
+            log("输入中只有老格式文件，已全部拒绝（见上方提示）"); sys.exit(2)
     files = [f for f in files if os.path.splitext(f)[1].lower() in KNOWN]
     if not files:
-        log("输入文件夹内未发现可处理文档（支持 doc/docx/rtf/wps/odt/pdf/图片/txt/md）：", os.path.abspath(indir)); sys.exit(2)
+        log("输入文件夹内未发现可处理文档（支持 docx/pdf/图片/txt/md）：", os.path.abspath(indir)); sys.exit(2)
     ok = 0
     for f in files:
         try:
             sub = os.path.join(outdir, os.path.splitext(os.path.basename(f))[0])
-            process_one(f, sub, allow_ocr=not args.no_ocr, force_convert=args.force_convert); ok += 1
+            process_one(f, sub, allow_ocr=not args.no_ocr); ok += 1
         except Exception as e:
             log("跳过（错误）：", f, e)
     log(f"共处理 {ok}/{len(files)} 个文件；来源：{'、'.join(os.path.abspath(p) for p in inputs[:3])}{' 等' if len(inputs) > 3 else ''}；输出：{os.path.abspath(outdir)}")

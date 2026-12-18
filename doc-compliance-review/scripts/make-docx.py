@@ -6,36 +6,42 @@
 #     E0 的红线是「脚本不出网」，不是「产物不许含 http 字样」——二者不可混为一谈；
 #     白名单域守卫见 check.py::check_html_online_guard。
 """
-文档合规审查助手AI合同 · 交付物产出脚本（10 类型 × WORD/MD，统一命名）
+文档合规审查助手AI合同 · 交付物产出脚本（11 类型 × WORD/MD，统一命名）
 ===============================================================================
 交付物类型（勾选框 · 多选，**一次全部显示供勾选**，产出前询问用户）：
   1) 修订版（首选）        2) 审查意见批注版      3) 审查意见报告
-  4) 清洁版                5) 红线标记修订版      6) 原文脱敏版
-  7) 原文照录版            8) 文件比对报告        9) 新旧比对       10) 模板版
-  · 编号排序＝修订版 1 置前，其余按使用者指定顺位（2 批注／3 报告／4 清洁／5 红线／6 脱敏／7 照录／8-10 新建）；
-    编号一经发布不再变动，新增取下一个空号（设计文档 §2.4）；本次 B–E 顺位重排系使用者明确指定，为唯一例外。
+  4) 清洁版                5) 红线标记修订版      6) PDF 原稿批注版
+  7) 原文脱敏版            8) 原文照录版          9) 文件比对报告
+ 10) 新旧比对             11) 模板版
+  · 编号排序＝修订版 1 置前，其余按使用者指定顺位（2 批注／3 报告／4 清洁／5 红线／6 PDF批注／7 脱敏／8 照录／9-11 新建）；
+    编号一经发布不再变动，新增取下一个空号（设计文档 §2.4）；
+    例外仅两次：B–E 顺位重排系使用者指定；插入 F「PDF 原稿批注版」、原 F–J 顺延为 G–K，亦系使用者明确指定。
   · 未勾选时默认只产出 1 一类（修订版；--types 可显式指定，亦可用中文类型名）。
   · 类型 1（修订版）：Word 原生修订痕迹（w:ins/w:del），可逐条接受/拒绝；
     **只标到改动的最小范围**——句读对齐后对改写块再做字符级细分，差异过大才整段替换。
     **给 --source-docx 时走原稿级修订**：在原稿既有 run 之间插痕迹，版式沿用原稿。
   · 类型 5（红线标记修订版）：粒度同 1，痕迹改用灰色删除线／红色下划线，不依赖 Word 修订功能。
     **给 --source-docx 时同样以原稿为底**（同一套定位逻辑，痕迹换成纯格式标记）。
+  · 类型 6（PDF 原稿批注版）：**PDF 专属**——输入为 PDF 原稿时，在原版 PDF 上分级标注，
+    不改原文字：建议删除的风险文字标红色删除线、建议替换/补充的标红色高亮，每处另挂一条批注
+    （评级／风险描述／修改建议／法律依据）。由 scripts/pdf-annotate.py 独立产出，不走 docx 重建链路。
+    输入非 PDF 时本类降级为类型 5（红线标记修订版）并显式提示。
   · 类型 2（批注版）：**原稿就地批注**——给 `--source-docx` 时以原稿为底，正文一字不改，
     每条意见以 Word 批注锚定到原稿对应段落；无原稿时才回退「重建清单」形态，
     并在文件名与文档属性标注「非原稿批注」（与 1 修订版同一条硬性要求）。
     需 python-docx>=1.2，低版本回退重建形态并标注。`--comments` 为兼容保留的等价开关。
-  · **不人为增加抬头（保持原版观感）**：1、4、5、6、7 五类＝还原原文的交付物，
+  · **不人为增加抬头（保持原版观感）**：1、4、5、7、8 五类＝还原原文的交付物，
     标题即原文标题（**不加「（修订模式）」等类型后缀**）、正文**不加「说明：…」段**；
     类型／审查人／轮次／时间写入 **docx 核心属性**（资源管理器右键「属性」即见）与文件名。
     1、5 另在标题上挂 **1 条「这是什么文件」批注 ＋ 每处修改 1 条意见批注**；
-    4、6、7 **零批注**（可能对外发出或纯原文转录，不夹带内部审查意见）。
+    4、7、8 **零批注**（可能对外发出或纯原文转录，不夹带内部审查意见）。
     2 批注版走原稿路线时正文即原稿，同样不加抬头；只有降级重建形态才是新写文书。
-    报告类（2、8、9、10）是本技能新写的文书，标题与报告免责声明属文书固有内容，不适用此节。
-  · 类型 8（文件比对报告）：比对**两份文件 / 两个版本**（如对方回稿 ↔ 我方上版），
+    报告类（2、9、10、11）是本技能新写的文书，标题与报告免责声明属文书固有内容，不适用此节。
+  · 类型 9（文件比对报告）：比对**两份文件 / 两个版本**（如对方回稿 ↔ 我方上版），
     输入 spec.compare{a_text,b_text,a_label,b_label}，或命令行 --cmp-a/--cmp-b 指定文本文件；
     未提供两份全文时，自动降级为「条款级变更台账」（原文 ↔ 修改后）。
-  · 类型 9（新旧比对）：同一份文档的改前/改后条款级左右对照表。
-  · 类型 10（模板版）：由「撰写合同模板」与「转模板」两条链路产出——
+  · 类型 10（新旧比对）：同一份文档的改前/改后条款级左右对照表。
+  · 类型 11（模板版）：由「撰写合同模板」与「转模板」两条链路产出——
     占位符说明表 ＋ 模板正文 ＋ 可选条款区（逐条挂批注）＋ 使用须知；spec.template 见下方字段说明。
     占位符一旦填实即成为具体合同，须经执业律师复核。
 
@@ -54,9 +60,10 @@
   default  —— 不改动版式（保持既有的不居中、不缩进）
   contract —— 合同风（**默认**）：文档标题居中、条款标题加粗不缩进、正文首行缩进 2 字符、行距 1.5
   official —— 公文风：标题居中二号、正文三号首行缩进
-  · 只对 **1、3、4、6、7** 五类（要还原原文观感的交付物）生效；报告类 2、5、8、9、10 本就是新写文档，不套用。
+  · 只对 **1、3、4、7、8** 五类（要还原原文观感的交付物）生效；报告类 2、5、9、10、11 本就是新写文档，不套用。
   · 说明：10 类 docx 均按 spec 重建、不读原文档格式（扫描件/OCR/粘贴文本亦无格式可继承），
     故以「按文本特征推断段落角色 ＋ 样式档位」补齐版式，而非还原原稿。
+    （类型 6 PDF 原稿批注版为 PDF 专属、由独立脚本在 PDF 原稿上标注，不走 docx 重建，不适用本节样式档位。）
 
 审查人：**由使用者自己填**，AI 不得替填、不得沿用上一位。写入文件名 `<审查人>` 字段，并作为 Word 真实修订的修订者（w:author）。读取顺序：--reviewer > spec.reviewer > 环境变量 REVIEWER；
 仍为空时交互终端现场追问**最多三次**（每次附一条署名理由），三次皆空即按兜底署名「LAWYER」出件，
@@ -82,7 +89,11 @@ spec.json 关键字段：
   name / source / report_title / disclaimer / reviewer / round
   clauses[]: heading / original / revised / rating / basis / comment
              （报告各节还会读 against_me/bool、dim/str——失衡画像用；缺则降级不误出件）
-  original_text（可选）：原文照录版/原文脱敏版 需要（全文文本）
+  original_text（可选）：原文照录版/原文脱敏版 需要（全文文本）；清洁版也用它做底
+             ——有全文＝以全文为底逐条应用修订，未改条款原样保留（完整合同）；
+             无全文且未声明 clean_full 时，清洁版拒绝出件（防「只列改动条款」的残缺件）
+  clean_full（可选，bool）：起草场景专用声明——clauses 本身就是全文（新写合同，无原文），
+             设 true 才允许在没有 original_text 时出清洁版
   compare{a_label,a_text,b_label,b_text}（可选）：文件比对报告 需要（两份全文）
   template{name,placeholders[],body,optional[],notes}（可选）：模板版 需要（转模板 / 撰写模板）
   —— 报告类（type 3）各节（v3.55.0，报告各节交脚本算＋填，见 doc-ir.report_sections）——
@@ -110,6 +121,7 @@ except Exception:
     pass
 _sys.dont_write_bytecode = True   # 不在技能目录留下 __pycache__（避免缓存残留）
 import os, re, sys, json, argparse, datetime, random, difflib, copy, unicodedata, tempfile
+import subprocess as _subprocess
 from docx import Document
 from docx.shared import RGBColor, Pt, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -174,6 +186,7 @@ _load_engine("rev-humanize", "rev_humanize")       # 第 36 号脚本：修订�
 from rev_humanize import humanize_file as _rh_humanize
 
 from doc_ir import (clauses, title, template_spec, template_name, original_text,
+                    clean_full_text,
                     diff_rows,
                     DIFF_HEADERS, DIFF_KEYS, mm_tree,
                     report_sections, _PRE_CLAUSE_KEYS)
@@ -202,7 +215,7 @@ from doc_ir import RenderCtx, Artifact
 from format_engine import (FORMAT_FALLBACK, FORMAT_ALL, FORMAT_LABEL, HTML_CDN_ALLOW,
                            PPT_TYPES, MINDMAP_TYPES, DOC_EXCEL_GEN, MD_GEN, PPT_GEN,
                            MINDMAP_GEN, IMAGE_TYPES, IMAGE_DEFAULT, IMG_TYPES,
-                           export_pdf, export_pptx, export_mindmap,
+                           export_pptx, export_mindmap,
                            export_image, export_image_mindmap,
                            summary_dir, export_summary_mindmap, html_page, md_to_html,
                            md_meta_line)
@@ -312,18 +325,19 @@ SLUGS = {
     "report":   "审查意见报告",
     "clean":    "清洁版",
     "redline":  "红线标记修订版",
+    "pdfmark":  "PDF 原稿批注版",
     "masked":   "原文脱敏版",
     "original": "原文照录版",
     "diff":     "文件比对报告",
     "compare":  "新旧比对",
     "template": "模板版",
 }
-# 10 类交付物（勾选框 · 多选，一次全部显示供勾选；顺序即清单排列顺序）
-# 编号排序规则（v3.27.0 定稿，本次按使用者指定重排 B–E）：修订版 1 置前，其余按指定顺位
-# （保真类 2批注/4清洁/5红线/6脱敏 → 照录类 7 → 新建类 8/9/10）。
+# 11 类交付物（勾选框 · 多选，一次全部显示供勾选；顺序即清单排列顺序）
+# 编号排序规则：修订版 1 置前，其余按指定顺位
+# （保真类 2批注/4清洁/5红线/6PDF批注/7脱敏 → 照录类 8 → 新建类 9/10/11）。
 # **编号一经发布不再变动**：新增交付物取下一个空号，不得插队重排（设计文档 §2.4）；
-# 本次 B–E 顺位重排系使用者明确指定，为唯一例外。
-TYPE_ORDER = ["tracked", "reportc", "report", "clean", "redline",
+# 例外仅两次：B–E 顺位重排系使用者指定；插入 F「PDF 原稿批注版」、原 F–J 顺延为 G–K，亦系使用者明确指定。
+TYPE_ORDER = ["tracked", "reportc", "report", "clean", "redline", "pdfmark",
               "masked", "original", "diff", "compare", "template"]
 # 用户未勾选时的默认产出：仅 1 修订版（使用者指定，默认只这一类）
 DEFAULT_TYPES = ["tracked"]
@@ -338,17 +352,18 @@ TIER_REQUIREMENT = {
     "report":   "CITE_FIDELITY",         # 3 审查意见报告：版式 NEWDOC，引文须逐字取自原稿
     "clean":    "ORIGINAL_STRICT",       # 4 清洁版
     "redline":  "ORIGINAL_STRICT",       # 5 红线标记修订版
-    "masked":   "CONTENT_ONLY",          # 6 原文脱敏版：只管内容，不管版式
-    "original": "ORIGINAL_IF_AVAILABLE", # 7 原文照录版：有原稿必须原稿级，无原稿降级即合规
-    "diff":     "NEWDOC_ONLY",           # 8 文件比对报告
-    "compare":  "NEWDOC_ONLY",           # 9 新旧比对
-    "template": "NEWDOC_ONLY",           # 10 模板版
+    "pdfmark":  "PDF_INPLACE",           # 6 PDF 原稿批注版：PDF 原稿就地标注，不改原文字
+    "masked":   "CONTENT_ONLY",          # 7 原文脱敏版：只管内容，不管版式
+    "original": "ORIGINAL_IF_AVAILABLE", # 8 原文照录版：有原稿必须原稿级，无原稿降级即合规
+    "diff":     "NEWDOC_ONLY",           # 9 文件比对报告
+    "compare":  "NEWDOC_ONLY",           # 10 新旧比对
+    "template": "NEWDOC_ONLY",           # 11 模板版
 }
-# 五种要求类型（互斥）。新增取值须先过 check.py::check_tier_requirement 第 3 条。
+# 六种要求类型（互斥）。新增取值须先过 check.py::check_tier_requirement 第 3 条。
 TIER_LEVELS = ("ORIGINAL_STRICT", "ORIGINAL_IF_AVAILABLE",
-               "CITE_FIDELITY", "CONTENT_ONLY", "NEWDOC_ONLY")
-# 档位落点（运行时实际到达的档）：ORIGINAL / QUASI_A / QUASI_B / CONTENT_ONLY / NEWDOC
-TIER_TIERS = ("ORIGINAL", "QUASI_A", "QUASI_B", "CONTENT_ONLY", "NEWDOC")
+               "CITE_FIDELITY", "CONTENT_ONLY", "NEWDOC_ONLY", "PDF_INPLACE")
+# 档位落点（运行时实际到达的档）：ORIGINAL / QUASI_A / QUASI_B / CONTENT_ONLY / NEWDOC / PDF_INPLACE
+TIER_TIERS = ("ORIGINAL", "QUASI_A", "QUASI_B", "CONTENT_ONLY", "NEWDOC", "PDF_INPLACE")
 # 要求类型 → 允许落点（相容矩阵；check.py 第 4 条据此校验运行时产物）
 TIER_ALLOWED = {
     "ORIGINAL_STRICT":       ("ORIGINAL", "QUASI_A", "QUASI_B"),
@@ -356,6 +371,7 @@ TIER_ALLOWED = {
     "CITE_FIDELITY":         ("NEWDOC",),
     "CONTENT_ONLY":          ("ORIGINAL", "QUASI_A", "QUASI_B", "NEWDOC"),
     "NEWDOC_ONLY":           ("NEWDOC",),
+    "PDF_INPLACE":           ("PDF_INPLACE",),
 }
 
 
@@ -371,6 +387,10 @@ def resolve_tier(slug, src_probe, produced_state):
     """
     req = TIER_REQUIREMENT.get(slug, "NEWDOC_ONLY")
     state = produced_state.get(slug, "ok")
+    if req == "PDF_INPLACE":
+        # PDF 原稿就地标注：拿到 PDF 原稿即 PDF_INPLACE；否则由上层降级为 redline（类型 5），
+        # 这里按未降级路径返回 PDF_INPLACE，降级情形由 pdf-annotate.py 单独标注。
+        return ("PDF_INPLACE", "", src_probe.get("kind", "pdf"))
     if req == "NEWDOC_ONLY":
         return ("NEWDOC", "", src_probe.get("kind", "none"))
     if req == "CITE_FIDELITY":
@@ -682,6 +702,22 @@ def _note_text(c):
 
 RATE_COLOR = RGBColor(0xFF, 0x00, 0x00)   # 星级红色（与报告标题星级同一套色值）
 
+# 意见字段标签配色（2026-12-14 使用者定案，落 Word 富文本批注窗格）：
+#   【评级】浅红 ／【风险描述】红 ／【修改建议】蓝 ／【法律依据】琥珀
+# 一律加粗。两档红刻意区分开——评级是"多严重"的标签，风险描述是"问题是什么"的标签，
+# 同色会让人一眼分不出这行说的是哪一项。琥珀 #FFC000 而非纯黄：纯黄 #FFFF00 在白底
+# 几乎不可读（Word 默认白底），琥珀是同亮度下唯一能看清的"黄"。
+LABEL_RATING = RGBColor(0xFF, 0x80, 0x80)   # 浅红
+LABEL_RISK = RGBColor(0xFF, 0x00, 0x00)     # 红
+LABEL_ADVICE = RGBColor(0x00, 0x00, 0xFF)   # 蓝
+LABEL_BASIS = RGBColor(0xFF, 0xC0, 0x00)    # 琥珀
+LABEL_COLORS = {
+    "【评级】": LABEL_RATING,
+    "【风险描述】": LABEL_RISK,
+    "【修改建议】": LABEL_ADVICE,
+    "【法律依据】": LABEL_BASIS,
+}
+
 # ---------- v3.47.14：非正文提示性文字统一红字 ----------
 # 口径：所有非正文提示性文字（免责声明、起草说明与免责、使用须知、编制说明、
 #       交付说明、保真/溯源说明、降级提示、以及可选的提示语固定句）在 docx 里
@@ -878,7 +914,9 @@ def _attach_note_comment(doc, runs, c):
                              initials=(REVIEWER or "AI")[:3])
         for label, val in fields:
             p = cm.add_paragraph()
-            p.add_run(label)
+            lr = p.add_run(label)
+            lr.font.bold = True                        # 标签一律加粗
+            lr.font.color.rgb = LABEL_COLORS.get(label, RGBColor(0x00, 0x00, 0x00))
             r = p.add_run(val)
             if label == "【评级】":
                 r.font.color.rgb = RATE_COLOR          # ★★ 红色
@@ -948,15 +986,21 @@ DISCLAIMER_USAGE = ("免责声明：本技能为 AI 法律辅助工具，不替�
 
 
 def add_disclaimer(doc, spec):
-    """报告头部固定免责声明：**报告专属段 ＋ 使用免责声明全文**（两段并存，缺一不可）。
+    """报告头部固定免责声明：**只放报告专属段**（一段，不再叠「使用免责声明全文」）。
 
-    报告段可用 spec.disclaimer 覆盖；使用免责声明为固定全文，不可按调用方覆盖。
+    本次改动：报告头原为「报告专属段 ＋ 使用免责声明全文」两段并存，视觉上是两段免责连排、像重复。
+    定案改为**只留报告段**（本报告仅基于文本字面表述…以现行有效版本为准）；
+    `DISCLAIMER_USAGE`（本技能为 AI 法律辅助工具…）**只用于对话**（步骤 0.0 首尾各一次），不再进报告头。
+    报告段可用 spec.disclaimer 覆盖。
     """
     d = spec.get("disclaimer") or DISCLAIMER_REPORT
-    r = doc.add_paragraph().add_run("免责声明：" + d); r.italic = True; r.font.size = Pt(9)
-    r2 = doc.add_paragraph().add_run(DISCLAIMER_USAGE); r2.italic = True; r2.font.size = Pt(9)
+    # 报告段改用「使用免责声明」同款样式：红色＋加粗＋正体＋正文字号（去斜体去 9pt 小号）
+    r = doc.add_paragraph().add_run("免责声明：" + d)
+    r.font.color.rgb = NOTICE_RED
+    r.bold = True
+    r.italic = False
 
-# ---------- 第 10 类「模板版」：撰写合同模板（见 drafting-guide.md）与 转模板（第十七节）两条链路共用 ----------
+# ---------- 第 11 类「模板版」：撰写合同模板（见 drafting-guide.md）与 转模板（第十七节）两条链路共用 ----------
 # spec.template 结构（全部可选，缺哪一项就少哪一节，不会报错）：
 #   {"name": "模板名称",
 #    "placeholders": [{"name": "{{甲方全称}}", "meaning": "…", "example": "…", "required": true}],
@@ -1023,15 +1067,23 @@ def doc_redline(spec):
     return doc
 
 def doc_clean(spec):
-    """4 清洁版：零批注（可能发对方），类型信息只进文档属性与文件名。"""
+    """4 清洁版：零批注（可能发对方），类型信息只进文档属性与文件名。
+
+    正文取 clean_full_text()：完整合同（未改条款原样保留），不是改动条款清单。
+    完整性闸在 main() 统一预检；此处再取一次文本，取不到即拒绝出件（不静默降级）。
+    """
     _sd = from_source_docx(spec, "clean")
     if _sd is not None:
         return set_meta(_sd, spec, "clean")
+    full, err = clean_full_text(spec)
+    if err:
+        print("[make-docx] 清洁版完整性闸：%s——拒绝出件（退码 2）。" % err, file=sys.stderr)
+        sys.exit(2)
     doc = Document(); add_title(doc, title(spec))
     set_meta(doc, spec, "clean")
-    for c in clauses(spec):
-        add_clause_title(doc, c.get("heading", ""))
-        apply_role(doc.add_paragraph(c.get("revised") or c.get("original") or ""), "body")
+    for line in full.splitlines():
+        if line.strip():
+            apply_role(doc.add_paragraph(line.strip()), "body")
     return doc
 
 def _report_section_block(doc, sec):
@@ -1077,7 +1129,8 @@ def doc_report(spec):
                     "QUASI_A": "准原稿A（有版式线索，已尽量贴近原稿版式重建）",
                     "QUASI_B": "准原稿B（无版式线索，按模板重建）",
                     "CONTENT_ONLY": "内容保真（内容已处理，版式不保证）",
-                    "NEWDOC": "新建文书（不适用版式保真）"}
+                    "NEWDOC": "新建文书（不适用版式保真）",
+                    "PDF_INPLACE": "PDF原稿批注（在原 PDF 上标注，原文字未改）"}
         doc.add_heading("附：本次交付物保真说明", level=2)
         for _slug in TYPE_ORDER:
             if _slug not in TIER_LEDGER:
@@ -1202,40 +1255,12 @@ def _file_kind(path):
     return "other"
 
 
-def _convert_to_docx(path):
-    """LibreOffice 无头模式把 .doc/.wps/.rtf/.odt 转成 .docx；返回 (新路径, 失败原因)。"""
-    global _CONV_TMP
-    import subprocess, tempfile
-    if _cfgmod and not _cfgmod.tool_available(_CFG, "soffice"):
-        return "", "未检测到 LibreOffice"
-    outdir = _CONV_TMP or tempfile.mkdtemp(prefix="dcc-src-")
-    _CONV_TMP = outdir
-    try:
-        os.makedirs(outdir, exist_ok=True)
-    except OSError as e:
-        return "", "临时目录不可写（%s）" % str(e)[:60]
-    target = os.path.join(outdir, os.path.splitext(os.path.basename(path))[0] + ".docx")
-    # 先删旧件：同名残留会让「本次转换失败」被上一次的产物冒充成成功
-    try:
-        if os.path.exists(target):
-            os.remove(target)
-    except OSError:
-        pass
-    cmd = [SOFFICE, "-env:UserInstallation=file://" + os.path.join(outdir, "lo-profile"),
-           "--headless", "--convert-to", "docx", "--outdir", outdir, path]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=PDF_TIMEOUT)
-    except Exception as e:
-        return "", "转换进程失败（%s）" % str(e)[:60]
-    if os.path.exists(target) and os.path.getsize(target) > 0:
-        return target, ""
-    tail = ((r.stderr or "") + (r.stdout or "")).strip().replace("\n", " ")[:80]
-    return "", "LibreOffice 未产出 .docx（返回码 %s%s）" % (r.returncode, "：" + tail if tail else "")
-
-
 def prepare_source(path):
-    """原稿格式预读：按文件头定格式 → .docx 直接用／老格式转 .docx／不行给出人话原因。
+    """原稿格式预读：按文件头定格式 → .docx 直接用／老格式直接拒绝（提示自转）／不行给出人话原因。
+
+    2026-12-14：`_convert_to_docx`（LibreOffice 转 .doc→.docx）已随老格式停收一并删除；
+    soffice 在本技能里只保留「导出 PDF」一个用途（在 format-engine）。
+
 
     返回可用 `.docx` 路径（不可用返回空串）；过程与原因记在 SRC_PROBE，供各处降级标注引用。
     **同一路径只做一次**：转一次 Word 要几秒，六类交付物各转一遍纯属浪费。
@@ -1266,15 +1291,9 @@ def prepare_source(path):
                                "或扩展名标错）")
         return ""
     if kind == "ole2":
-        conv, why = _convert_to_docx(path)
-        if conv:
-            SRC_PROBE["path"] = conv
-            SRC_PROBE["note"] = ("原稿是 Word 97-2003 二进制格式（%s），已用 LibreOffice 转成 .docx 做底"
-                                 "——转换只换容器不改文字，表格/图片/页眉页脚一并带来；"
-                                 "若版式异常复杂，建议使用者另存为 .docx 后重跑" % (ext or ".doc"))
-            return conv
-        SRC_PROBE["reason"] = ("原稿是 Word 97-2003 二进制格式（%s），本机转不成 .docx：%s"
-                               % (ext or ".doc", why))
+        # 2026-12-14：老格式不再接收，LibreOffice 转换设计一并移除（soffice 只留作导出 PDF）。
+        SRC_PROBE["reason"] = ("原稿是 Word 97-2003 二进制格式（%s）——老格式已不再接收；"
+                               "请用 Word／WPS「另存为」.docx 后再重跑" % (ext or ".doc"))
         return ""
     SRC_PROBE["reason"] = "无法识别的文件格式（既不是 .docx 也不是 .doc）%s" % (("：" + ext) if ext else "")
     return ""
@@ -1328,16 +1347,16 @@ def _replace_para_text(p, text):
 
 
 def _source_lines(spec, kind):
-    """三类交付物的目标文本行：clean=改后条文、original=原文、masked=原文脱敏。"""
+    """三类交付物的目标文本行：clean=改后全文、original=原文、masked=原文脱敏。
+
+    clean 取 clean_full_text()：以原文全文为底逐条应用修订，未改条款原样保留
+    （本次修缺——旧实现只拼 clauses，只列改动条款、丢掉未改条款）。
+    """
     if kind == "clean":
-        lines = []
-        for c in clauses(spec):
-            h = (c.get("heading") or "").strip()
-            if h:
-                lines.append(h)
-            lines.append((c.get("revised") or c.get("original") or "").strip())
-        lines = [x for x in lines if x]
-        return lines or [x for x in original_text(spec).splitlines() if x.strip()]
+        full, err = clean_full_text(spec)
+        if err or not (full or "").strip():
+            return []          # main() 已预检拦截；此处返回空让调用方回退/阻断
+        return [x.strip() for x in full.splitlines() if x.strip()]
     text = original_text(spec)
     if kind == "masked" and _d is not None:
         text, _, _ = _d.mask_text(text, MASK_TYPES, True)
@@ -1525,9 +1544,9 @@ def from_source_docx_rev(spec, kind):
               file=sys.stderr)
         sys.exit(2)
 
-    # C 档（2026-12-18）：格式指纹——注入前后「拒绝全部修订」视图 run/rPr/软换行/制表 逐项须相等。
+    # C 档（2026-12-18）：格式指纹——注入前后「拒绝全部修订」视图的 run/rPr/软换行/制表 逐项须相等。
     # 抓的是「文字对但格式坏」的回归（下划线被并掉、软换行被吞、碎 run 被重组）。
-    # 只对 tracked 做；redline 是纯格式改色，指纹天然会变，不适用本口径。
+    # 2026-12-18：只对 tracked 做；redline 是纯格式改色，指纹天然会变（下划线/颜色变了），不适用本口径。
     if kind == "tracked":
         _badfp = verify_format_fingerprint(paras, snaps_fp)
         if _badfp:
@@ -1683,10 +1702,12 @@ def _tpl_switches(spec):
 
 
 def tpl_gate(spec):
-    """模板版出件前的硬闸：占位符登记是否齐、必填是否填实、条件段是否定案、版本是否有留痕。
+    """模板版出件前的硬闸：占位符登记是否齐、条件段是否成对、开关是否给值、版本是否有留痕。
 
-    走 tpl-engine（纯标准库，不联网）。**不过就拦住不出件**——模板缺版本号或必填没填，
-    带病出件的后果是使用者拿着半成品签合同，比不出件坏得多。
+    走 tpl-engine（纯标准库，不联网）。**不过就拦住不出件**——模板缺版本号或条件段不成对，
+    带病出件的后果是使用者拿着一份来源不明的模板签合同，比不出件坏得多。
+    **不查「必填是否填实」**：模板版产物按设计就保留 `{{占位符}}`（见 tpl_body 注释），
+    要求填实等于让它出不来；必填填实属**套用**那一路（tpl-engine `use_template()`）。
     返回 (ok, info, errors, warnings)。
     """
     mod = _tpl_engine()
@@ -1694,7 +1715,7 @@ def tpl_gate(spec):
         # 引擎自身不可用时不拦出件，但要明说——静默降级等于没有这道闸
         return True, {}, [], ["模板引擎未加载，本次未做占位符与版本校验"]
     try:
-        r = mod.check(spec, _tpl_switches(spec), filling=True)
+        r = mod.check(spec, _tpl_switches(spec), filling=False)
     except Exception as ex:
         return False, {}, ["模板校验异常：%s" % ex], []
     return (not r["errors"]), r.get("info") or {}, r["errors"], r["warnings"]
@@ -1819,19 +1840,19 @@ DOC_GEN = {
 def main():
     global REVIEWER, ROUND, TS, SOURCE, SOURCE_DOCX, RAW_SOURCE_DOCX
     global CURRENT_TIER, CURRENT_TIER_REASON, CURRENT_SRC_KIND, TIER_LEDGER
-    ap = argparse.ArgumentParser(description="文档合规审查交付物产出（10 类型，审查人由使用者填、三次不填落兜底署名；类型以勾选框多选、一次全部显示供用户勾选）")
+    ap = argparse.ArgumentParser(description="文档合规审查交付物产出（11 类型，审查人由使用者填、三次不填落兜底署名；类型以勾选框多选、一次全部显示供用户勾选）")
     ap.add_argument("spec")
     ap.add_argument("--out", default=None, help="输出目录（用户显式指定，最高优先；不给则自动：输入物所在目录可写→原路返回，否则兜底 <工作根目录>\\输出）")
     ap.add_argument("--subdir", default=None, help="输出目录下再建子文件夹（按合同归档用）")
     ap.add_argument("--reviewer", default=None, help="审查人名称（由使用者填；未提供时交互追问三次，仍空则署「%s」）" % REVIEWER_FALLBACK)
     ap.add_argument("--round", default=None); ap.add_argument("--ts", default=None)
     ap.add_argument("--types", default=None,
-                    help="逗号分隔：tracked,reportc,report,clean,redline,masked,original,diff,compare,template（默认 1 一类（修订版）；全部 10 类请显式列出；亦可写中文类型名）")
+                    help="逗号分隔：tracked,reportc,report,clean,redline,pdfmark,masked,original,diff,compare,template（默认 1 一类（修订版）；全部 11 类请显式列出；亦可写中文类型名；pdfmark 为 PDF 专属，需 PDF 原稿，否则降级为 redline）")
     # v3.25.7：默认值改哨兵 None，为的是能区分「用户没指定」与「用户显式写了 docx」。
     # 二者结果相同（都只出 WORD），但前者必须留一句提示——缺省不许不声不响。
     # 真正的兜底值在 FORMAT_FALLBACK 常量，门禁按它而不是按 default 守文档一致性。
     ap.add_argument("--formats", default=None,
-                    help="逗号分隔：docx,md,excel,pdf,html,pptx,mindmap,image（不写则仅 docx；PDF 由 docx 转换；HTML 由 md 转换，加 --html-online 出在线增强版；PPT 仅 3/8/9 报告讲解类；思维导图默认出 SVG，加 --mindmap-html/--mindmap-png 追加折叠树/PNG，覆盖 3/8/9/10 四类；图片 6 种见 --image-formats，覆盖 3/8/9/10 四类）")
+                    help="逗号分隔：docx,md,excel,html,pptx,mindmap,image（不写则仅 docx；PDF 已停用自动导出，改由 HTML 右上角「打印/存 PDF」；HTML 由 md 转换，加 --html-online 出在线增强版；PPT 仅 3/8/9 报告讲解类；思维导图默认出 SVG，加 --mindmap-html/--mindmap-png 追加折叠树/PNG，覆盖 3/8/9/10 四类；图片 6 种见 --image-formats，覆盖 3/8/9/10 四类）")
     # v3.32.0 image 家族的子格式开关。**必须排在 --formats 之后**：
     # check.py 的数字口径守卫用 `'"--formats".*?help="逗号分隔：([a-z,]+)'` 惰性匹配，
     # 且跨行（re.S）——若把本参数插在 --formats 之上，help 串里的 "png,jpg,..." 会被
@@ -1970,6 +1991,19 @@ def main():
         print("[make-docx] 提示：忽略无法识别的类型名 %s（可用 slug：%s）" % (",".join(unknown), ",".join(TYPE_ORDER)))
     if not types:
         print("[make-docx] 错误：--types 未包含任何有效类型。"); sys.exit(2)
+    # 清洁版完整性闸（本次修缺，硬阻断·生成前预检）：
+    # 清洁版是「发给对方的完整合同」。旧实现只遍历 clauses，spec 只登记改动条款时，
+    # 未改条款整段丢失，出的是残缺件（使用者实测：交付件只剩被改的几条）。
+    # 有 original_text 全文 → 以全文为底应用修订，完整出件；
+    # 仅 clauses → 无从还原未改条款，拒绝出件（退码 2），不许拿残缺文本冒充完整合同。
+    if "clean" in types:
+        _clean_text, _clean_err = clean_full_text(spec)
+        if _clean_err:
+            print("[make-docx] 清洁版完整性闸：%s" % _clean_err, file=sys.stderr)
+            print("[make-docx] 错误：清洁版拒绝出件（退码 2）。审查场景请补 spec.original_text 全文"
+                  "（未改条款也要在里面）；起草新合同（clauses 即全文）请设 spec.clean_full=true 显式声明。"
+                  "只登记改动条款又未声明的 spec，出不了完整清洁版。", file=sys.stderr)
+            sys.exit(2)
     # 修订版→红线标记修订版 降级链（仅「未提供可用 .docx 原稿」触发，详见 SKILL.md「修订类两种形态」）：
     # 选了 1 修订版但本次未提供可用 .docx 原稿时，1 自动降级为 5 红线标记修订版，
     # 差异在干净文本上以删除线/下划线标出；降级须显式提示，不静默。
@@ -1980,6 +2014,23 @@ def main():
             types.append("redline")
         print("[make-docx] 降级：修订版（1）未提供可用 .docx 原稿，自动降级为红线标记修订版（5）；"
               "审查意见报告等其余类型不受影响")
+    # PDF 原稿批注版（6/F）降级链——只有原稿是真 PDF 才走独立脚本就地标注；
+    # 否则（非 PDF / 未提供原稿）降级为红线标记修订版（5），与修订版的降级口径一致、显式提示。
+    PDFMARK_IS_PDF = bool(RAW_SOURCE_DOCX) and os.path.splitext(RAW_SOURCE_DOCX)[1].lower() == ".pdf" \
+        and os.path.isfile(RAW_SOURCE_DOCX)
+    PDFMARK_PENDING = False
+    if "pdfmark" in types:
+        if PDFMARK_IS_PDF:
+            PDFMARK_PENDING = True   # 保留在 types（档位台账要记 F），主循环拦截、循环后单独调脚本
+            print("[make-docx] 已识别 PDF 原稿：类型 6（PDF 原稿批注版）将由 pdf-annotate.py 在原 PDF 上就地标注"
+                  "（上面「原稿不可用」指 .docx 做底不可用，与本类无关）。")
+        else:
+            _has_redline = "redline" in types
+            types = [t for t in types if t != "pdfmark"]
+            if not _has_redline:
+                types.append("redline")
+            print("[make-docx] 降级：PDF 原稿批注版（6）未收到 PDF 原稿（--source-docx 非 .pdf），"
+                  "自动降级为红线标记修订版（5）；其余类型不受影响")
     # v3.25.7：区分「没指定」与「显式写了 docx」——结果一样，但前者要留提示。
     fmt_explicit = a.formats is not None
     fmts = [f.strip().lower() for f in (a.formats or FORMAT_FALLBACK).split(",") if f.strip()]
@@ -1987,6 +2038,10 @@ def main():
     if bad:
         print("[make-docx] 提示：忽略无法识别的格式名 %s（可用：%s）"
               % (",".join(bad), ",".join(FORMAT_ALL)))
+        if "pdf" in bad:
+            # 2026-12-14：PDF 自动导出已停用（原靠 LibreOffice），改由 HTML 打印
+            print("[make-docx] 提示：PDF 已停用自动导出——请用 HTML 交付物右上角「打印 / 存 PDF」，"
+                  "或把 docx 用 Word 另存为 PDF。")
         fmts = [f for f in fmts if f in FORMAT_ALL]
     if not fmts:
         print("[make-docx] 错误：--formats 至少包含 %s 之一。" % " / ".join(FORMAT_ALL)); sys.exit(2)
@@ -2039,6 +2094,12 @@ def main():
             sys.exit(2)
     made, docx_paths, TIER_LEDGER = [], [], {}   # TIER_LEDGER: slug → (tier, reason)（§3.3 注记与 §3.5 汇总共用）
     for t in types:
+        if t == "pdfmark":
+            # PDF 原稿批注版：不走 docx 重建，档位入账后跳过常规链路；实际出件在循环后由 pdf-annotate.py 承担。
+            _tier, _reason, _skind = resolve_tier(t, _probe, {t: "ok"})
+            TIER_MAP[t] = _tier
+            TIER_LEDGER[t] = (_tier, _reason)
+            continue
         if t in ("original", "masked") and not original_text(spec):
             print(f"[make-docx] 跳过 {SLUGS[t]}：spec 缺少 original_text。"); continue
         if "docx" in fmts:
@@ -2083,19 +2144,47 @@ def main():
                 html_page(t, spec, md_to_html(mark_placeholder_md(MD_GEN[t](spec, _ctx))), _ctx,
                           online=a.html_online)); made.append(name)
         if "excel" in fmts:
-            wb = DOC_EXCEL_GEN[t](spec)
+            # 清洁版单列解包：xl_clean 返回 (wb, err)，其余类型返回 wb。
+            # Excel 清洁版与 docx/md 同源（同一份 clean_full_text）——缺全文时
+            # 须拒绝出件，不许静默出「只有改动条款」的残缺表。
+            if t == "clean":
+                wb, _xerr = DOC_EXCEL_GEN[t](spec)
+                if _xerr:
+                    print("[make-docx] Excel 清洁版拒绝出件（退码 2）：%s" % _xerr, file=sys.stderr)
+                    sys.exit(2)
+            else:
+                wb = DOC_EXCEL_GEN[t](spec)
             if wb is None:
                 print("[make-docx] 提示：未安装 openpyxl，跳过 Excel 导出（pip install openpyxl 后重跑）。")
             else:
                 _xp = _release_dedup(os.path.join(a.out, outname(t, "xlsx", tier=TIER_MAP.get(t, "")))); name = os.path.basename(_xp); wb.save(_xp); made.append(name)
+    # PDF 原稿批注版（6/F）——循环后单独调 pdf-annotate.py 在原 PDF 上分级标注+批注。
+    # 非 PDF 原稿已在前面降级为 redline；这里只在 PDFMARK_PENDING 时执行。
+    if PDFMARK_PENDING:
+        _pa = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf-annotate.py")
+        _cmd = [sys.executable, _pa, RAW_SOURCE_DOCX, a.spec,
+                "--out", a.out, "--reviewer", REVIEWER or "LAWYER",
+                "--round", ROUND, "--ts", TS or ""]
+        try:
+            _r = _subprocess.run(_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if _r.stdout:
+                print(_r.stdout.rstrip())
+            if _r.returncode == 0:
+                _pdf_out = [ln.split("：", 1)[1].strip() for ln in (_r.stdout or "").splitlines()
+                            if ln.startswith("[pdf-annotate] 出件：")]
+                if _pdf_out:
+                    made.append(os.path.basename(_pdf_out[0]))
+            else:
+                print("[make-docx] 提示：PDF 原稿批注版出件未成功（退码 %s），"
+                      "可单独运行 pdf-annotate.py 排查：%s"
+                      % (_r.returncode, (_r.stderr or "").strip()[:160]))
+        except Exception as _e:
+            print("[make-docx] 提示：PDF 原稿批注版调用失败：%s" % str(_e)[:120])
     # 出循环后再算一次 ctx（档位台账此时才完整，供 docx 之外的家族使用）
     ctx = RenderCtx(reviewer=REVIEWER, round=ROUND, ts=TS, source=SOURCE,
                     tier_ledger=dict(TIER_LEDGER))
-    if "pdf" in fmts:
-        if "docx" not in fmts:
-            print("[make-docx] 提示：PDF 由 docx 转换，请在 --formats 中一并包含 docx；本次跳过 PDF。")
-        else:
-            made += export_pdf(docx_paths, a.out)
+    # 2026-12-14：PDF 自动导出（原 export_pdf → LibreOffice）已删除，改由 HTML 打印。
+    # 传入 --formats pdf 时在上面的「忽略无法识别的格式名」处提示，这里不再有分支。
     # v3.28.0：思维导图（一物两件）与 PPT 讲解版——覆盖集外的类型跳过并汇总提示，不许静默
     _pairs = [(t, TIER_MAP.get(t, "")) for t in types]
     if "mindmap" in fmts:
@@ -2138,7 +2227,7 @@ def main():
     for m in made: print("  -", m)
     # ---- v3.27.0 保真档位终端汇总（§3.5；第四外显渠道，无需选 2 也存在）----
     _TIER_CN = {"ORIGINAL": "原稿级", "QUASI_A": "准原稿A", "QUASI_B": "准原稿B",
-                "CONTENT_ONLY": "内容保真", "NEWDOC": "新建"}
+                "CONTENT_ONLY": "内容保真", "NEWDOC": "新建", "PDF_INPLACE": "PDF原稿批注"}
     _REQ3 = ("ORIGINAL_STRICT", "ORIGINAL_IF_AVAILABLE")
     _below = []   # (slug, tier, 有原稿可用)——硬性项未达原稿级
     if TIER_LEDGER:
