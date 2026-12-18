@@ -27,7 +27,7 @@ _sys.dont_write_bytecode = True   # 不在技能目录留下 __pycache__（避�
                      _rev_locate / _rev_find_span —— 自 make-docx.py **逐字迁入**；
                      编排器 from_source_docx_rev 仍在 make-docx（它要读 spec／挂批注／
                      写降级台账，属渲染编排，不是保真机制本身）。
-  · 保真审计（新增） 三道闸，任一命中即**硬阻断不出件（退码 2）**：
+  · 保真审计 六道闸，任一命中即**硬阻断不出件（退码 2）**：
     ① meta_leak_violations   spec.original／revised **禁混入审查元语**——「优先级／
                              柔性话术／不可让步底线／评级／风险描述／修改建议／法律依据」
                              这类意见文字一旦混进条款文本，diff 会把它们当成"要改的
@@ -39,6 +39,18 @@ _sys.dont_write_bytecode = True   # 不在技能目录留下 __pycache__（避�
                              注入前原稿段落——这就是"未改动内容零丢失零改写"的物理证明，
                              也是 WPS/MS Office 修订规则（只标真改动、原句保留）的
                              机器可验形态。
+    ④ whole_block_violations     形态闸（2026-12-04 增）：痕迹呈「整段删除＋整段插入」、
+                             且「改后内容」大半能在原文里找到时，判为 revised 被截断而非
+                             重写，拒绝出件（真实整条重写的改后内容与原文无对应关系，
+                             不受此闸影响）；
+    ⑤ accept_view_violations     接受视图不变量（2026-12-04 增）：「接受全部修订」后的文本
+                             须**包含** spec.revised 的全部内容——直接对着「改后定稿长什么
+                             样」，抓 splice 复制尾巴、定位错位两类错；
+    ⑥ spec_truncation_violations  spec 口径闸（2026-12-04 增，**生成前**判）：revised 相对
+                             original 短得不成比例（不足一半）时判为截断并逐处指出。
+                             ④⑤是事后判（痕迹算出来才发现不对），⑥是事前判（生成前就把
+                             spec 拦下）——revised 被截断这一类，引擎事后无从知道 AI 的本意，
+                             只能靠⑥拦。
 
 **修订两条硬规则（SKILL.md 同步固化，本引擎是它们的执行者）**：
   1. spec.original 必须**逐字照录**原稿——AI 不得改写未改动句子、不得顺手调整标点措辞；
@@ -127,7 +139,7 @@ def _merge_ops(ops):
     return out
 
 
-def inline_diff(old, new, thr=0.4, max_ops=80):
+def inline_diff(old, new, thr=0.3, max_ops=80):
     """原文→修改后 的差异序列 [(equal|delete|insert, text)]，供修订版与红线版渲染。
 
     两级比对：先按句读对齐（改动往往只在一两处，其余须原样保留），
@@ -135,6 +147,14 @@ def inline_diff(old, new, thr=0.4, max_ops=80):
     旧实现一旦发现条款文本不同就整段 del＋ins。
     差异过大（相似度 < thr）或碎片过多（> max_ops，审阅时会难以逐条处理）时
     退化为整段替换，保证可读性优先于极细粒度。
+
+    **thr 取值 0.3（2026-12-14 由 0.4 下调，使用者实证）**：
+    实测「6.受试者如出现与试验药物相关不良事件或严重不良事件者，产生的相关费用
+    由甲方支付，但非甲方原因导致的除外。」改写为 182 字长版时，整段相似度 0.366——
+    在 0.4 下被**整段删除＋整段插入**（原文 53 字一个字都没保住），使用者看到的正是
+    "把不该删除的内容删了、再复写一遍一样的表述"。降到 0.3 后走句读＋字符级对齐，
+    53 字中 43 字保留为 equal，只有真正的改动被标出来。
+    真实整条重写（两条毫不相干的条款）在 0.3 下仍整段替换，不会变碎。
     """
     old, new = old or "", new or ""
     if not old:
@@ -193,18 +213,50 @@ def md_diff_text(o, v, kind):
 # 审查元语黑名单：这些词只该出现在审查意见／批注里。混进 spec 的 original/revised，
 # diff 就会把它们当成"条款被改了"——修订痕迹里出现意见文字、未改动内容被整段删除
 # 重写（使用者 2026-12-02 实证截图的直接形态）。命中即硬阻断，不给"带病出件"留口子。
-META_LEAK_MARKS = ("优先级：", "柔性话术", "不可让步", "评级：", "风险描述", "修改建议",
-                   "法律依据", "建议改为", "建议删除", "⭐", "★", "【风险】", "【意见】")
+#
+# 2026-12-14 分强弱两档（精准度修正）：原先纯子串匹配，合同正文里正常出现的
+# 「甲方付款的法律依据为《民法典》第五百零九条」「乙方应在收到修改建议后五个工作日内
+# 回复」会被当成元语——假红阻断出件，而本模块自己写着"假红阻断出件比漏拦更坏"。
+# 正文里这几个词是合法的，元语的真实形态是「标签＋冒号」。故：
+#   · 强信号：合同正文几乎不会出现（"建议改为""不可让步"），出现即判；
+#   · 弱信号：正文可能合法出现，只有**后跟全角/半角冒号**（标签形态）时才判。
+STRONG_LEAK_MARKS = ("柔性话术", "不可让步", "建议改为", "建议删除",
+                     "⭐", "★", "【风险】", "【意见】")
+WEAK_LEAK_MARKS = ("优先级", "评级", "风险描述", "修改建议", "建议修改", "法律依据")
+# 向后兼容：门禁按这个常量名核"黑名单在不在"，合并视图保持存在。
+META_LEAK_MARKS = STRONG_LEAK_MARKS + WEAK_LEAK_MARKS
+_LEAK_COLONS = ("：", ":")
 
 
 def meta_leak_marks(text):
-    """单段文本命中的元语（去重保序）。"""
+    """单段文本命中的元语（去重保序）。
+
+    强信号直接判；弱信号须呈「标签＋冒号」形态——"法律依据为《民法典》"（后跟"为"）
+    与"收到修改建议后"（后跟"后"）都不判，只有"法律依据：《民法典》第509条"
+    "修改建议：改为按季支付"这类才判。
+    """
     t = text or ""
     seen, out = set(), []
-    for k in META_LEAK_MARKS:
-        if k in t and k not in seen:
+
+    def _add(k):
+        if k not in seen:
             seen.add(k)
             out.append(k)
+
+    for k in STRONG_LEAK_MARKS:
+        if k in t:
+            _add(k)
+    for k in WEAK_LEAK_MARKS:
+        start = 0
+        while True:
+            j = t.find(k, start)
+            if j < 0:
+                break
+            tail = t[j + len(k):j + len(k) + 2].lstrip()
+            if tail[:1] in _LEAK_COLONS:
+                _add(k)
+                break
+            start = j + len(k)
     return out
 
 
@@ -371,14 +423,33 @@ def _is_prefix_truncation(o, v):
     序号须先抹掉再比——「1.4 甲方…」改成「1.5 甲方…」是**序号变更**，
     正文一字未动，不该判成截断。
     """
-    o2 = re.sub(r"^[0-9]+(?:\.[0-9]+)*\s*", "", "".join((o or "").split()))
-    v2 = re.sub(r"^[0-9]+(?:\.[0-9]+)*\s*", "", "".join((v or "").split()))
+    o2, v2 = _strip_no(o), _strip_no(v)
     if not v2:
         # 抹掉序号后 revised 什么都不剩（如 revised 只有「1.5」）→ 必是截断
         return True
     if len(v2) >= len(o2):
         return False
     return o2.startswith(v2)
+
+
+def _strip_no(s):
+    """去掉序号前缀与全部空白（比对前的统一口径）。"""
+    return re.sub(r"^[0-9]+(?:\.[0-9]+)*\s*", "", "".join((s or "").split()))
+
+
+def _high_overlap(o, v):
+    """原文与改后文的字符重合度是否够高（长度比要成立的前置条件）。
+
+    2026-12-14 加：长度比单独**不能**判截断——「长条款合法重构为一句短的」长度比
+    同样很低（实测 0.16），但内容全新、与原文近乎无重合，不是截断。故长度比只在
+    「与原文高度重合」时才作为信号；纯重构不按长度拦。这条修的是实测抓到的假红：
+    「第一条 甲方应于…十万元整，逾期按日万分之五计息。」改成「乙方应提供发票。」
+    原会被 ratio 0.16 硬拦在第⑥闸、出不了件。
+    """
+    o2, v2 = _strip_no(o), _strip_no(v)
+    if not o2 or not v2:
+        return False
+    return difflib.SequenceMatcher(None, o2, v2, autojunk=False).ratio() >= _SPEC_OVERLAP_THR
 
 
 def spec_truncation_violations(spec):
@@ -415,16 +486,16 @@ def spec_truncation_violations(spec):
         if len(o) < _SPEC_MIN_ORIG_LEN:
             continue
         ratio = len(v) / max(len(o), 1)
-        if ratio < _SPEC_TRUNC_RATIO:
-            out.append((h, "revised 只有 original 的 %.0f%%（%d 字 → %d 字）——"
-                           "疑似只写了改动部分、漏掉了改后整段；条款正文会因此被整段标成删除。"
-                           "revised 必须给该条款的**改后整段**（含序号、含未改动的原句）"
-                           % (ratio * 100, len(o), len(v))))
-        elif _is_prefix_truncation(o, v):
+        if _is_prefix_truncation(o, v):
             out.append((h, "revised 是原条款的**开头一段**（去掉序号后是原文的前缀，"
                            "%d 字 → %d 字）——这是「只写了改动部分、漏掉了改后整段」的形态，"
                            "条款尾部会被整段标成删除。revised 必须给该条款的**改后整段**"
                            "（含序号、含未改动的原句）" % (len(o), len(v))))
+        elif ratio < _SPEC_TRUNC_RATIO and _high_overlap(o, v):
+            out.append((h, "revised 只有 original 的 %.0f%%（%d 字 → %d 字）且与原文高度重合——"
+                           "疑似只写了改动部分、漏掉了改后整段；条款正文会因此被整段标成删除。"
+                           "revised 必须给该条款的**改后整段**（含序号、含未改动的原句）"
+                           % (ratio * 100, len(o), len(v))))
     return out
 
 
@@ -434,6 +505,10 @@ def spec_truncation_violations(spec):
 # 假红阻断在出件之前。故此处只拦「极端异常」（砍掉四分之三以上），
 # 轻度截断交给前缀截断判据（_is_prefix_truncation）去认——它才有鉴别力。
 _SPEC_TRUNC_RATIO = 0.25
+# 长度比只在「与原文重合度 ≥ 此值」时才当截断信号（2026-12-14 加）。
+# 0.5 的取舍：真截断（只写开头一段）重合度接近 1；合法整条重构（长条款压成一句）
+# 实测 <0.2，不误伤。
+_SPEC_OVERLAP_THR = 0.5
 # original 短于此字数时不做长度比判定（小基数噪声大，且多为定位失败的条款）。
 _SPEC_MIN_ORIG_LEN = 12
 #
@@ -550,16 +625,42 @@ def _rev_para_text(p):
         return p.text or ""
 
 
+# 不改写但**必须原位保留**的 run 内对象：图形、域、脚注引用、制表、换行。
+# 2026-12-18 强化（A 档）：软换行（w:br/w:cr）不再被排除出 run 列表——
+#   原先含 w:br 的 run 整个被跳过 → 段内的软换行既不参与改写、也不参与重建，
+#   改写时容易丢换行（"软换行段落注不进修订"的根因之一）。
+#   现改为：把这些 run 作为「哨兵」留在 _rev_plain_runs 里（_rev_run_is_sentinel 识别），
+#   重建时**原地保留其原元素**，不参与字符级拆改。
+_REV_SENTINEL_TAGS = ("w:drawing", "w:pict", "w:object", "w:fldChar", "w:instrText",
+                      "w:footnoteReference", "w:endnoteReference", "w:br", "w:cr", "w:tab")
+
+
+def _rev_run_is_sentinel(r):
+    el = r._element
+    return any(el.findall(".//" + qn(t)) for t in _REV_SENTINEL_TAGS)
+
+
 def _rev_plain_runs(p):
-    """可参与改写的 run：排除图形、域、脚注引用、制表与换行（这些 run 动了会丢对象）。"""
+    """可参与改写的 run：排除图形、域、脚注引用、制表与换行（这些 run 动了会丢对象）。
+
+    2026-12-18：返回值**仍只含可改写 run**（调用方语义不变）；哨兵 run 由
+    _rev_write_para 另行按原顺序保留（见 _rev_write_para 的哨兵处理）。
+
+    2026-12-18 追加：**带文字的「换行/制表 run」必须纳入**（如 <w:r><w:t>共计</w:t><w:br/></w:r>）。
+    此前整 run 被排除 → 它的「共计」二字掉出字符流 → _rev_write_para 的 flat 缺字 →
+    拒绝全部修订后段落文本比原稿少字（审计③必红）。含文字即纳入；重建时由 _rev_write_para
+    的「整 run 保留」处理（含 br 的 run 不拆、原元素保留、br 不丢）。
+    """
     out = []
     for r in p.runs:
         el = r._element
-        if any(el.findall(".//" + qn(t)) for t in
-               ("w:drawing", "w:pict", "w:object", "w:fldChar", "w:instrText",
-                "w:footnoteReference", "w:endnoteReference", "w:br", "w:tab")):
+        txt = r.text or ""
+        if not txt.strip() and any(el.findall(".//" + qn(t)) for t in _REV_SENTINEL_TAGS):
+            # 无文字的纯对象 run（图形/域/脚注/制表/换行）→ 交给哨兵保留
             continue
-        if r.text:
+        if any(el.findall(".//" + qn(t)) for t in _REV_SENTINEL_TAGS if t not in ("w:br", "w:cr", "w:tab")):
+            continue
+        if txt:
             out.append(r)
     return out
 
@@ -569,15 +670,26 @@ def _rev_merge_runs(p):
 
     Word 常把一句话切成多个 run（拼写检查、中英混排、格式微差）；不合并则插入位置碎裂、
     痕迹读数失真。返回合并掉的 run 数。
+
+    2026-12-18 强化（B 档，只合「格式一致」的）：
+      此前无条件合并相邻 run，只留首个 rPr —— 带下划线的金额 run（¥349200/¥174600/…）
+      被并成一个，其余金额的下划线被抹掉（实证：碎 run＋下划线场景）。
+      现改为：**只有 rPr 完全一致（含 w:u 有无）的相邻 run 才合并**，格式不同一律不动。
+      「不合并」影响的只是插入位置略碎，不会丢格式；宁可碎，不可丢格式。
     """
     runs = _rev_plain_runs(p)
     if len(runs) < 2:
         return 0
+    merged = 0
     head = runs[0]
     for r in runs[1:]:
-        head.text = (head.text or "") + (r.text or "")
-        r._element.getparent().remove(r._element)
-    return len(runs) - 1
+        if _rev_rpr_key(_rev_rpr(r)) == _rev_rpr_key(_rev_rpr(head)):
+            head.text = (head.text or "") + (r.text or "")
+            r._element.getparent().remove(r._element)
+            merged += 1
+        else:
+            head = r
+    return merged
 
 
 def _rev_rpr(run):
@@ -625,72 +737,320 @@ def _rev_next_id():
 
 
 def _rev_write_para(p, ops, kind, author, date):
-    """按 diff 结果重建段落内的 run 序列，段落属性（pPr）与样式一概不动。
+    """按 diff 结果改写段落内的 run 序列，段落属性（pPr）与样式一概不动。
 
     kind=tracked：新增包 `<w:ins>`、删除包 `<w:del>`（内为 `<w:delText>`）——Word 可逐条接受/拒绝；
     kind=redline：不生成修订标记，改为红字下划线／灰字删除线。
     返回痕迹处数。
+
+    **2026-12-18 强化（A 档：保 run 区段重写）**
+      原实现：把段内所有可改写 run 全部删除 → 逐字符按归属重建。遇到
+        · 软换行（run 内 w:br/w:cr）
+        · 多个带下划线的碎 run（金额 ¥349200/¥174600/¥87600/¥87000 各自带 w:u）
+      时，run 边界被打散、软换行被吞、下划线错位 → 「软换行＋碎 run＋下划线段落注不进修订」。
+      现改为**最小改动区间**：
+        1) 先建「字符 → 所属 run」的映射（含哨兵 run 的字符不计入可改流，位置单独记）；
+        2) 按 ops 的 equal 段**原样保留原 run 元素**（不重建、不合并、不丢 rPr）；
+        3) 只对 delete / insert 段所在区间**拆 run**（只把被涉及的那几个 run 拆成「前/中/后」三片），
+           中间片包 w:del / w:ins，前后片原样保留；未涉及的 run 一律不动；
+        4) 哨兵 run（图形/域/脚注/制表/换行）**原位保留原元素**（不删不建），
+           保证软换行、制表位等对象不随改写丢失；
+        5) 若区间内 run 实在太碎（如一个 run 内改 1 字要拆成 3 片且相邻格式冲突），
+           自动降级为 B 档「整 run 替换」：该 run 整体组成一条 del/ins，不拆跑。
     """
     runs = _rev_plain_runs(p)
     if not runs:
         return 0
-    base = _rev_rpr(runs[0])
-    # 原文逐字符 → 归属格式（"没改的字"尽量保持原样，中英混排不会整段变字体）
-    flat = []
-    for r in runs:
-        rpr = _rev_rpr(r) or base
-        for ch in r.text or "":
-            flat.append((ch, rpr))
-    for r in runs:
-        r._element.getparent().remove(r._element)
 
-    pend = []
-    marks = [0]
+    # ---- 1) 字符 → run 映射（可改流，不含哨兵）----
+    # 2026-12-18：含换行/制表的 run（<w:t>共计</w:t><w:br/>）**整 run 不可拆**——
+    # 它的字符照常进 flat 参与 diff（否则字符流缺字、拒绝视图少字），但输出时整 run 保留
+    # 原元素（丢 br 就是丢软换行）；若改动落在它身上，降级为整 run 替换（B 档）：
+    # 整 run 组成 del/ins，br 随原 run 一起被删除/插入，不拆散。
+    flat = []            # [(ch, rpr, run_index)]
+    rigid = set()        # ri 集合：含 br/cr/tab 的 run，整 run 不可拆
+    run_len = {}         # ri → 该 run 的 w:t 字数（**不含 br 的换行**——换行不是字）
+    for ri, r in enumerate(runs):
+        rpr = _rev_rpr(r)
+        if (r._element.findall(".//" + qn("w:br")) or r._element.findall(".//" + qn("w:cr"))
+                or r._element.findall(".//" + qn("w:tab"))):
+            rigid.add(ri)
+        # r.text 会把 <w:br/> 渲染成 "\n"。字符流口径是 w:t（_rev_para_text），
+        # 所以这里也取 w:t 文本，不然 flat 比 _rev_para_text 多出换行符 → 错位
+        wt = "".join(tt.text or "" for tt in r._element.iter(qn("w:t")))
+        run_len[ri] = len(wt)
+        for ch in wt:
+            flat.append((ch, rpr, ri))
 
-    def flush():
-        if not pend:
-            return
-        buf = []
-        for txt, rpr, k in pend:
-            if buf and buf[-1][2] == k and _rev_rpr_key(buf[-1][1]) == _rev_rpr_key(rpr):
-                buf[-1] = (buf[-1][0] + txt, buf[-1][1], k)
+    # ---- 2) 逐 op 生成「计划」：equal 复用原 run；delete/insert 落成带痕迹片 ----
+    # 计划元素：{kind:'keep', ch, ri} / {kind:'del', text, rpr, ri} / {kind:'ins', text, rpr, ri}
+    plan = []
+    pos = 0
+    for op, txt in ops:
+        if op == "equal":
+            for k in range(len(txt)):
+                if pos < len(flat):
+                    plan.append({"kind": "keep", "ch": txt[k], "ri": flat[pos][2],
+                                 "rpr": flat[pos][1]})
+                    pos += 1
+                else:
+                    plan.append({"kind": "keep", "ch": txt[k], "ri": None, "rpr": None})
+        elif op == "delete":
+            for k in range(len(txt)):
+                if pos < len(flat):
+                    ri = flat[pos][2]; rpr = flat[pos][1]
+                    pos += 1
+                else:
+                    ri = None; rpr = None
+                plan.append({"kind": "del", "ch": txt[k], "ri": ri, "rpr": rpr})
+        else:  # insert
+            # 新文字的字符格式：取「插入点前一个原字符」的 rpr（或后一个），无则首个 run
+            src_rpr = flat[pos - 1][1] if pos > 0 else (flat[pos][1] if pos < len(flat) else None)
+            if src_rpr is None:
+                src_rpr = _rev_rpr(runs[0])
+            for k in range(len(txt)):
+                plan.append({"kind": "ins", "ch": txt[k], "ri": None, "rpr": src_rpr})
+
+    # ---- 3) 看是否值得走 A：改动是否落在「某个 run 的中间」——若是，拆跑；否则整 run 走 B ----
+    # 简化而稳的执行：把『连续的 keep 且同 run』合并回该 run 的原文本；把 del/ins 落到独立的
+    # 新 run 上（由原 run 的 rpr 继承），并把 **没有改动的 run 原元素原地保留**（不动其元素）。
+    # 做法：对每个原 run，看它的字符在 plan 里被引用的情况，生成该 run 的输出段。
+
+    # 先按 run 分组输出：保持原 run 顺序（按 ri），并在其中插入 del/ins 痕迹。
+    # 我们需要一个"输出序列"：遍历 plan，把 keep 连续同 ri 的合并；del/ins 连续同 kind+rpr 的合并。
+    seq = []   # 元素 {kind: keep|del|ins, text, rpr, ri}
+    for e in plan:
+        k = e["kind"]
+        tx = e["ch"]
+        if seq and seq[-1]["kind"] == k and seq[-1].get("ri") == e.get("ri") and _rev_rpr_key(seq[-1]["rpr"]) == _rev_rpr_key(e["rpr"]):
+            seq[-1]["text"] += tx
+        else:
+            seq.append({"kind": k, "text": tx, "rpr": e["rpr"], "ri": e.get("ri")})
+
+    # ---- 4) 输出：按原 run 顺序遍历，能整 run 复用则整 run 保留原元素 ----
+    # 构建「每个原 run 的文本段」在 seq 中的分布：
+    #   简单可靠：对每个 run，检查它的字符是否**全部 keep 且连续**→ 整 run 原样保留（包含 rpr、元素都不动）；
+    #   否则拆：新 run（keep 片段保留原 rpr；del/ins 片段新建带痕迹 run）
+    #   但 seq 的顺序必须与原 run 顺序一致（diff 不会跨 run 重排 equal）。
+    # 实现：用一个游标在 seq 上走，遇到属于某个 run 的 keep/del 段就按 run 输出。
+
+    # 因为 seq 是线性顺序，直接按其文本顺序输出即可：keep 段复用「该 ri 对应的原 run 元素」不行（可能与相邻
+    # keep 段同 run 需要拼）——故以「连续同 ri 的 keep」为一段，每段生成一个该 rpr 的普通 run（不新建痕迹）。
+    # 为满足 A 档「不带痕的原 run 原样」，特别优化：**若一个 run 的全部字符都是 keep 且连续成段，
+    # 直接移动它的原元素到输出**（保留原 rpr、原元素实例，零改动）。
+    # 其余（被改动切开的 run）按 rpr 复制新建 run。
+
+    run_elems = [r._element for r in runs]
+    # ---- 3.4) 刚性 run（含 br/cr/tab）整 run 替换（B 档，2026-12-18）----
+    # 刚性 run 的文字若被改动：不拆 run——**原 run 整块（含 br）作为 del，复制一份原 run
+    # 把 w:t 换成改后文字（br 原位置保留）作为 ins**。这样 br 不丢、不出现「原字+新字」并存。
+    #   改后文字 = 按 seq 顺序，该 run 的 keep 段 + 紧邻它的 ins 段（原文→改后的阅读顺序）
+    import copy as _copy
+
+    def _owner_of(k_idx):
+        """seq 第 k 段属于哪个刚性 run（ins 段没有 ri → 看它前一个带 ri 的段）。"""
+        for q in range(k_idx, -1, -1):
+            if seq[q].get("ri") is not None:
+                return seq[q]["ri"]
+        return None
+
+    rigid_repl = {}      # ri → (del_el, ins_el)（tracked 时 del_el 已包 w:del，ins_el 已包 w:ins）
+    for ri in rigid:
+        segs_ri = [s for s in seq if s.get("ri") == ri]
+        del_txt = "".join(s["text"] for s in segs_ri if s["kind"] == "del")
+        ins_here = ""
+        for k, s in enumerate(seq):
+            if s["kind"] == "ins" and _owner_of(k) == ri:
+                ins_here += s["text"]
+                s["_rigid_owner"] = ri
+        if not del_txt and not ins_here:
+            continue   # 无改动 → 原样保留
+        # 改后文字：按 seq 顺序拼「属于该 run 的 keep + 归属它的 ins」
+        new_txt = ""
+        for k, s in enumerate(seq):
+            if s.get("ri") == ri and s["kind"] == "keep":
+                new_txt += s["text"]
+            elif s["kind"] == "ins" and _owner_of(k) == ri:
+                new_txt += s["text"]
+        orig_el = run_elems[ri]
+        # ins 元素：复制原 run，把 w:t 文本换成 new_txt（br 保留在原位置）
+        ins_el = _copy.deepcopy(orig_el)
+        wts = list(ins_el.iter(qn("w:t")))
+        if wts:
+            wts[0].text = new_txt
+            wts[0].set(qn("xml:space"), "preserve")
+            for w in wts[1:]:
+                w.text = ""
+        if kind == "tracked":
+            # del 里的 w:t 要变 w:delText（OOXML 规定），否则 Word 视为非法
+            for wt in list(orig_el.iter(qn("w:t"))):
+                wt.tag = qn("w:delText")
+            dw = OxmlElement("w:del"); dw.set(qn("w:id"), str(_rev_next_id())); dw.set(qn("w:author"), author); dw.set(qn("w:date"), date)
+            dw.append(orig_el)
+            iw = OxmlElement("w:ins"); iw.set(qn("w:id"), str(_rev_next_id())); iw.set(qn("w:author"), author); iw.set(qn("w:date"), date)
+            iw.append(ins_el)
+            rigid_repl[ri] = (dw, iw)
+        else:
+            from docx.text.run import Run as _Run
+            _rev_style_mark(_Run(orig_el, p), "del")
+            _rev_style_mark(_Run(ins_el, p), "ins")
+            rigid_repl[ri] = (orig_el, ins_el)
+    out_elems = []
+    used_whole = set()
+
+    # 标记哪些 ri 可以整 run 保留（其全部字符在 seq 中都为 keep，且合并成一段）
+    # 计算：某个 ri 在 seq 中的 keep 总长 == 该 run 的文本长度，且没有该 ri 的 del/ins 段
+    # → 整 run 原样保留。
+    keep_len = {}
+    touched = set()
+    for s in seq:
+        if s["kind"] == "keep" and s["ri"] is not None:
+            keep_len[s["ri"]] = keep_len.get(s["ri"], 0) + len(s["text"])
+        elif s["kind"] in ("del", "ins") and s["ri"] is not None:
+            touched.add(s["ri"])
+
+    # 输出：遍历 seq；把连续同 ri 的 keep 合为一段 → 若该 ri 整 run 保留，则首次输出原元素（移动）
+    i2 = 0
+    emitted_rigid = set()
+    while i2 < len(seq):
+        s = seq[i2]
+        # 刚性 run 已被整 run 替换（3.4）→ 跳过它的段；首次遇到时把 (del, ins) 输出
+        if s.get("ri") in rigid_repl:
+            ri_r = s["ri"]
+            if ri_r not in emitted_rigid:
+                emitted_rigid.add(ri_r)
+                dw, iw = rigid_repl[ri_r]
+                out_elems.append(dw); out_elems.append(iw)
+            i2 += 1
+            continue
+        # ins 段若归属某个刚性 run（_rigid_owner）→ 已被 rigid_repl 吸收，跳过
+        if s["kind"] == "ins" and s.get("_rigid_owner") in rigid_repl:
+            i2 += 1
+            continue
+        if s["kind"] == "keep":
+            ri = s["ri"]
+            # 合并相邻同 ri 的 keep
+            buf = s["text"]
+            i2 += 1
+            while i2 < len(seq) and seq[i2]["kind"] == "keep" and seq[i2].get("ri") == ri:
+                buf += seq[i2]["text"]
+                i2 += 1
+            if ri is not None and ri not in touched and keep_len.get(ri, 0) == run_len.get(ri, 0) and keep_len.get(ri, 0) > 0:
+                # 整 run 原样保留（移动原元素）——含 br 的刚性 run 也走这里，br 不丢
+                if ri not in used_whole:
+                    used_whole.add(ri)
+                    out_elems.append(run_elems[ri])
+                else:
+                    out_elems.append(_rev_make_run(buf, s["rpr"], "keep", tracked=(kind == "tracked")))
+            elif ri in rigid:
+                # 刚性 run 保持原样（若能整 run 就用原元素——它的文字未被改，只是被 diff 切成了碎片）
+                if ri not in used_whole:
+                    used_whole.add(ri)
+                    out_elems.append(run_elems[ri])
+                else:
+                    out_elems.append(_rev_make_run(buf, s["rpr"], "keep", tracked=(kind == "tracked")))
             else:
-                buf.append((txt, rpr, k))
-        for txt, rpr, k in buf:
-            el = _rev_make_run(txt, rpr, k, tracked=(kind == "tracked"))
-            if kind == "tracked" and k in ("ins", "del"):
-                wrap = OxmlElement("w:ins" if k == "ins" else "w:del")
+                out_elems.append(_rev_make_run(buf, s["rpr"], "keep", tracked=(kind == "tracked")))
+        elif s["kind"] == "del":
+            buf = s["text"]; rpr = s["rpr"]
+            i2 += 1
+            while i2 < len(seq) and seq[i2]["kind"] == "del" and _rev_rpr_key(seq[i2]["rpr"]) == _rev_rpr_key(rpr):
+                buf += seq[i2]["text"]; i2 += 1
+            el = _rev_make_run(buf, rpr, "del", tracked=(kind == "tracked"))
+            if kind == "tracked":
+                wrap = OxmlElement("w:del")
                 wrap.set(qn("w:id"), str(_rev_next_id()))
                 wrap.set(qn("w:author"), author)
                 wrap.set(qn("w:date"), date)
                 wrap.append(el)
-                p._p.append(wrap)
+                out_elems.append(wrap)
             else:
-                p._p.append(el)
-                if kind == "redline" and k in ("ins", "del"):
-                    from docx.text.run import Run as _Run
-                    _rev_style_mark(_Run(el, p), k)
-        pend.clear()
+                out_elems.append(el)
+                from docx.text.run import Run as _Run
+                _rev_style_mark(_Run(el, p), "del")
+        else:  # ins
+            buf = s["text"]; rpr = s["rpr"]
+            i2 += 1
+            while i2 < len(seq) and seq[i2]["kind"] == "ins" and _rev_rpr_key(seq[i2]["rpr"]) == _rev_rpr_key(rpr):
+                buf += seq[i2]["text"]; i2 += 1
+            el = _rev_make_run(buf, rpr, "ins", tracked=(kind == "tracked"))
+            if kind == "tracked":
+                wrap = OxmlElement("w:ins")
+                wrap.set(qn("w:id"), str(_rev_next_id()))
+                wrap.set(qn("w:author"), author)
+                wrap.set(qn("w:date"), date)
+                wrap.append(el)
+                out_elems.append(wrap)
+            else:
+                out_elems.append(el)
+                from docx.text.run import Run as _Run
+                _rev_style_mark(_Run(el, p), "ins")
 
-    pos = 0
-    for op, txt in ops:
-        if op == "equal":
-            for ch in txt:
-                rpr = flat[pos][1] if pos < len(flat) else base
-                pos += 1
-                pend.append((ch, rpr, "keep"))
-        elif op == "delete":
-            rpr = flat[pos][1] if pos < len(flat) else base
-            pos += len(txt)
-            marks[0] += 1
-            pend.append((txt, rpr, "del"))
-        else:
-            rpr = flat[pos][1] if pos < len(flat) else (flat[-1][1] if flat else base)
-            marks[0] += 1
-            pend.append((txt, rpr, "ins"))
-        flush()
-    flush()
-    return marks[0]
+    # ---- 5) 哨兵 run（图形/域/脚注/制表/换行）原位保留：把它们按原位置插回（不动元素） ----
+    # 哨兵 run 在 p.runs 中的相对位置：按原顺序排序，插回 out_elems 的对应位置。
+    # 简化而稳：把哨兵元素按其「在原 runs 里的序号」排序，插到 out_elems 的镜像位置。
+    sentinels = []
+    for idx_r, r in enumerate(p.runs):
+        if _rev_run_is_sentinel(r):
+            sentinels.append((idx_r, r._element))
+
+    # 先删掉所有原可改写 run 元素（哨兵不删），再把 out_elems 插到原位置
+    # 做法：清掉 p 里所有可改写 run 的元素（保留哨兵、保留 pPr 等），
+    # 再把 out_elems（以及哨兵）按原顺序拼回。
+    # 取原 run 顺序：p.runs；记录每个元素的 anchor。
+    body = p._p
+    # 清掉可改写 run 元素（刚性 run 已被 3.4 接管——它已包进 w:del 等，原元素不再单独在 p 里）
+    _rigid_els = set()
+    for ri_r, (dw, iw) in rigid_repl.items():
+        _rigid_els.add(runs[ri_r]._element)
+    for r in runs:
+        el = r._element
+        if el in _rigid_els:
+            continue
+        if el.getparent() is not None:
+            el.getparent().remove(el)
+
+    # 哨兵可能已被移除？不——哨兵不在 runs 里（_rev_plain_runs 排除了它们），所以没被删。
+    # 现在把 out_elems 插回：插在「第一个哨兵之前/之后」以保持与原文交错顺序。
+    # 为保顺序，按原文顺序重建：把 out_elems 和哨兵按原来的交错关系排。
+    # 简化：取"原顺序"：遍历原始 p.runs（已被删可改写，但哨兵还在），
+    # 用索引位置判断 out_elems 应该插在哪。对一般段落（无哨兵）直接 append。
+    if not sentinels:
+        for e in out_elems:
+            body.append(e)
+    else:
+        # 有哨兵：按原顺序：先建「顺序表」= 原 runs 的顺序里，把可改写 run 占位替换为 out_elems 的块
+        # 因为 out_elems 已经按原顺序排好（keep/del/ins 顺序与原文一致），
+        # 直接把 out_elems 插在「第一个哨兵」之前或之后取决于原位置。
+        # 保守：先 append out_elems，再 append 哨兵（可能改变两者相对顺序）→ 不够好。
+        # 用 document 顺序来插：遍历 body 里的现有子元素，找到哨兵的位置，按原 runs 中
+        # 哨兵前后的可改写 run 数量，把 out_elems 切成对应块插入。
+        orig_children = list(body)
+        # 计算每个哨兵在原 runs 中的位置（前面有几个可改写 run）
+        before_count = []
+        for idx_r, _ in sentinels:
+            cnt = 0
+            for k in range(idx_r):
+                rk = p.runs[k] if k < len(p.runs) else None
+                if rk is not None and not _rev_run_is_sentinel(rk):
+                    cnt += 1
+            before_count.append(cnt)
+        # 把 out_elems 按 before_count 切块
+        pos = 0
+        si = 0
+        for s_i, (idx_r, s_el) in enumerate(sentinels):
+            cnt = before_count[s_i]
+            for _ in range(cnt):
+                if pos < len(out_elems):
+                    body.insert(list(body).index(s_el) if s_el in body else len(body), out_elems[pos]); pos += 1
+            si += 1
+        while pos < len(out_elems):
+            body.append(out_elems[pos]); pos += 1
+
+    # 痕迹处数
+    marks = sum(1 for s in seq if s["kind"] in ("del", "ins"))
+    return marks
+
 
 
 def _rev_rpr_key(rpr):
@@ -999,6 +1359,86 @@ def reject_all_text(p):
         elif el.tag == qn("w:delText"):
             out.append(el.text or "")
     return "".join(out)
+
+
+# ---------------------------------------------------------------- 保真审计·格式指纹（C 档，2026-12-18 增）
+def format_fingerprint(paras):
+    """段落「格式指纹」：**按字符**记「每个字符的格式」，另记软换行/制表计数。
+
+    C 档校验（2026-12-18）：注入前拍一次、注入后拍一次；「拒绝全部修订」视图下两者须逐项相等。
+    抓的是「文字对但格式坏」的回归：下划线被并掉、软换行被吞、碎 run 被重组。
+
+    口径（2026-12-18 定）：
+      · 按字符不按 run 数——A 档拆 run 会让 run 数变多（正常），拿 run 数比会误报；
+        但「每个字符带不带下划线/粗体/斜体/字号」必须一致。
+      · 只取「拒绝全部修订」视图：w:ins 里的不算（拒绝后它消失）；
+        w:del 里的**算**（拒绝后它回来——它的 rPr 也是原文格式）。
+      · 软换行（w:br/w:cr）与制表（w:tab）单独计数。
+    返回 (字符格式串, br 数, tab 数)。
+    """
+    chars = []       # 每字符的格式签名（按 w:t 流，与 _rev_para_text 同口径）
+    nbr = ntab = 0
+    for p in paras:
+        for el in p._p.iter():
+            tag = el.tag
+            # 是否在 w:ins 里（拒绝后不算）——br/cr/tab 也走同一口径：
+            # ins 里的 br 是"新增的软换行"，拒绝修订后应消失，不能计入拒绝视图
+            anc0, in_ins0 = el.getparent(), False
+            while anc0 is not None:
+                if anc0.tag == qn("w:ins"):
+                    in_ins0 = True
+                    break
+                anc0 = anc0.getparent()
+            if tag == qn("w:br") or tag == qn("w:cr"):
+                if not in_ins0:
+                    nbr += 1
+                continue
+            if tag == qn("w:tab"):
+                if not in_ins0:
+                    ntab += 1
+                continue
+            if tag not in (qn("w:t"), qn("w:delText")):
+                continue
+            # 是否在 w:ins 里（拒绝后不算）
+            anc, in_ins = el.getparent(), False
+            while anc is not None:
+                if anc.tag == qn("w:ins"):
+                    in_ins = True
+                    break
+                anc = anc.getparent()
+            if in_ins:
+                continue
+            # 所在 run 的 rPr
+            run = el.getparent()
+            rpr = run.find(qn("w:rPr")) if run is not None else None
+            u = rpr is not None and (rpr.find(qn("w:u")) is not None)
+            b = rpr is not None and (rpr.find(qn("w:b")) is not None)
+            i_ = rpr is not None and (rpr.find(qn("w:i")) is not None)
+            sz = rpr.find(qn("w:sz")).get(qn("w:val")) if (rpr is not None and rpr.find(qn("w:sz")) is not None) else ""
+            sig = ("u" if u else "-") + ("b" if b else "-") + ("i" if i_ else "-") + ":" + (sz or "")
+            for ch in (el.text or ""):
+                chars.append(sig)
+        chars.append("|")   # 段分隔
+    return ("".join(chars), nbr, ntab)
+
+
+def verify_format_fingerprint(paras, snaps_fp):
+    """C 档校验：注入前后格式指纹须逐项相等（拒绝全部修订后）。
+
+    返回 [(段序, 注入前指纹, 注入后指纹)]——空表＝通过。
+    指纹 = (字符格式串, br 数, tab 数)：字符格式串按 _rev_para_text 同口径逐字符记，
+    故「下划线丢一个字」「软换行少一个」都会现形；run 拆多不多不影响（正常）。
+    """
+    cur = format_fingerprint(paras)
+    if cur == snaps_fp:
+        return []
+    # 定位差异位置，给出可读描述
+    a, b = snaps_fp[0], cur[0]
+    k = 0
+    while k < min(len(a), len(b)) and a[k] == b[k]:
+        k += 1
+    return [(0, "br=%d tab=%d 字符格式串长=%d（首异于第 %d 字：%r）" % (snaps_fp[1], snaps_fp[2], len(a), k, a[max(0,k-10):k+20]),
+             "br=%d tab=%d 字符格式串长=%d（第 %d 字起：%r）" % (cur[1], cur[2], len(b), k, b[max(0,k-10):k+20]))]
 
 
 def verify_trackchanges(paras, snaps):

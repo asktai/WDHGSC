@@ -186,6 +186,7 @@ from revision_engine import (inline_diff, md_diff_text,               # noqa: F4
                             _rev_splice,
                             meta_leak_violations, meta_leak_marks, ops_identity_ok,
                             snapshot_texts, verify_trackchanges, verify_redline,
+                            format_fingerprint, verify_format_fingerprint,
                             whole_block_violations, accept_view, accept_view_violations,
                             spec_truncation_violations,
                             _REV_IDS)
@@ -1319,6 +1320,7 @@ def from_source_docx_rev(spec, kind):
     for p in paras:                       # run 合并预处理
         _rev_merge_runs(p)
     snaps = snapshot_texts(paras)         # 保真审计③基准线：注入前原稿逐段快照
+    snaps_fp = format_fingerprint(paras)  # C 档（2026-12-18）：格式指纹基准线（run/rPr/软换行/制表）
 
     author = (REVIEWER or "AI 文档合规审查助手").replace('"', "")
     date = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1328,6 +1330,11 @@ def from_source_docx_rev(spec, kind):
     for c in cs:
         o = (c.get("original") or "").strip()
         v = (c.get("revised") or "").strip()
+        # 2026-12-18：<w:br/> 在 p.text 里投影成 "\n"，但 _rev_para_text 只取 w:t（不含 \n）。
+        # 若不清掉，cur 与 newtext 的字符流口径不一致 → 审计②（ops 恒等）必红。
+        # 软换行是 br 对象、不是字——把它从文本比对里剥掉（br 本身由 _rev_write_para 的刚性 run 原样保留）。
+        o = o.replace("\n", "")
+        v = v.replace("\n", "")
         if not v or _rev_norm(v) == _rev_norm(o):
             continue                        # 无修改项，原稿一个字都不动
         idx, mode = _rev_locate(paras, c, cursor)
@@ -1413,6 +1420,19 @@ def from_source_docx_rev(spec, kind):
               "——修订拒绝出件（退码 2）。" % (len(_bad), _bad[0][0], _bad[0][1], _bad[0][2]),
               file=sys.stderr)
         sys.exit(2)
+
+    # C 档（2026-12-18）：格式指纹——注入前后「拒绝全部修订」视图 run/rPr/软换行/制表 逐项须相等。
+    # 抓的是「文字对但格式坏」的回归（下划线被并掉、软换行被吞、碎 run 被重组）。
+    # 只对 tracked 做；redline 是纯格式改色，指纹天然会变，不适用本口径。
+    if kind == "tracked":
+        _badfp = verify_format_fingerprint(paras, snaps_fp)
+        if _badfp:
+            i0, sn, got = _badfp[0]
+            print("[make-docx] 保真审计 C 档失败（格式指纹）：%d 段格式变了（首处段序 %d）"
+                  "注入前(run数,br数,rPr签) %r → 注入后 %r ——修订拒绝出件（退码 2）。"
+                  % (len(_badfp), i0, sn[:2] if sn else None, (got[:2] if got else None)),
+                  file=sys.stderr)
+            sys.exit(2)
     print("[make-docx] 原稿级修订：以原稿做底注入 %d 处%s痕迹（%s）"
           % (hit, "修订" if kind == "tracked" else "红线", os.path.basename(path)))
     return doc
