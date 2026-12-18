@@ -360,9 +360,9 @@
   <div class="grid">
     <section class="panel">
       <h2>① 放合同进来 <span class="n">粘贴文本，或上传 / 拖入 .docx</span></h2>
-      <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件（只读正文，格式不保留）。"></textarea>
+      <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件，或把 .docx / .txt 拖进来（只读正文，格式不保留）。"></textarea>
       <div class="row">
-        <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx"></label>
+        <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md"></label>
         <button id="btnRun" class="primary">快速审</button>
         <button id="btnStd">标准审</button>
         <button id="btnAIUp" title="在标准审基础上用 AI 参与（摘要/逐条解释/改法/疑点）——先到「问AI」tab 配好 AI">AI 增强审 ✦</button>
@@ -1266,6 +1266,9 @@
     }
   });
 
+  /* 粘贴提示 */
+  ta.addEventListener('paste', function(){ setTimeout(function(){ var n=(ta.value||'').length; if(n) status.textContent = '已粘贴 ' + n + ' 字，点「快速审」或「标准审」开始。'; }, 30); });
+
   function loadDocxFile(f){
     if(!f) return;
     status.textContent = '正在读取 ' + f.name + ' ……';
@@ -1285,7 +1288,12 @@
     fr.readAsArrayBuffer(f);
   }
   $('#file').addEventListener('change', function(){
-    loadDocxFile(this.files && this.files[0]);
+    var f = this.files && this.files[0];
+    if (f && !/\.docx$/i.test(f.name||'')) {
+      f.text().then(function(txt){ ta.value = txt || ''; status.textContent = '已读入 ' + f.name + '：' + (txt||'').length + ' 字'; runCheck(); });
+    } else {
+      loadDocxFile(f);
+    }
     this.value = '';
   });
 

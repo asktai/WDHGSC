@@ -86,9 +86,9 @@
   <!-- 放文档 -->
   <div class="card">
     <h2><span class="n">1</span>放文档进来 <span class="sub" style="font-weight:400">粘贴文本，或上传 / 拖入 .docx</span></h2>
-    <textarea id="ta" placeholder="把要读的文档（合同/制度/通知…）粘贴到这里……&#10;&#10;也可以上传 .docx 文件（只读正文）。"></textarea>
+    <textarea id="ta" placeholder="把要读的文档（合同/制度/通知…）粘贴到这里……&#10;&#10;也可以上传 .docx 文件，或把 .docx / .txt 拖进来（只读正文）。"></textarea>
     <div class="rowin">
-      <label class="file" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:7px 12px;cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx" style="display:none"></label>
+      <label class="file" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:7px 12px;cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md" style="display:none"></label>
       <button class="mini" id="btnSample" type="button">样例</button>
       <button class="mini" id="btnClear" type="button">清空</button>
       <span class="stat" id="docStat" style="margin-top:0"></span>
@@ -357,6 +357,9 @@
       }).catch(function(e){ statEl.textContent = '读取失败：' + (e && e.message); });
     }
   }
+  /* 粘贴提示 */
+  ta.addEventListener('paste', function(){ setTimeout(function(){ var n=(ta.value||'').length; if(n) statEl.textContent = '已粘贴 ' + n + ' 字，点「开始快速读」开始。'; }, 30); });
+
   $('#file').addEventListener('change', function(){
     loadReadFile(this.files && this.files[0]);
   });

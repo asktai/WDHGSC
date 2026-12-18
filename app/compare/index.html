@@ -171,17 +171,17 @@ button.x:hover{border-color:var(--primary)}
   <div class="cols">
     <div class="card">
       <h2>① 原文 / 上一版 · <b style="color:var(--primary)">A 蓝本</b></h2>
-      <textarea id="ta" placeholder="把原文（或上一版）粘到这里……也可上传 .docx"></textarea>
+      <textarea id="ta" placeholder="把原文（或上一版）粘到这里……（也可上传 .docx，或把 .docx / .txt 拖进来）"></textarea>
       <div class="row">
-        <label class="file">上传 .docx<input type="file" id="fa" accept=".docx"></label>
+        <label class="file">上传 .docx<input type="file" id="fa" accept=".docx,.txt,.md"></label>
         <button class="ghost" type="button" id="clrA">清空</button>
       </div>
     </div>
     <div class="card">
       <h2>② 新版 / 对方回稿 · <b style="color:var(--primary)">B 目标</b></h2>
-      <textarea id="tb" placeholder="把新版（或对方回稿）粘到这里……也可上传 .docx"></textarea>
+      <textarea id="tb" placeholder="把新版（或对方回稿）粘到这里……（也可上传 .docx，或把 .docx / .txt 拖进来）"></textarea>
       <div class="row">
-        <label class="file">上传 .docx<input type="file" id="fb" accept=".docx"></label>
+        <label class="file">上传 .docx<input type="file" id="fb" accept=".docx,.txt,.md"></label>
         <button class="ghost" type="button" id="clrB">清空</button>
       </div>
     </div>
@@ -313,8 +313,16 @@ button.x:hover{border-color:var(--primary)}
     };
     fr.readAsArrayBuffer(file);
   }
-  $('#fa').addEventListener('change', function(e){ if(e.target.files[0]) readDocx(e.target.files[0], ta); });
-  $('#fb').addEventListener('change', function(e){ if(e.target.files[0]) readDocx(e.target.files[0], tb); });
+  /* 粘贴提示：paste 后给一句反馈（哪个栏、多少字） */
+  ta.addEventListener('paste', function(){ setTimeout(function(){ var n=(ta.value||'').length; if(n) statusEl.textContent = '① A 蓝本 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
+  tb.addEventListener('paste', function(){ setTimeout(function(){ var n=(tb.value||'').length; if(n) statusEl.textContent = '② B 目标 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
+
+  function readAnyFile(f, target){
+    if(/\.docx$/i.test(f.name||'')) return readDocx(f, target);
+    f.text().then(function(txt){ target.value = txt || ''; statusEl.textContent = '已读取 ' + f.name; }).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; });
+  }
+  $('#fa').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], ta); });
+  $('#fb').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], tb); });
 
   /* ---------- 拖拽上传：左栏=① A 蓝本，右栏=② B 目标；空白处先左后右 ---------- */
   (function(){

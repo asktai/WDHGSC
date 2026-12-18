@@ -38,7 +38,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chk label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;background:var(--surface)}
 .chk input{accent-color:var(--pri)}
 .foot{margin-top:26px;font-size:11px;color:var(--text-3);text-align:center;line-height:1.9}
+
+/* 拖拽上传高亮 */
+.dnd-hot{outline:2px dashed var(--pri);outline-offset:-4px;background:var(--pri-soft) !important;border-radius:12px;transition:.12s}
+.dnd-hot textarea{background:#fff !important}
 </style>
+<script src="../_shared/dnd.js?v=20261218"></script>
 </head>
 <body>
 <div class="wrap">
@@ -60,8 +65,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <label><input type="checkbox" id="optName"> 人名也脱（审查口径可选）</label>
     </div>
 
-    <textarea id="src" placeholder="把合同 / 文书正文粘在这里…"></textarea>
+    <textarea id="src" placeholder="把合同 / 文书正文粘在这里…（也可以上传 / 拖入 .docx 文件）"></textarea>
+    <div class="hintline" style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.7">
+      ✅ 三种放法都行：① 在上面<b>直接粘贴</b>（Ctrl+V）　② 点下面<b>上传 .docx</b> 选文件　③ 把 <b>.docx / .txt / .md 拖进来</b>
+    </div>
     <div class="row">
+      <label class="file" id="fileLabel" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;background:var(--surface);color:var(--text);cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md" style="display:none"></label>
       <button id="btnMask">① 脱敏</button>
       <button id="btnRestore" disabled class="ghost">② 还原（用映射表）</button>
       <button id="btnCopy" class="ghost">复制结果</button>
@@ -221,6 +230,83 @@ button:disabled{opacity:.45;cursor:not-allowed}
     if (!t) return;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t);
     statEl.textContent = '已复制';
+  });
+
+  /* ---------- 读 .docx（极简：unzip 取 word/document.xml） ---------- */
+  function unzipDocx(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), i;
+    var eocd = -1;
+    for(i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--){
+      if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if(eocd < 0) return Promise.reject(new Error('不是有效的 docx（zip）文件'));
+    var cdOff = dv.getUint32(eocd + 16, true);
+    var cdCount = dv.getUint16(eocd + 10, true);
+    var p = cdOff, target = null;
+    for(i = 0; i < cdCount; i++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      var nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), cmtLen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true), csize = dv.getUint32(p + 20, true), method = dv.getUint16(p + 10, true);
+      var name = new TextDecoder('utf-8').decode(u8.subarray(p + 46, p + 46 + nameLen));
+      if(name === 'word/document.xml'){ target = {lho:lho, csize:csize, method:method}; break; }
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+    if(!target) return Promise.reject(new Error('docx 里找不到正文'));
+    var lhNameLen = dv.getUint16(target.lho + 26, true), lhExtra = dv.getUint16(target.lho + 28, true);
+    var dataStart = target.lho + 30 + lhNameLen + lhExtra;
+    var data = u8.subarray(dataStart, dataStart + target.csize);
+    if(target.method === 0) return Promise.resolve(data);
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('浏览器不支持解压（请用较新的 Chrome / Edge / Safari）'));
+    var ds = new DecompressionStream('deflate-raw');
+    return new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+  function xmlToText(u8){
+    var xml = new TextDecoder('utf-8').decode(u8);
+    xml = xml.replace(/<w:tab[^>]*\/>/g, '\t').replace(/<w:br[^>]*\/>/g, '\n').replace(/<\/w:p>/g, '\n').replace(/<\/w:tr>/g, '\n')
+      .replace(/<[^>]+>/g, '').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+    return xml.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
+  }
+  function loadFileInto(f){
+    if(!f) return;
+    if(/\.docx$/i.test(f.name || '')){
+      statEl.textContent = '正在读取 ' + f.name + ' ……';
+      f.arrayBuffer().then(unzipDocx).then(function(u8){
+        var txt = xmlToText(u8);
+        if(!txt || txt.length < 5) throw new Error('正文为空，可能是扫描件或加密文档');
+        src.value = txt;
+        statEl.textContent = '已读入 ' + f.name + '：' + txt.length + ' 字，点「① 脱敏」开始。';
+      }).catch(function(e){ statEl.textContent = '读取失败：' + e.message; });
+    } else {
+      f.text().then(function(txt){
+        src.value = txt || '';
+        statEl.textContent = '已读入 ' + f.name + '：' + (txt||'').length + ' 字，点「① 脱敏」开始。';
+      }).catch(function(e){ statEl.textContent = '读取失败：' + e.message; });
+    }
+  }
+  document.getElementById('file').addEventListener('change', function(){
+    loadFileInto(this.files && this.files[0]);
+    this.value = '';
+  });
+
+  /* ---------- 拖拽上传（整页 / 正文区 都可） ---------- */
+  (function(){
+    if(!window.DnDUpload) return;
+    var zone = (src.closest('.card') || document.body);
+    window.DnDUpload.attach({
+      zone: [zone, document.body],
+      accept: '.docx,.txt,.md',
+      singlePage: true,
+      onFile: function(f){ loadFileInto(f); },
+      onBad: function(m){ statEl.textContent = m; }
+    });
+  })();
+
+  /* ---------- 粘贴提示：paste 进 textarea 后给一句反馈 ---------- */
+  src.addEventListener('paste', function(){
+    setTimeout(function(){
+      var n = src.value.length;
+      if (n) statEl.textContent = '已粘贴 ' + n + ' 字，点「① 脱敏」开始。';
+    }, 30);
   });
 
   document.getElementById('btnClear').addEventListener('click', function(){
