@@ -73,8 +73,57 @@ button.x:hover{border-color:var(--primary)}
 #reportWrap .rtag.eq{background:#f1f5f9;color:#64748b}
 #reportWrap .rstat{display:flex;gap:16px;font-size:12.5px;margin-bottom:10px}
 
+/* ---------- 合同结构比对（按章节/条款对齐） ---------- */
+.clause-head{font-size:13px;font-weight:700;color:var(--text-2);margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clause-head .m{font-size:11.5px;font-weight:400;color:var(--text-3)}
+.clause{display:grid;grid-template-columns:150px 1fr;gap:0 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--surface);overflow:hidden}
+.clause .hd{grid-column:1 / -1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:7px 12px;background:var(--primary-soft);border-bottom:1px solid var(--border);font-size:12.5px}
+.clause .hd b{font-size:14px;color:var(--text)}
+.clause .hd .ttl{color:var(--text-2)}
+.clause .hd .ttl.diff{color:var(--warn)}
+.clause .hd .cnt{margin-left:auto;color:var(--text-3);font-size:11.5px}
+.clause .hd .st{font-size:11px;border-radius:999px;padding:0 8px;border:1px solid var(--border);color:var(--text-3);white-space:nowrap}
+.clause .hd .st.eq{background:#F1F5F9}
+.clause .hd .st.mod{background:var(--warn-soft);color:var(--warn);border-color:#E7D3A8}
+.clause .hd .st.add{background:var(--success-soft);color:var(--success);border-color:#C3DECB}
+.clause .hd .st.del{background:var(--danger-soft);color:var(--danger);border-color:#EBC7BC}
+.clause .hd .st.re{background:#EEF2FF;color:#4338CA;border-color:#C7D2FE}
+.clause .hd .st.only{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
+.clause .pt{display:contents}
+.clause .pt:hover>div{background:#FAFCFB}
+.clause .pt.same .co{padding:6px 10px 6px 12px;border-right:1px dashed var(--border)}
+.clause .pt.same .cn{padding:6px 12px 6px 10px}
+.clause .pt.diff{grid-column:1 / -1;padding:8px 12px;display:block}
+.clause .pt.diff .lbl{font-size:11.5px;font-weight:700;color:var(--text-2);margin-bottom:4px}
+.clause .pt.diff .side{display:grid;grid-template-columns:90px 1fr;gap:0 12px;padding:6px 8px;margin-top:4px}
+.clause .pt.diff .side.a{background:var(--danger-soft);border-radius:6px}
+.clause .pt.diff .side.b{background:var(--success-soft);border-radius:6px}
+.clause .pt.diff .side:first-of-type{border-top:0}
+.clause .pt.diff .side .k{font-size:11.5px;font-weight:700;color:var(--text-3);padding-top:2px}
+.clause .pt.diff .side .v{font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.clause .pt.diff .side .v{color:var(--text)}
+.clause .pt.diff .side.a .v,.clause .pt.diff .side.b .v{font-size:13px}
+.clause .only-row{padding:8px 12px}
+.clause .only-row .side{padding:6px 8px;border-radius:6px}
+.clause .only-row .side.a{background:var(--danger-soft)}
+.clause .only-row .side.b{background:var(--success-soft)}
+.clause .only-row .k{font-size:11.5px;font-weight:700;color:var(--text-3);margin-bottom:3px}
+.clause .only-row .v{font-size:13px;white-space:pre-wrap;word-break:break-word}
+.clause .art-title{padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--text-2);border-bottom:1px dashed var(--border)}
+.clause .only-row + .only-row{border-top:1px dashed var(--border)}
+.chg{background:var(--warn-soft);border-radius:2px;padding:0 1px}
+.ins{background:var(--success-soft)}
+.delx{background:var(--danger-soft);text-decoration:line-through;color:var(--danger);border-radius:2px;padding:0 1px}
+.ins{background:var(--success-soft);color:var(--success);text-decoration:underline;border-radius:2px;padding:0 1px}
+@media(max-width:760px){
+  .clause{grid-template-columns:1fr}
+  .clause .pt.same .co{border-right:0;padding-bottom:2px}
+  .clause .pt.same .cn{padding-top:2px;padding-bottom:8px}
+  .clause .pt.diff .side{grid-template-columns:1fr}
+}
+
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261217d">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -93,7 +142,7 @@ button.x:hover{border-color:var(--primary)}
 <body>
 <div class="wrap">
   <h1>文档比对</h1>
-  <div class="sub">两份文本放一起，按行标出差异：新增（绿）／删除（红）／修改（黄）／未变（灰）。纯本地比对，不上传。</div>
+  <div class="sub">两份合同放一起，**按合同结构比对**：先拆出各条款（第X条 · 标题），同一结构/同一位置的条款配成一对再比内容——不是纯字符行比对。纯本地，不上传。</div>
 
   <div class="cols">
     <div class="card">
@@ -116,6 +165,10 @@ button.x:hover{border-color:var(--primary)}
 
   <div class="row" style="margin-top:12px">
     <button type="button" id="btnRun">开始比对</button>
+    <span class="seg" id="cmpMode" style="display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12.5px">
+      <button type="button" id="modeStruct" class="on" style="border:0;border-radius:0;background:var(--primary);color:#fff;padding:6px 10px;font-size:12.5px;font-weight:600">合同结构比对</button>
+      <button type="button" id="modeLine" class="ghost" style="border:0;border-radius:0;padding:6px 10px;font-size:12.5px;font-weight:400">逐行文本比对</button>
+    </span>
     <button class="ghost" type="button" id="btnSample">填入样例</button>
     <button class="ghost" type="button" id="btnSwap">交换左右</button>
     <button class="ghost" type="button" id="btnReport">生成比对报告</button>
@@ -136,7 +189,9 @@ button.x:hover{border-color:var(--primary)}
       <span><span class="tag mod">~ 修改</span></span>
       <span><span class="tag eq">= 未变</span></span>
     </div>
-    <table class="diff"><tbody id="diffBody"></tbody></table>
+    <div class="clause-head" id="structHead" style="display:none">合同结构 <span class="m">（按章节/条款对齐 · 同一结构比内容）</span></div>
+    <div id="structBody"></div>
+    <table class="diff" id="lineTable"><tbody id="diffBody"></tbody></table>
     <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
       <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿 · <b style="color:var(--primary)">AB 对齐</b>（A 蓝本 → B 目标，逐条采纳）</div>
       <div class="row" style="margin-top:0">
@@ -169,7 +224,7 @@ button.x:hover{border-color:var(--primary)}
 <div id="reportWrap" aria-hidden="true"></div>
 <script src="../_shared/cloud.js"></script>
 <script src="../_shared/share.js"></script>
-<script src="../_shared/tabs.js?v=20261217c" data-tab="compare"></script>
+<script src="../_shared/tabs.js?v=20261217d" data-tab="compare"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
@@ -280,7 +335,420 @@ button.x:hover{border-color:var(--primary)}
 
   function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
+  /* ============================================================
+     合同结构比对（不是纯字符行比对）
+     1) 按「第X条 / 第X章 / 一、 / 1.1」拆条款（结构单元）
+     2) 归一化条款号（中文↔阿拉伯、去掉「第」「条」、全角转半角）
+     3) 对齐：同号 → 同题 → 同位置/同锚点相似兜底；剩下的为 新增/删除
+     4) 段内差异：先按句拆（。；），再做 LCS 得到修改的字词
+     ============================================================ */
+  var CN_NUM = {'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'百':100,'千':1000};
+  function cn2num(s){
+    if(!s) return '';
+    s = String(s);
+    if(/^\d+$/.test(s)) return String(parseInt(s,10));
+    var total = 0, cur = 0;
+    for(var i=0;i<s.length;i++){
+      var c = s.charAt(i), v = CN_NUM[c];
+      if(v===undefined) return '';
+      if(v>=10){
+        if(cur===0) cur = 1;
+        if(v===10){ total += cur*10; cur=0; }
+        else if(v===100){ total = (total||0) + cur*100; cur=0; }
+        else { total = (total||0) + cur*1000; cur=0; }
+      } else cur = v;
+    }
+    return String(total + cur);
+  }
+  function normNum(s){
+    s = String(s||'').replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); });
+    s = s.replace(/[（(]([一二三四五六七八九十]+)[）)]/g, '($1)');
+    s = s.replace(/\s+/g,'');
+    return s;
+  }
+  function halfWidth(s){ return String(s||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); }); }
+
+  /* ---------- 1) 拆条款 ---------- */
+  var RE_CHAPTER = /^\s*第[一二三四五六七八九十百零〇\d]+[章编节]\s*(.*)$/;
+  var RE_ARTICLE = /^\s*第([一二三四五六七八九十百零〇\d]+)条\s*(.*)$/;
+  var RE_LVL1    = /^\s*([一二三四五六七八九十]+)\s*[、.．]\s*(.*)$/;
+  var RE_LVL2    = /^\s*[（(]([一二三四五六七八九十\d]+)[）)]\s*(.*)$/;
+  var RE_NUM     = /^\s*(\d+(?:\.\d+){1,3})\s*[、.．]?\s*(.*)$/;
+
+  /* 标题判定：短、无句末标点、不是正文句子 */
+  function isTitleLike(s){
+    s = String(s||'').trim();
+    if(!s || s.length > 24) return false;
+    if(/[。；;]/.test(s)) return false;
+    if(/^[（(]/.test(s)) return false;
+    return true;
+  }
+
+  function parseContract(text){
+    var lines = String(text||'').replace(/\r\n?/g,'\n').split('\n');
+    var chapters = [];       /* 章级上下文：{label, title} */
+    var items = [];          /* 条款：{no, std, title, body[], chapter, 活号} */
+    var cur = null;
+    var curChapter = {label:'', title:''};
+    var autoNo = 0;
+    var paras = [];          /* 无条款号的段落（其他约定） */
+
+    function pushLine(obj, ln){
+      /* ln 可能被拆成「第X条 标题 正文」 */
+      var body = ln.replace(/^\s+|\s+$/g,'');
+      if(body) obj.body.push(body);
+    }
+
+    for(var i=0;i<lines.length;i++){
+      var raw = lines[i].replace(/\s+$/,'');
+      var ln = raw.trim();
+      if(!ln) continue;
+
+      var m = ln.match(RE_ARTICLE);
+      if(m){
+        var numCn = m[1], rest = (m[2]||'').trim();
+        var n = cn2num(numCn);
+        var title = '', body = [];
+        if(rest && isTitleLike(rest) && !/[。；;]/.test(rest)){
+          /* 「第X条 标题」——若标题行内还带正文，用「：」或很长则拆 */
+          title = rest;
+        } else if(rest){
+          /* 「第X条 正文…」→ 整行当正文 */
+          body.push(rest);
+        }
+        /* 若下一行是短标题，则补成标题 */
+        if(!title && body.length === 0){
+          var nxt = (lines[i+1]||'').trim();
+          if(nxt && isTitleLike(nxt) && !/^第[一二三四五六七八九十百零〇\d]+条/.test(nxt)){
+            title = nxt; i++;
+          }
+        }
+        cur = {no:numCn, std:'条'+n, n:n, title:title, body:body, chapter:curChapter.label, chapterTitle:curChapter.title, kind:'article', idx:'a'+(items.length+1)};
+        items.push(cur);
+        continue;
+      }
+      m = ln.match(RE_CHAPTER);
+      if(m){
+        curChapter = {label:(ln.match(/^\s*(第[^章编节]+[章编节])/)||[''])[0], title:(m[1]||'').trim()};
+        continue;
+      }
+      /* 带层级编号的（1.1 / （一）/ 一、）——算「段/项」，挂在当前条款下 */
+      if(cur){
+        if(RE_NUM.test(ln)){
+          pushLine(cur, ln);
+          continue;
+        }
+        pushLine(cur, ln);
+        /* 条款标题行之后的正文：第2行起 */
+        if(cur.body.length === 1 && !cur.title){
+          /* 第一行可能是标题以外的内容，保持 */
+        }
+        continue;
+      }
+      /* 还没有任何条款 → 段前内容 */
+      paras.push(ln);
+    }
+
+    /* 无条款号的文档 → 退化为「按段」结构（仍做结构块，不做行级） */
+    if(items.length === 0 && paras.length){
+      items.push({no:'', std:'全文', n:0, title:'（无条款号 · 全文）', body:paras.slice(), chapter:'', chapterTitle:'', kind:'plain', idx:'a1'});
+    }
+    return {items:items, chapters:chapters, paras:paras};
+  }
+
+  /* ---------- 2) 句子拆分 + 句级差异 ---------- */
+  function splitSentences(s){
+    /* 用句末标点保留原文（不丢标点） */
+    s = String(s||'').replace(/\s+/g,' ').trim();
+    if(!s) return [];
+    var out = [], buf = '';
+    for(var i=0;i<s.length;i++){
+      buf += s.charAt(i);
+      if(/[。；;！!？?]/.test(s.charAt(i))){
+        out.push(buf.trim()); buf = '';
+      }
+    }
+    if(buf.trim()) out.push(buf.trim());
+    return out.filter(Boolean);
+  }
+  function normText(s){
+    return String(s||'')
+      .replace(/\s+/g,'')
+      .replace(/[，,。.；;：:、！!？?"'“”‘’（）()【】\[\]《》·•\-—–]/g,'')
+      .toUpperCase();
+  }
+  /* 返回 set：B 相对 A 的差异 {mods:[{a,b}], adds:[], dels:[], same:[]} */
+  function sentenceDiff(aText, bText){
+    var A = splitSentences(aText), B = splitSentences(bText);
+    var na = A.map(normText), nb = B.map(normText);
+    var dp = [], i, j;
+    for(i=0;i<=A.length;i++){ dp.push(new Uint32Array(B.length+1)); }
+    for(i=A.length-1;i>=0;i--){
+      for(j=B.length-1;j>=0;j--){
+        dp[i][j] = (na[i]===nb[j]) ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+      }
+    }
+    var i2=0, j2=0, ops=[];
+    while(i2<A.length && j2<B.length){
+      if(na[i2]===nb[j2]){ ops.push({t:'eq', a:A[i2], b:B[j2]}); i2++; j2++; }
+      else if(dp[i2+1][j2] >= dp[i2][j2+1]){ ops.push({t:'del', a:A[i2]}); i2++; }
+      else { ops.push({t:'add', b:B[j2]}); j2++; }
+    }
+    while(i2<A.length){ ops.push({t:'del', a:A[i2]}); i2++; }
+    while(j2<B.length){ ops.push({t:'add', b:B[j2]}); j2++; }
+
+    /* 合并 del+add 成 mod（同位置改写的成对） */
+    var merged = [];
+    for(var k=0;k<ops.length;k++){
+      var c = ops[k];
+      if(c.t==='del' && k+1<ops.length && ops[k+1].t==='add'){ merged.push({t:'mod', a:c.a, b:ops[k+1].b}); k++; }
+      else if(c.t==='add' && k+1<ops.length && ops[k+1].t==='del'){ merged.push({t:'mod', a:ops[k+1].a, b:c.b}); k++; }
+      else merged.push(c);
+    }
+    return merged;
+  }
+  /* 字级差异（给「mod」句里标出改动的词） —— 简单 LCS 逐字 */
+  function charDiff(a, b){
+    var A = Array.from(String(a||'')), B = Array.from(String(b||''));
+    var n=A.length, m=B.length;
+    if(n*m > 4000000) return null;  /* 太长不做字级，退回整句 */
+    var dp=[], i, j;
+    for(i=0;i<=n;i++) dp.push(new Uint32Array(m+1));
+    for(i=n-1;i>=0;i--) for(j=m-1;j>=0;j--)
+      dp[i][j] = (A[i]===B[j]) ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+    var out=[], i2=0, j2=0;
+    while(i2<n && j2<m){
+      if(A[i2]===B[j2]){ out.push({t:'eq', s:A[i2]}); i2++; j2++; }
+      else if(dp[i2+1][j2] >= dp[i2][j2+1]){ out.push({t:'del', s:A[i2]}); i2++; }
+      else { out.push({t:'ins', s:B[j2]}); j2++; }
+    }
+    while(i2<n){ out.push({t:'del', s:A[i2]}); i2++; }
+    while(j2<m){ out.push({t:'ins', s:B[j2]}); j2++; }
+    /* 合并相邻同类 */
+    var merged=[];
+    out.forEach(function(o){ var l=merged[merged.length-1]; if(l && l.t===o.t) l.s+=o.s; else merged.push({t:o.t, s:o.s}); });
+    return merged;
+  }
+  function renderCharDiff(a, b){
+    var c = charDiff(a, b);
+    if(!c) return esc(a) + '<br>→ ' + esc(b);
+    var s = '';
+    c.forEach(function(o){
+      if(o.t==='eq') s += esc(o.s);
+      else if(o.t==='del') s += '<span class="delx">' + esc(o.s) + '</span>';
+      else s += '<span class="ins">' + esc(o.s) + '</span>';
+    });
+    return s;
+  }
+
+  /* ---------- 3) 条款对齐 ---------- */
+  function similarity(a, b){
+    /* 简单的字面相似：基于字符 bigram 重合率 */
+    var na = normText(a), nb = normText(b);
+    if(!na && !nb) return 1;
+    if(!na || !nb) return 0;
+    var g = function(x){ var o={}; for(var i=0;i<x.length-1;i++){ var k=x.slice(i,i+2); o[k]=(o[k]||0)+1; } return o; };
+    var ga=g(na), gb=g(nb), inter=0, tot=0;
+    Object.keys(ga).forEach(function(k){ if(gb[k]) inter += Math.min(ga[k], gb[k]); });
+    Object.keys(ga).forEach(function(k){ tot += ga[k]; });
+    Object.keys(gb).forEach(function(k){ tot += gb[k]; });
+    return tot ? (2*inter)/tot : 0;
+  }
+
+  /* 把 A、B 两个 parse 结果对齐成 clauses 列表
+     匹配优先级（2026-12-18 改：标题优先，避免条款号错位时硬配）：
+       ① 同标题（title 相同且 ≥2 字）→ ② 同号且内容相似 ≥0.45（同号但不是同一件事就不配）
+       → ③ 同号（兜底，内容相似度 ≥0.25）→ ④ 内容相似度 ≥0.55
+       剩下的：A 独有 = 删除，B 独有 = 新增 —— 并按 B 位置插回 */
+  function ckey(it){
+    var a = normText(it.title||''), b = normText(it.body||'');
+    return a || b;
+  }
+  function txt(it){ return (it.title||'') + '\n' + (it.body||[]).join('\n'); }
+  function simIt(x, y){ return similarity(txt(x), txt(y)); }
+
+  function alignClauses(pa, pb){
+    var A = pa.items, B = pb.items;
+    var usedA = {}, usedB = {};
+    var pairs = [];
+    function pair(i, j, how){ usedA[i]=1; usedB[j]=1; pairs.push({a:i, b:j, how:how}); }
+    function freeA(i){ return !usedA[i]; } function freeB(j){ return !usedB[j]; }
+
+    /* ① 同标题（标题非空、归一化后相等） */
+    var byTitleB = {};
+    B.forEach(function(it, j){ var k = normText(it.title||''); if(k.length >= 2) (byTitleB[k] = byTitleB[k] || []).push(j); });
+    A.forEach(function(it, i){
+      var k = normText(it.title||'');
+      if(k.length < 2) return;
+      var cand = byTitleB[k] || [];
+      for(var x=0; x<cand.length; x++){
+        var j = cand[x];
+        if(freeB(j)){ pair(i, j, 'title'); break; }
+      }
+    });
+
+    /* ② 同号（std 相同）且内容相似度 ≥ 0.25 才算同一件；先挑最相似的 */
+    var byStdB = {};
+    B.forEach(function(it, j){ if(it.std) (byStdB[it.std] = byStdB[it.std] || []).push(j); });
+    A.forEach(function(it, i){
+      if(usedA[i] || !it.std) return;
+      var cand = (byStdB[it.std] || []).filter(freeB);
+      if(!cand.length) return;
+      var best = -1, bs = 0;
+      cand.forEach(function(j){ var s = simIt(it, B[j]); if(s > bs){ bs = s; best = j; } });
+      if(best >= 0 && bs >= 0.25) pair(i, best, 'num');
+    });
+
+    /* ③ 同号（兜底，即便内容不算像 —— 条款号一样、标题都空时，按号配） */
+    A.forEach(function(it, i){
+      if(usedA[i] || !it.std) return;
+      var cand = (byStdB[it.std] || []).filter(freeB);
+      if(cand.length) pair(i, cand[0], 'num');
+    });
+
+    /* ④ 相似度全局匹配（≥0.55），按相似度从高到低 */
+    var rest = [];
+    A.forEach(function(x, i){ if(usedA[i]) return; B.forEach(function(y, j){ if(usedB[j]) return; var s = simIt(x, y); if(s >= 0.55) rest.push({i:i, j:j, s:s}); }); });
+    rest.sort(function(m,n){ return n.s - m.s; });
+    rest.forEach(function(r){ if(freeA(r.i) && freeB(r.j)) pair(r.i, r.j, 'sim'); });
+
+    /* 构造序列：A 顺序（配对 + A 独有），再把 B 独有的按位置插回 */
+    var seq = [];
+    var aIdx = {};   /* a index → seq position */
+    A.forEach(function(it, i){
+      var pr = null;
+      for(var k=0;k<pairs.length;k++){ if(pairs[k].a===i){ pr = pairs[k]; break; } }
+      aIdx[i] = seq.length;
+      if(pr) seq.push({a:i, b:pr.b, how:pr.how});
+      else seq.push({a:i, only:'a'});
+    });
+    /* B 独有的：找到 B 中前一个已配对的 j，把新增插在它后面 */
+    var seqOfB = {};   /* b index → seq position */
+    seq.forEach(function(s, k){ if(s.b !== undefined) seqOfB[s.b] = k; });
+    for(var j=0; j<B.length; j++){
+      if(usedB[j]) continue;
+      var k = -1;
+      for(var pj=j-1; pj>=0; pj--){ if(seqOfB[pj] !== undefined){ k = seqOfB[pj]; break; } }
+      var item = {only:'b', b:j};
+      if(k >= 0) seq.splice(k+1, 0, item); else seq.push(item);
+      /* 重建 seqOfB（插入了，位置全变了） */
+      seqOfB = {}; seq.forEach(function(s, kk){ if(s.b !== undefined) seqOfB[s.b] = kk; });
+    }
+    return seq;
+  }
+
+  /* ---------- 4) 渲染合同结构视图 ---------- */
+  function clauseStatus(seqItem, pa, pb){
+    if(seqItem.only === 'a') return 'del';
+    if(seqItem.only === 'b') return 'add';
+    var A = pa.items[seqItem.a], B = pb.items[seqItem.b];
+    var ta = (A.title||'') + '\n' + (A.body||[]).join('\n');
+    var tb = (B.title||'') + '\n' + (B.body||[]).join('\n');
+    if(normText(ta) === normText(tb)) return 'eq';
+    return 'mod';
+  }
+  function renderClausePair(A, B, how){
+    /* 标题对比 */
+    var hd = '<div class="hd">';
+    hd += '<b>' + esc((A.std === '全文' ? '全文' : (A.no ? '第'+A.no+'条' : A.std)), 10) + '</b>';
+    if(A.title || B.title){
+      hd += '<span class="ttl' + ((normText(A.title||'')!==normText(B.title||'')) ? ' diff' : '') + '">' +
+        esc(A.title||'') + (A.title && B.title && A.title!==B.title ? ' → ' + esc(B.title) : '') + '</span>';
+    }
+    hd += '</div>';
+
+    /* 段（每段一行）对比 */
+    var sa = (A.body||[]).map(function(x){ return x.trim(); }).filter(Boolean);
+    var sb = (B.body||[]).map(function(x){ return x.trim(); }).filter(Boolean);
+    var same = 0, diff = 0;
+    var rows = [];
+    /* 段落对齐：用相似度贪心 */
+    var usedB = {};
+    var pairs = [];
+    sa.forEach(function(x, i){
+      var bi = -1, bs = 0;
+      sb.forEach(function(y, j){ if(usedB[j]) return; var s = similarity(x, y); if(s > bs){ bs = s; bi = j; } });
+      if(bi >= 0 && bs >= 0.5){ usedB[bi] = 1; pairs.push({i:i, j:bi}); }
+      else pairs.push({i:i, j:-1});
+    });
+    sb.forEach(function(y, j){ if(!usedB[j]) pairs.push({i:-1, j:j}); });
+
+    pairs.forEach(function(pr){
+      var x = pr.i >= 0 ? sa[pr.i] : null, y = pr.j >= 0 ? sb[pr.j] : null;
+      if(x !== null && y !== null && normText(x) === normText(y)){
+        same++;
+        rows.push('<div class="pt same"><div class="co">' + esc(x) + '</div><div class="cn">' + esc(y) + '</div></div>');
+      } else if(x !== null && y !== null){
+        diff++;
+        var sent = sentenceDiff(x, y);
+        var diffBody = sent.map(function(o){
+          if(o.t === 'eq') return '<div style="color:var(--text-2)">' + esc(o.a) + '</div>';
+          if(o.t === 'mod') return '<div class="modline"><span class="tag mod">改</span>' + renderCharDiff(o.a, o.b) + '</div>';
+          if(o.t === 'del') return '<div><span class="tag del">删</span><span class="delx">' + esc(o.a) + '</span></div>';
+          return '<div><span class="tag add">增</span><span class="ins">' + esc(o.b) + '</span></div>';
+        }).join('');
+        rows.push('<div class="pt diff"><div class="lbl"><span class="tag mod">修改</span> A 蓝本 → B 目标</div>' +
+          '<div class="side a"><div class="k">A 蓝本</div><div class="v">' + esc(x) + '</div></div>' +
+          '<div class="side b"><div class="k">B 目标</div><div class="v">' + esc(y) + '</div></div>' +
+          '<div style="font-size:12px;color:var(--text-3);margin-top:4px">逐句：</div><div style="font-size:13px">' + diffBody + '</div></div>');
+      } else if(x !== null){
+        diff++;
+        rows.push('<div class="pt"><div class="only-row" style="grid-column:1/-1"><div class="side a"><div class="k">A 蓝本（删）</div><div class="v">' + esc(x) + '</div></div></div></div>');
+      } else {
+        diff++;
+        rows.push('<div class="pt"><div class="only-row" style="grid-column:1/-1"><div class="side b"><div class="k">B 目标（增）</div><div class="v">' + esc(y) + '</div></div></div></div>');
+      }
+    });
+
+    var st = diff === 0 ? 'eq' : 'mod';
+    var cnt = diff === 0 ? '一致' : (diff + ' 处差异');
+    return { html: hd + rows.join(''), status: st, cnt: cnt, has: true };
+  }
+
+  function renderStructureDiff(pa, pb){
+    var seq = alignClauses(pa, pb);
+    var html = '';
+    var nEq = 0, nMod = 0, nAdd = 0, nDel = 0;
+    /* 按「条」渲染每个对齐项 */
+    seq.forEach(function(it){
+      if(it.only === 'a'){
+        var A = pa.items[it.a];
+        nDel++;
+        html += '<div class="clause"><div class="hd"><b>第'+esc(A.no)+'条</b><span class="ttl diff">'+esc(A.title||'')+'</span>' +
+          '<span class="cnt">仅 A 蓝本</span><span class="st del">删除</span></div>' +
+          '<div class="only-row" style="grid-column:1/-1"><div class="side a"><div class="k">A 蓝本</div><div class="v">' + esc((A.body||[]).join('\n')) + '</div></div></div></div>';
+        return;
+      }
+      if(it.only === 'b'){
+        var B = pb.items[it.b];
+        nAdd++;
+        html += '<div class="clause"><div class="hd"><b>第'+esc(B.no)+'条</b><span class="ttl diff">'+esc(B.title||'')+'</span>' +
+          '<span class="cnt">仅 B 目标</span><span class="st add">新增</span></div>' +
+          '<div class="only-row" style="grid-column:1/-1"><div class="side b"><div class="k">B 目标</div><div class="v">' + esc((B.body||[]).join('\n')) + '</div></div></div></div>';
+        return;
+      }
+      var A = pa.items[it.a], B = pb.items[it.b];
+      var r = renderClausePair(A, B, it.how);
+      if(r.status === 'eq') nEq++; else nMod++;
+      var stTag = r.status === 'eq' ? '<span class="st eq">未变</span>' : '<span class="st mod">修改</span>';
+      var diffNo = (A.std !== B.std);
+      var howTag = (it.how === 'num') ? '' : (diffNo ? '<span class="st re">条款号不同·按' + (it.how === 'title' ? '标题' : '相似度') + '对齐</span>' : '');
+      html += '<div class="clause"><div class="hd"><b>' + esc(A.std === '全文' ? '全文' : ('第' + A.no + '条')) + '</b>' +
+        '<span class="ttl' + ((normText(A.title||'')!==normText(B.title||'')) ? ' diff' : '') + '">' + esc(A.title||'') +
+        (A.title !== B.title ? (A.title ? ' → ' : '') + esc(B.title||'') : '') + '</span>' +
+        '<span class="cnt">' + r.cnt + '</span>' + howTag + stTag + '</div>' + r.html.replace(/^<div class="hd">[\s\S]*?<\/div>/, '') + '</div>';
+    });
+    return { html: html, nEq: nEq, nMod: nMod, nAdd: nAdd, nDel: nDel };
+  }
+
   var LAST_DIFF = null;   /* 导出用：最近一次比对的数据 */
+  var CMP_MODE = 'struct';   /* struct = 合同结构比对（默认）｜ line = 逐行文本比对 */
+  function setCmpMode(m){
+    CMP_MODE = m;
+    var ms = document.getElementById('modeStruct'), ml = document.getElementById('modeLine');
+    if(ms){ ms.style.background = (m==='struct') ? 'var(--primary)' : 'var(--surface)'; ms.style.color = (m==='struct') ? '#fff' : 'var(--text)'; }
+    if(ml){ ml.style.background = (m==='line') ? 'var(--primary)' : 'var(--surface)'; ml.style.color = (m==='line') ? '#fff' : 'var(--text)'; }
+  }
   function paint(){
     var a = splitLines(ta.value), b = splitLines(tb.value);
     var ops = diffLines(a, b);
@@ -300,14 +768,52 @@ button.x:hover{border-color:var(--primary)}
       if(cls === 'add') return '<tr class="add"><td class="n">' + (op.b+1) + '</td><td><span class="tag add">' + tag + '</span>' + esc(lb) + '</td></tr>';
       return '<tr class="del"><td class="n">' + (op.a+1) + '</td><td><span class="tag del">' + tag + '</span>' + esc(la) + '</td></tr>';
     }).join('');
-    $('#nAdd').textContent = nAdd; $('#nDel').textContent = nDel;
-    $('#nMod').textContent = nMod; $('#nEq').textContent = nEq;
+
+    /* ---------- 合同结构比对（主路径） ---------- */
+    var resp = '';
+    var paintErr = '';
+    var structResult = null;
+    try {
+      var pa = parseContract(ta.value), pb = parseContract(tb.value);
+      structResult = renderStructureDiff(pa, pb);
+      var sHtml = '<div style="font-size:12px;color:var(--text-3);margin-bottom:8px">A 蓝本拆出 <b>' + pa.items.length + '</b> 条 · B 目标拆出 <b>' + pb.items.length + '</b> 条 → 对齐后：' +
+        '修改 <b class="mod">' + structResult.nMod + '</b> · 新增 <b class="add">' + structResult.nAdd + '</b> · 删除 <b class="del">' + structResult.nDel + '</b> · 未变 <b>' + structResult.nEq + '</b></div>' +
+        (structResult.html || '<div class="muted">未拆出条款（可能是非合同文本）——可切「逐行文本比对」。</div>');
+      document.getElementById('structBody').innerHTML = sHtml;
+    } catch(e){ paintErr = e.message; document.getElementById('structBody').innerHTML = '<div class="muted">结构比对出错：' + esc(e.message) + '</div>'; }
+
+    var useStruct = (CMP_MODE === 'struct');
+    document.getElementById('structBody').style.display = useStruct ? '' : 'none';
+    document.getElementById('structHead').style.display = useStruct ? '' : 'none';
+    document.getElementById('lineTable').style.display = useStruct ? 'none' : '';
+    document.getElementById('lineTable').parentNode && 0;
+    /* 旧的「表头/图例」也藏掉 */
+    var legendEl = document.querySelector('#result .legend');
+    if(legendEl) legendEl.style.display = useStruct ? 'none' : '';
+
+    /* 统计按模式切换：结构模式用条款口径；逐行模式用行口径 */
+    if(useStruct && structResult){
+      $('#nAdd').textContent = structResult.nAdd; $('#nDel').textContent = structResult.nDel;
+      $('#nMod').textContent = structResult.nMod; $('#nEq').textContent = structResult.nEq;
+    } else {
+      $('#nAdd').textContent = nAdd; $('#nDel').textContent = nDel;
+      $('#nMod').textContent = nMod; $('#nEq').textContent = nEq;
+    }
     $('#diffBody').innerHTML = rows || '<tr><td class="muted" colspan="2">两份内容一模一样，无差异。</td></tr>';
     $('#result').hidden = false;
-    statusEl.textContent = '比对完成：' + (nAdd + nDel + nMod) + ' 处差异（新增 ' + nAdd + ' / 删除 ' + nDel + ' / 修改 ' + nMod + '）';
-    LAST_DIFF = { a: a, b: b, ops: ops, nAdd: nAdd, nDel: nDel, nMod: nMod, nEq: nEq, at: new Date() };
+    statusEl.textContent = useStruct
+      ? ('合同结构比对完成：' + (structResult ? (structResult.nMod + structResult.nAdd + structResult.nDel) + ' 处条款差异（修改 ' + structResult.nMod + ' / 新增 ' + structResult.nAdd + ' / 删除 ' + structResult.nDel + '）' : '') + (paintErr ? ' · ' + paintErr : ''))
+      : ('逐行比对完成：' + (nAdd + nDel + nMod) + ' 处差异（新增 ' + nAdd + ' / 删除 ' + nDel + ' / 修改 ' + nMod + '）');
+    LAST_DIFF = { a: a, b: b, ops: ops, nAdd: nAdd, nDel: nDel, nMod: nMod, nEq: nEq, at: new Date(), struct: structResult, mode: CMP_MODE };
     pushCompareStats(nAdd, nDel, nMod, nEq);
   }
+
+  (function(){
+    var ms = document.getElementById('modeStruct'), ml = document.getElementById('modeLine');
+    if(ms) ms.addEventListener('click', function(){ setCmpMode('struct'); setCmpMode('struct'); paint(); });
+    if(ml) ml.addEventListener('click', function(){ setCmpMode('line'); paint(); });
+    if(ms) setCmpMode('struct');
+  })();
 
   /* 只写数字（差异计数＋用时），不带任何正文 */
   var _t0 = Date.now();
@@ -330,8 +836,8 @@ button.x:hover{border-color:var(--primary)}
   });
   $('#btnSwap').addEventListener('click', function(){ var x = ta.value; ta.value = tb.value; tb.value = x; });
   $('#btnSample').addEventListener('click', function(){
-    ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 5% 计算。';
-    tb.value = '第一条 甲方应在合同签订后 15 日内支付货款。\n第二条 乙方应按期交付货物。\n第三条 违约责任按合同总额的 10% 计算。\n第四条 争议由甲方所在地法院管辖。';
+    ta.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 30 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 5% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交甲方所在地人民法院诉讼解决。';
+    tb.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 15 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 10% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交乙方所在地人民法院诉讼解决。\n第六条 保密\n双方应对本合同内容予以保密。';
   });
 
 
