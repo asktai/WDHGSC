@@ -103,16 +103,16 @@
     }
   }
   function tabs() {
-    /* 底部只放 5 个：审合同 / 写合同 / 问AI / 读文档 / 更多（查法规、比对、关于 收进「更多」） */
+    /* 底部 5 个：审合同 / 写合同 / 问AI / 比对 / 更多（读文档 收进「更多」） */
     var items = [
       ['review', '审', '审合同', '../contract-checkup/index.html'],
       ['draft', '写', '写合同', '../draft/index.html'],
       ['ai', '问', '问AI', '../ai/index.html'],
-      ['read', '读', '读文档', '../read/index.html']
+      ['compare', '比', '比对', '../compare/index.html']
     ];
     var moreItems = [
+      ['read', '读', '读文档', '../read/index.html'],
       ['desens', '脱', '脱敏', '../desensitize/index.html'],
-      ['compare', '比', '比对', '../compare/index.html'],
       ['law', '法', '查法规', '../law-search/index.html'],
       ['calc', '算', '算金额', '../legal-calc/index.html'],
       ['calendar', '历', '老皇历', '../calendar/index.html'],
