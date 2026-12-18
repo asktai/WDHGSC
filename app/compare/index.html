@@ -74,6 +74,26 @@ button.x:hover{border-color:var(--primary)}
 #reportWrap .rstat{display:flex;gap:16px;font-size:12.5px;margin-bottom:10px}
 
 /* ---------- 合同结构比对（按章节/条款对齐） ---------- */
+#proofPanel .pf-clause{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--surface);overflow:hidden}
+#proofPanel .pf-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--border)}
+#proofPanel .pf-hd b{font-size:14px}
+#proofPanel .pf-hd .pp{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+#proofPanel .pf-ops{padding:8px 12px}
+#proofPanel .pf-op{border-top:1px dashed var(--border);padding:8px 0}
+#proofPanel .pf-op:first-child{border-top:0}
+#proofPanel .pf-a,#proofPanel .pf-b{font-size:12.5px;line-height:1.7;padding:5px 8px;border-radius:6px}
+#proofPanel .pf-a{background:var(--danger-soft)}
+#proofPanel .pf-b{background:var(--success-soft);margin-top:4px}
+#proofPanel .pf-a .k,#proofPanel .pf-b .k{font-size:11px;font-weight:700;color:var(--text-3);display:inline-block;width:52px}
+#proofPanel .pf-ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:12px;align-items:center}
+#proofPanel .pf-ctl label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#proofPanel .pf-ctl input{accent-color:var(--primary)}
+#proofPanel .pf-ctl .pick{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
+#proofPanel .pf-ctl .pick.base{background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-line)}
+#proofPanel .pf-ctl .pick.tgt{background:#F1F5F9;color:#64748B;border:1px solid #E2E8F0}
+#proofPanel .pf-op.dec-base .pf-b{opacity:.55;text-decoration:line-through}
+#proofPanel .pf-op.dec-base .pf-a{box-shadow:inset 3px 0 0 var(--primary)}
+
 .clause-head{font-size:13px;font-weight:700;color:var(--text-2);margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .clause-head .m{font-size:11.5px;font-weight:400;color:var(--text-3)}
 .clause{display:grid;grid-template-columns:150px 1fr;gap:0 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--surface);overflow:hidden}
@@ -193,7 +213,7 @@ button.x:hover{border-color:var(--primary)}
     <div id="structBody"></div>
     <table class="diff" id="lineTable"><tbody id="diffBody"></tbody></table>
     <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
-      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿 · <b style="color:var(--primary)">AB 对齐</b>（A 蓝本 → B 目标，逐条采纳）</div>
+      <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">校稿 · <b style="color:var(--primary)">按条款对齐</b>（A 蓝本 → B 目标，逐条采纳 / 复原）</div>
       <div class="row" style="margin-top:0">
         <button class="x" type="button" id="btnProof">开始校稿</button>
         <button class="x" type="button" id="btnProofApply">一键全部采 A 蓝本</button>
@@ -389,7 +409,7 @@ button.x:hover{border-color:var(--primary)}
     var chapters = [];       /* 章级上下文：{label, title} */
     var items = [];          /* 条款：{no, std, title, body[], chapter, 活号} */
     var cur = null;
-    var curChapter = {label:'', title:''};
+    var curChapter = {label:'', title:'', line:''};
     var autoNo = 0;
     var paras = [];          /* 无条款号的段落（其他约定） */
 
@@ -423,13 +443,13 @@ button.x:hover{border-color:var(--primary)}
             title = nxt; i++;
           }
         }
-        cur = {no:numCn, std:'条'+n, n:n, title:title, body:body, chapter:curChapter.label, chapterTitle:curChapter.title, kind:'article', idx:'a'+(items.length+1)};
+        cur = {no:numCn, std:'条'+n, n:n, title:title, body:body, chapter:curChapter.label, chapterTitle:curChapter.title, chapterLine:curChapter.line, kind:'article', idx:'a'+(items.length+1)};
         items.push(cur);
         continue;
       }
       m = ln.match(RE_CHAPTER);
       if(m){
-        curChapter = {label:(ln.match(/^\s*(第[^章编节]+[章编节])/)||[''])[0], title:(m[1]||'').trim()};
+        curChapter = {label:(ln.match(/^\s*(第[^章编节]+[章编节])/)||[''])[0], title:(m[1]||'').trim(), line:ln};
         continue;
       }
       /* 带层级编号的（1.1 / （一）/ 一、）——算「段/项」，挂在当前条款下 */
@@ -841,112 +861,185 @@ button.x:hover{border-color:var(--primary)}
   });
 
 
-  /* ================= 校稿：以①原文为蓝本，逐条采纳差异改②目标 ================= */
-  var PROOF = null;   /* 冻结的校稿现场：{a, b, ops, decisions:{idx:'base'|'target'}} */
+  /* ================= 校稿：按条款逐条对齐，逐条采纳 / 复原 =================
+     现场：
+       PROOF = { seq, pa, pb, decisions:{key:'base'|'target'}, originalTb, originalTa,
+                 originalA, originalB }   （originalA/B = 两份原文，复原用）
+     逐条：
+       mod 条款 → 选「采 A 蓝本」（把 B 那条换成 A 的）或「留 B 目标」
+       add 条款（仅 B）→ 选「删掉（采蓝本）」或「保留（留目标）」
+       del 条款（仅 A）→ 选「补回（采蓝本）」或「保持删除（留目标）」
+     写回：重建 B 文本（未选采蓝本的条款按 B 原文——含正文行），再写回 tb。
+     复原：单条「复原该条」= 该条回到 B 原文；「恢复原样」= 整份 B 回到校稿前。 */
+  var PROOF = null;
   var proofStat = $('#proofStat'), proofPanel = $('#proofPanel');
   function proofMsg(m){ if (proofStat) proofStat.textContent = m || ''; }
 
-  function snapshotProof(){
-    var a = splitLines(ta.value), b = splitLines(tb.value);
-    var ops = diffLines(a, b);
-    var dec = {};
-    ops.forEach(function(op, i){ if (op.t !== 'eq') dec[i] = (op.t === 'del' ? 'base' : 'target'); });
-    PROOF = { a:a, b:b, ops:ops, decisions:dec, originalTb: tb.value };
+  function itemKey(it){
+    if(it.only === 'a') return 'a:' + it.a;
+    if(it.only === 'b') return 'b:' + it.b;
+    return 'p:' + it.a + '-' + it.b;
   }
-  function proofItems(){
-    if (!PROOF) return [];
-    var out = [];
-    PROOF.ops.forEach(function(op, i){
-      if (op.t === 'eq') return;
-      out.push({
-        idx: i, t: op.t,
-        blue: op.a !== undefined ? PROOF.a[op.a] : '',
-        tgt:  op.b !== undefined ? PROOF.b[op.b] : ''
-      });
-    });
-    return out;
+  /* 每条对齐项的类别：eq / mod / add / del */
+  function itemKind(it, pa, pb){
+    if(it.only === 'a') return 'del';
+    if(it.only === 'b') return 'add';
+    var A = pa.items[it.a], B = pb.items[it.b];
+    if(normText((A.title||'') + '\n' + (A.body||[]).join('\n')) === normText((B.title||'') + '\n' + (B.body||[]).join('\n'))) return 'eq';
+    return 'mod';
+  }
+  function clauseLines(it, side){
+    /* 该条款还原成原始文本行（章标题 + 条头 + 正文），用于写回/展示 */
+    var src = side === 'a' ? PROOF.pa : PROOF.pb;
+    var idx = side === 'a' ? it.a : it.b;
+    var c = src.items[idx];
+    var lines = [];
+    if (c.chapterLine) lines.push(c.chapterLine);
+    var head = (c.no ? '第' + c.no + '条' : (c.std || '')) + (c.title ? ' ' + c.title : '');
+    lines.push(head);
+    (c.body || []).forEach(function(l){ lines.push(l); });
+    return lines;
   }
 
-  function buildNewTarget(){
-    if (!PROOF) return { text: tb.value, changed: 0 };
-    var out = [], n = 0;
-    PROOF.ops.forEach(function(op, i){
-      if (op.t === 'eq') { out.push(PROOF.a[op.a]); return; }
-      var sel = PROOF.decisions[i] || 'target';
-      if (sel === 'base') {
-        if (op.a !== undefined) out.push(PROOF.a[op.a]);
-        n++;
-      } else if (op.b !== undefined) {
-        out.push(PROOF.b[op.b]);
+  function startProof(){
+    if (!LAST_DIFF) paint();
+    var pa = parseContract(ta.value), pb = parseContract(tb.value);
+    var seq = alignClauses(pa, pb);
+    var dec = {};
+    seq.forEach(function(it){ if(itemKind(it, pa, pb) !== 'eq') dec[itemKey(it)] = 'target'; });
+    PROOF = { seq: seq, pa: pa, pb: pb, decisions: dec, originalTb: tb.value, originalTa: ta.value };
+    paintProof();
+    var n = Object.keys(dec).length;
+    proofMsg(n ? ('校稿清单已生成：' + n + ' 条条款差异') : '无差异');
+  }
+
+  /* 重建 B 目标文本：按 seq 顺序，逐条取「采蓝本」或「留目标」 */
+  function buildTargetText(){
+    if (!PROOF) return { text: tb.value, changed: 0, total: 0 };
+    var out = [], changed = 0, total = 0, prevChapter = null;
+    function emit(lines){
+      lines = lines.slice();
+      if (lines.length && /^第[一二三四五六七八九十百零〇\d]+[章编节]/.test(lines[0].trim())) {
+        var cl = lines[0].trim();
+        if (cl === prevChapter) lines.shift();
+        else prevChapter = cl;
+      }
+      lines.forEach(function(l){ out.push(l); });
+    }
+    PROOF.seq.forEach(function(it){
+      var kind = itemKind(it, PROOF.pa, PROOF.pb);
+      if(kind === 'eq'){
+        emit(clauseLines(it, 'b'));
+        return;
+      }
+      total++;
+      var key = itemKey(it);
+      var sel = PROOF.decisions[key] || 'target';
+      if(sel === 'base'){
+        changed++;
+        /* 采蓝本：用 A 的条款；若 A 没有（add）→ 删掉（不写） */
+        if(it.only !== 'b') emit(clauseLines(it, 'a'));
+      } else {
+        /* 留目标：用 B 的条款；若 B 没有（del）→ 保持删除（不写） */
+        if(it.only !== 'a') emit(clauseLines(it, 'b'));
       }
     });
-    return { text: out.join('\n'), changed: n };
+    return { text: out.join('\n'), changed: changed, total: total };
   }
   function applyProof(writeBack){
-    var r = buildNewTarget();
-    if (writeBack && tb) tb.value = r.text;
-    proofMsg('已按选择生成修订稿（采蓝本 ' + r.changed + ' 条 / 留目标 ' + (proofItems().length - r.changed) + ' 条）');
+    var r = buildTargetText();
+    if(writeBack && tb) tb.value = r.text;
+    proofMsg('已按选择生成修订稿（采蓝本 ' + r.changed + ' 条 / 留目标 ' + (r.total - r.changed) + ' 条）');
     return r;
   }
 
   function paintProof(){
     if (!proofPanel) return;
-    var items = proofItems();
+    if (!PROOF){ proofPanel.hidden = true; proofPanel.innerHTML = ''; return; }
+    var seq = PROOF.seq, pa = PROOF.pa, pb = PROOF.pb;
+    var items = seq.filter(function(it){ return itemKind(it, pa, pb) !== 'eq'; });
     if (!items.length){
-      proofPanel.innerHTML = '<div class="muted" style="font-size:12.5px">两份内容一致，没有需要校稿的差异。</div>';
-      proofPanel.hidden = false;
-      proofMsg('无差异');
-      return;
+      proofPanel.innerHTML = '<div class="muted" style="font-size:12.5px">两份合同的条款内容一致，没有需要校稿的差异。</div>';
+      proofPanel.hidden = false; proofMsg('无差异'); return;
     }
-    var h = '<div style="font-size:12px;color:var(--text-3);margin-bottom:6px">A 蓝本＝「① 原文 / 上一版」，B 目标＝「② 新版 / 对方回稿」。<b>B 目标 对齐 A 蓝本</b>：逐条选——采蓝本（把 B 改成 A）或留目标（保持 B 原样）。</div>';
-    h += '<table class="diff" style="font-size:12.5px"><tbody>';
-    items.forEach(function(r, k){
-      var sel = PROOF.decisions[r.idx] || 'target';
-      var tag = { add:'+ 新增', del:'− 删除', mod:'~ 修改' }[r.t];
-      h += '<tr class="' + r.t + '" data-idx="' + r.idx + '"><td class="n">' + (k+1) + '</td><td>' +
-        '<span class="tag ' + r.t + '">' + tag + '</span>' +
-        (r.t === 'mod'
-          ? '<div><b>A 蓝本：</b>' + esc(r.blue) + '</div><div><b>B 目标：</b>' + esc(r.tgt) + '</div>'
-          : (r.t === 'del' ? '<div><b>A 蓝本：</b>' + esc(r.blue) + '</div>' : '<div><b>B 目标：</b>' + esc(r.tgt) + '</div>')) +
-        '<div class="row" style="margin-top:6px">' +
-          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="base"' + (sel === 'base' ? ' checked' : '') + '> 采 A 蓝本</label>' +
-          '<label class="chk"><input type="radio" name="pf' + r.idx + '" value="target"' + (sel === 'target' ? ' checked' : '') + '> 留 B 目标</label>' +
-        '</div></td></tr>';
+    var h = '<div style="font-size:12px;color:var(--text-3);margin:2px 0 8px">A 蓝本＝「① 原文 / 上一版」，B 目标＝「② 新版 / 对方回稿」。<b>按条款逐条对齐</b>：每条选「采 A 蓝本」（把 B 改成 A）或「留 B 目标」（保持 B 原样）；选完可单条复原。</div>';
+    items.forEach(function(it, k){
+      var kind = itemKind(it, pa, pb);
+      var key = itemKey(it);
+      var sel = PROOF.decisions[key] || 'target';
+      var A = it.a !== undefined ? pa.items[it.a] : null;
+      var B = it.b !== undefined ? pb.items[it.b] : null;
+      var hd = A ? ('第' + A.no + '条' + (A.title ? ' · ' + A.title : '')) : ('第' + B.no + '条' + (B.title ? ' · ' + B.title : ''));
+      if (kind === 'mod' && A && B && A.no !== B.no) hd += ' <span class="pp">（条款号不同，按' + (it.how === 'title' ? '标题' : '相似度') + '对齐）</span>';
+      var tagTxt = { mod:'修改', add:'新增', del:'删除' }[kind];
+      var tagCls = { mod:'mod', add:'add', del:'del' }[kind];
+      h += '<div class="pf-clause" data-k="' + esc(key) + '">';
+      h += '<div class="pf-hd"><b>' + esc(hd) + '</b><span class="tag ' + tagCls + '">' + tagTxt + '</span>' +
+           '<span class="pp">' + (k+1) + ' / ' + items.length + ' 条</span></div>';
+      h += '<div class="pf-ops">';
+      h += '<div class="pf-op' + (sel === 'base' ? ' dec-base' : '') + '" data-op="' + esc(key) + '">';
+      if (kind === 'mod'){
+        h += '<div class="pf-a"><span class="k">A 蓝本</span>' + esc(A ? clauseTxt(A) : '') + '</div>';
+        h += '<div class="pf-b"><span class="k">B 目标</span>' + esc(B ? clauseTxt(B) : '') + '</div>';
+      } else if (kind === 'del'){
+        h += '<div class="pf-a"><span class="k">A 蓝本</span>' + esc(A ? clauseTxt(A) : '') + '</div>';
+        h += '<div class="pf-b" style="opacity:.75"><span class="k">B 目标</span><i>（B 里没有这一条）</i></div>';
+      } else {
+        h += '<div class="pf-a" style="opacity:.75"><span class="k">A 蓝本</span><i>（A 里没有这一条）</i></div>';
+        h += '<div class="pf-b"><span class="k">B 目标</span>' + esc(B ? clauseTxt(B) : '') + '</div>';
+      }
+      h += '<div class="pf-ctl">' +
+           '<span class="pick ' + (sel === 'base' ? 'base' : 'tgt') + '">' + (sel === 'base' ? '已采 A 蓝本' : '留 B 目标') + '</span>' +
+           '<label><input type="radio" name="pf-' + esc(key) + '" value="base"' + (sel === 'base' ? ' checked' : '') + '> 采 A 蓝本</label>' +
+           '<label><input type="radio" name="pf-' + esc(key) + '" value="target"' + (sel === 'target' ? ' checked' : '') + '> 留 B 目标</label>' +
+           '<button class="x" type="button" data-restore="' + esc(key) + '" style="padding:3px 9px;font-size:11.5px">复原该条</button>' +
+           '</div>';
+      h += '</div></div></div>';
     });
-    h += '</tbody></table>';
     proofPanel.innerHTML = h;
     proofPanel.hidden = false;
 
     proofPanel.querySelectorAll('input[type=radio]').forEach(function(el){
       el.addEventListener('change', function(){
-        var tr = this.closest('tr');
-        var idx = tr.getAttribute('data-idx');
+        var wrap = this.closest('.pf-clause');
+        var key = wrap.getAttribute('data-k');
         if (!PROOF) return;
-        PROOF.decisions[idx] = this.value;
+        PROOF.decisions[key] = this.value;
         applyProof(true);
+        paintProof();
+      });
+    });
+    proofPanel.querySelectorAll('button[data-restore]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var key = this.getAttribute('data-restore');
+        if (!PROOF) return;
+        PROOF.decisions[key] = 'target';
+        applyProof(true);
+        paintProof();
+        proofMsg('已复原该条为 B 目标原样');
       });
     });
   }
 
-  function startProof(){
-    if (!LAST_DIFF) paint();
-    snapshotProof();
-    paintProof();
-    proofMsg('校稿清单已生成：' + proofItems().length + ' 条差异');
+  function clauseTxt(c){
+    if(!c) return '';
+    var head = (c.no ? '第' + c.no + '条' : (c.std || '')) + (c.title ? ' ' + c.title : '');
+    return head + '\n' + (c.body||[]).join('\n');
   }
+
   function acceptAllBase(){
     if (!LAST_DIFF) paint();
-    snapshotProof();
+    if (!PROOF) startProof();
     Object.keys(PROOF.decisions).forEach(function(k){ PROOF.decisions[k] = 'base'; });
     paintProof();
     applyProof(true);
-    proofMsg('已按蓝本采纳全部并写回②目标');
+    proofMsg('已按蓝本采纳全部并写回 ② B 目标');
   }
   function resetProof(){
-    if (PROOF && PROOF.originalTb != null && tb) tb.value = PROOF.originalTb;   /* 恢复校稿前的目标原文 */
+    if (PROOF && PROOF.originalTb != null && tb) tb.value = PROOF.originalTb;   /* 恢复校稿前的 B 原文 */
     PROOF = null;
     if (proofPanel) { proofPanel.hidden = true; proofPanel.innerHTML = ''; }
-    proofMsg('已恢复②目标为校稿前的原样');
+    proofMsg('已恢复 ② B 目标 为校稿前的原样');
   }
 
   if ($('#btnProof')) $('#btnProof').addEventListener('click', startProof);
