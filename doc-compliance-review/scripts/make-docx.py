@@ -456,6 +456,110 @@ def outname(slug, ext="docx", tier=""):
         tag = "-准原稿" + tier[-1]
     return f"{SOURCE}_{SLUGS[slug]}{tag}_{REVIEWER}_r{ROUND}_{TS}.{ext}"
 
+# ---------------------------------------------------------------- 交付物释放路径规则（2026-12-18）
+# 规范真源：references/spec-04-delivery.md 第三节「交付物释放路径规则」。
+# 判定链（逐份独立判断，命中即停）：① 用户显式指定（--out 或 spec.out_dir）→ 按指定；
+#   ② 原路返回（自动：输入是文件，且其所在目录「可写」→ 回输入物所在目录）；
+#   ③ 兜底 <工作根目录>\输出（+ per_source_subdir 子目录）。
+# 另：同名不得覆盖（规范名末尾加 _2）；试写探测（同任务内同目录只探一次并缓存）；
+#   告知（打印产物落在哪 + 为什么没原路返回）。
+
+_RELEASE_PROBE_CACHE = {}   # 目录 → (可写:bool, 原因:str)，同任务内只探一次
+
+
+def _release_probe_writable(d):
+    """试写探测：目录可写？在该目录建临时空文件→成功即删＝可写；失败＝不可写。
+
+    同任务内同目录只探一次并缓存（spec-04：同一任务内对同一目录只探测一次并缓存；
+    跨任务/跨会话重新探测）。返回 (bool, 原因)。
+    """
+    if d in _RELEASE_PROBE_CACHE:
+        return _RELEASE_PROBE_CACHE[d]
+    ok, why = False, ""
+    try:
+        if not os.path.isdir(d):
+            why = "目录不存在"
+        else:
+            tf = os.path.join(d, ".dcr_write_probe_%d" % os.getpid())
+            with open(tf, "w"):
+                pass
+            try:
+                os.remove(tf)
+            except Exception:
+                pass
+            ok = True
+    except Exception as e:
+        why = "不可写（%s）" % str(e)[:60]
+    _RELEASE_PROBE_CACHE[d] = (ok, why)
+    return (ok, why)
+
+
+def _release_is_personal_dir(d):
+    """是否用户个人目录（桌面/下载/文档/盘根）——护栏：没显式指定时不得写入。"""
+    try:
+        p = os.path.abspath(d).lower()
+        home = os.path.expanduser("~").lower()
+        for sub in ("desktop", "downloads", "documents", "桌面", "下载", "文档"):
+            if p == os.path.join(home, sub).lower() or p.startswith(os.path.join(home, sub).lower() + os.sep):
+                return True
+        # 盘根：C:// 之类（去掉分隔符后长度为 2）
+        if len(p.rstrip(os.sep)) == 2 and p[1:2] == ":":
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _release_is_system_dir(d):
+    """是否系统目录（C://Windows / C://Program Files / /etc / /usr 等）——直接拒绝。"""
+    try:
+        p = os.path.abspath(d).lower().replace("/", os.sep)
+        bad = ["c:" + os.sep + "windows", "c:" + os.sep + "program files",
+               "c:" + os.sep + "program files (x86)", os.sep + "etc", os.sep + "usr",
+               os.sep + "system", os.sep + "bin"]
+        for b in bad:
+            if p == b or p.startswith(b + os.sep):
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _release_resolve(a, source_docx, base_out_dir):
+    """按判定链定输出目录，返回 (outdir, 说明文字)。"""
+    # ① 用户显式指定（--out）：护栏 —— 系统目录直接拒绝；个人目录/盘根先提示确认句（非交互下给警告）
+    if a.out:
+        if _release_is_system_dir(a.out):
+            print("[make-docx] 释放路径：拒绝写入系统目录 %s —— 请换一个路径" % a.out, file=sys.stderr)
+            sys.exit(2)
+        if _release_is_personal_dir(a.out):
+            print("[make-docx] 提示：你指定的是个人目录 %s（桌面/下载/文档这类，容易被别的程序看到）——按你要求写入。" % a.out)
+        return a.out, "用户指定"
+    # ② 原路返回（自动）：输入是文件、且其所在目录可写 → 回输入物所在目录
+    if source_docx and os.path.isfile(source_docx):
+        d = os.path.dirname(os.path.abspath(source_docx))
+        ok, why = _release_probe_writable(d)
+        if ok and not _release_is_system_dir(d):
+            return d, "原路返回（输入物所在目录）"
+        if not ok:
+            print("[make-docx] 释放路径：原目录不可写（%s），无法原路返回 → 兜底输出区" % why)
+    # ③ 兜底
+    return base_out_dir, "兜底（输出区）"
+
+
+def _release_dedup(path):
+    """不得同名覆盖：该名字在目标目录已存在时，在规范名末尾追加 _2（依次 _3…）。"""
+    if not os.path.exists(path):
+        return path
+    base, ext = os.path.splitext(path)
+    n = 2
+    while True:
+        cand = "%s_%d%s" % (base, n, ext)
+        if not os.path.exists(cand):
+            return cand
+        n += 1
+
+
 def tracked_ins(p, text):
     p._p.append(parse_xml(f'<w:ins {nsdecls("w")} w:id="{_rid()}" w:author="{esc(REVIEWER)}" w:date="{now()}"><w:r><w:t xml:space="preserve">{esc(text)}</w:t></w:r></w:ins>'))
 
@@ -1717,7 +1821,7 @@ def main():
     global CURRENT_TIER, CURRENT_TIER_REASON, CURRENT_SRC_KIND, TIER_LEDGER
     ap = argparse.ArgumentParser(description="文档合规审查交付物产出（10 类型，审查人由使用者填、三次不填落兜底署名；类型以勾选框多选、一次全部显示供用户勾选）")
     ap.add_argument("spec")
-    ap.add_argument("--out", default=None, help="输出目录（默认 D:\\文档合规审查报告\\输出）")
+    ap.add_argument("--out", default=None, help="输出目录（用户显式指定，最高优先；不给则自动：输入物所在目录可写→原路返回，否则兜底 <工作根目录>\\输出）")
     ap.add_argument("--subdir", default=None, help="输出目录下再建子文件夹（按合同归档用）")
     ap.add_argument("--reviewer", default=None, help="审查人名称（由使用者填；未提供时交互追问三次，仍空则署「%s」）" % REVIEWER_FALLBACK)
     ap.add_argument("--round", default=None); ap.add_argument("--ts", default=None)
@@ -1836,11 +1940,14 @@ def main():
               or (_cfgmod.render_opt(_CFG, "style") if _cfgmod else None) or "contract")
     if _stylemod.STYLE != "default":
         print("[make-docx] 排版档位：%s（--style default 可关闭；仅对 1、3、4、6、7 五类生效）" % _stylemod.STYLE)
-    outdir = a.out or OUT_DIR
+    # 交付物释放路径（2026-12-18）：① 用户显式指定（--out）② 原路返回（自动，输入物所在目录可写）
+    # ③ 兜底 <工作根目录>\输出。规范真源 spec-04 第三节。
+    _release_dir, _release_how = _release_resolve(a, RAW_SOURCE_DOCX or SOURCE_DOCX, OUT_DIR)
+    outdir = _release_dir
     if a.subdir:
         outdir = os.path.join(outdir, a.subdir)
-    elif not a.out and _cfgmod and bool(_cfgmod.output_opt(_CFG, "per_source_subdir")):
-        # 低危-2：未显式指定 --out/--subdir 时，自动按文档名建子目录，
+    elif _release_how.startswith("兜底") and _cfgmod and bool(_cfgmod.output_opt(_CFG, "per_source_subdir")):
+        # 低危-2：兜底到输出区且未显式指定 --out/--subdir 时，自动按文档名建子目录，
         # 避免多客户文档在输出目录平铺混放、被整体打包外泄。
         outdir = os.path.join(outdir, SOURCE)
         print("[make-docx] 输出隔离：已自动建立文档专属子目录 %s（可用 --out/--subdir 覆盖，config.json output.per_source_subdir=false 可关闭）" % SOURCE)
@@ -1852,6 +1959,7 @@ def main():
         os.makedirs(outdir, exist_ok=True)
         print("[make-docx] 提示：默认目录不可用，已改用", outdir)
     a.out = outdir
+    print("[make-docx] 交付物释放路径：%s —— 产物目录 %s" % (_release_how, outdir))
     NAME2SLUG = {v: k for k, v in SLUGS.items()}
     raw = [t.strip() for t in (a.types or ",".join(DEFAULT_TYPES)).split(",") if t.strip()]
     types, unknown = [], []
@@ -1948,7 +2056,8 @@ def main():
             TIER_MAP[t] = _tier
             TIER_LEDGER[t] = (_tier, _reason)
             CURRENT_TIER, CURRENT_TIER_REASON, CURRENT_SRC_KIND = _tier, _reason, _skind
-            name = outname(t, "docx", tier=_tier); p = os.path.join(a.out, name)
+            name = outname(t, "docx", tier=_tier); p = _release_dedup(os.path.join(a.out, name))
+            name = os.path.basename(p)
             if BRAND_ON:
                 apply_brand_header(docobj)
             paint_notice_red(docobj)   # v3.47.14：非正文提示文字统一红字（正文条款不动）
@@ -1964,10 +2073,12 @@ def main():
                          src_kind=CURRENT_SRC_KIND, tier_ledger=dict(TIER_LEDGER))
         if "md" in fmts and t in MD_GEN:
             name = outname(t, "md", tier=TIER_MAP.get(t, ""))
+            name = os.path.basename(_release_dedup(os.path.join(a.out, name)))
             open(os.path.join(a.out, name), "w", encoding="utf-8").write(
                 mark_placeholder_md(MD_GEN[t](spec, _ctx))); made.append(name)
         if "html" in fmts and t in MD_GEN:
             name = outname(t, "html", tier=TIER_MAP.get(t, ""))
+            name = os.path.basename(_release_dedup(os.path.join(a.out, name)))
             open(os.path.join(a.out, name), "w", encoding="utf-8").write(
                 html_page(t, spec, md_to_html(mark_placeholder_md(MD_GEN[t](spec, _ctx))), _ctx,
                           online=a.html_online)); made.append(name)
@@ -1976,7 +2087,7 @@ def main():
             if wb is None:
                 print("[make-docx] 提示：未安装 openpyxl，跳过 Excel 导出（pip install openpyxl 后重跑）。")
             else:
-                name = outname(t, "xlsx", tier=TIER_MAP.get(t, "")); wb.save(os.path.join(a.out, name)); made.append(name)
+                _xp = _release_dedup(os.path.join(a.out, outname(t, "xlsx", tier=TIER_MAP.get(t, "")))); name = os.path.basename(_xp); wb.save(_xp); made.append(name)
     # 出循环后再算一次 ctx（档位台账此时才完整，供 docx 之外的家族使用）
     ctx = RenderCtx(reviewer=REVIEWER, round=ROUND, ts=TS, source=SOURCE,
                     tier_ledger=dict(TIER_LEDGER))
