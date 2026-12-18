@@ -55,6 +55,10 @@
   .docbox{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2);
           font-size:13px;line-height:1.8;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
   @media(max-width:640px){ .wrap{padding:16px 12px 60px} }
+
+/* 拖拽上传高亮 */
+.dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
+.dnd-hot textarea{background:var(--surface) !important}
 </style>
 <link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
 <script>
@@ -71,6 +75,7 @@
   });
 })();
 </script>
+<script src="../_shared/dnd.js?v=20261218"></script>
 </head>
 <body>
 <div class="wrap">
@@ -80,7 +85,7 @@
 
   <!-- 放文档 -->
   <div class="card">
-    <h2><span class="n">1</span>放文档进来 <span class="sub" style="font-weight:400">粘贴文本，或上传 .docx</span></h2>
+    <h2><span class="n">1</span>放文档进来 <span class="sub" style="font-weight:400">粘贴文本，或上传 / 拖入 .docx</span></h2>
     <textarea id="ta" placeholder="把要读的文档（合同/制度/通知…）粘贴到这里……&#10;&#10;也可以上传 .docx 文件（只读正文）。"></textarea>
     <div class="rowin">
       <label class="file" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:8px;padding:7px 12px;cursor:pointer">上传 .docx<input type="file" id="file" accept=".docx" style="display:none"></label>
@@ -338,13 +343,36 @@
   $('#btnSample').addEventListener('click', function(){
     ta.value = '第一条 甲方应在合同签订后 30 日内支付货款。\n第二条 乙方应按期交付货物，逾期按合同总额的 5% 支付违约金。\n第三条 争议由甲方所在地人民法院管辖。\n第四条 本合同自双方盖章之日起生效。';
   });
+  function loadReadFile(f){
+    if (!f) return;
+    if (/\.docx$/i.test(f.name || '')) {
+      f.arrayBuffer().then(docxText).then(function(txt){
+        ta.value = txt || '';
+        statEl.textContent = '已读入 .docx：' + (txt||'').length + ' 字';
+      }).catch(function(e){ statEl.textContent = '读 .docx 失败：' + (e && e.message); });
+    } else {
+      f.text().then(function(txt){
+        ta.value = txt || '';
+        statEl.textContent = '已读入 ' + f.name + '：' + (txt||'').length + ' 字';
+      }).catch(function(e){ statEl.textContent = '读取失败：' + (e && e.message); });
+    }
+  }
   $('#file').addEventListener('change', function(){
-    var f = this.files && this.files[0]; if (!f) return;
-    f.arrayBuffer().then(docxText).then(function(txt){
-      ta.value = txt || '';
-      statEl.textContent = '已读入 .docx：' + (txt||'').length + ' 字';
-    }).catch(function(e){ statEl.textContent = '读 .docx 失败：' + (e && e.message); });
+    loadReadFile(this.files && this.files[0]);
   });
+
+  /* ---------- 拖拽上传：整页拖 .docx / .txt / .md 都可读入 ---------- */
+  (function(){
+    if(!window.DnDUpload) return;
+    var zone = (ta.closest('.card') || document.body);
+    window.DnDUpload.attach({
+      zone: [zone, document.body],
+      accept: '.docx,.txt,.md',
+      singlePage: true,
+      onFile: function(f){ loadReadFile(f); },
+      onBad: function(m){ statEl.textContent = m; }
+    });
+  })();
 
   setMode('quick');
 })();

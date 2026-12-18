@@ -324,6 +324,10 @@
   .lawlink{color:var(--primary);text-decoration:none;border-bottom:1px dashed currentColor}
   .lawlink:hover{background:#ecfdf5}
   .lawmiss{border-bottom:1px dotted var(--text-3);cursor:help}
+
+/* 拖拽上传高亮 */
+.dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
+.dnd-hot textarea{background:var(--surface) !important}
 </style>
 <link rel="stylesheet" href="../_shared/theme.css?v=20261217c">
 <script>
@@ -342,6 +346,7 @@
   });
 })();
 </script>
+<script src="../_shared/dnd.js?v=20261218"></script>
 </head>
 <body>
 <header>
@@ -354,7 +359,7 @@
 <main class="wrap">
   <div class="grid">
     <section class="panel">
-      <h2>① 放合同进来 <span class="n">粘贴文本，或上传 .docx</span></h2>
+      <h2>① 放合同进来 <span class="n">粘贴文本，或上传 / 拖入 .docx</span></h2>
       <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件（只读正文，格式不保留）。"></textarea>
       <div class="row">
         <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx"></label>
@@ -1261,8 +1266,7 @@
     }
   });
 
-  $('#file').addEventListener('change', function(){
-    var f = this.files && this.files[0];
+  function loadDocxFile(f){
     if(!f) return;
     status.textContent = '正在读取 ' + f.name + ' ……';
     var fr = new FileReader();
@@ -1279,8 +1283,27 @@
     };
     fr.onerror = function(){ status.textContent = '文件读取失败，请重试。'; };
     fr.readAsArrayBuffer(f);
+  }
+  $('#file').addEventListener('change', function(){
+    loadDocxFile(this.files && this.files[0]);
     this.value = '';
   });
+
+  /* ---------- 拖拽上传：整页拖 .docx / .txt / .md 都可读入 ---------- */
+  (function(){
+    if(!window.DnDUpload) return;
+    var zone = (ta.closest('.grid') || document.body);
+    window.DnDUpload.attach({
+      zone: [zone],
+      accept: '.docx,.txt,.md',
+      singlePage: true,
+      onFile: function(f, info){
+        if(info.ext === '.docx') loadDocxFile(f);
+        else f.text().then(function(txt){ ta.value = txt; status.textContent = '已拖入 ' + f.name + '：' + txt.length + ' 字'; runCheck(); });
+      },
+      onBad: function(m){ status.textContent = m; }
+    });
+  })();
 
   $('#btnClear').addEventListener('click', function(){
     ta.value = '';

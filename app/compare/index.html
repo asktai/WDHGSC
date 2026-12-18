@@ -32,6 +32,10 @@ html[data-theme="yelan"] button:not(.ghost):not(.wdbtn){color:#0B2745 !important
 html[data-theme="yelan"] button.ghost{color:var(--text) !important}
 
 .file{display:inline-flex;align-items:center;gap:6px}
+.dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
+.dnd-hot textarea{background:#fff !important}
+.dnd-tip{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:10002;background:var(--primary);color:#fff;font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:999px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none}
+.dnd-tip.on{display:block}
 .file input{display:none}
 button:active{transform:scale(.99)}
 .hint{color:var(--text-3);font-size:12px;margin-top:8px}
@@ -162,7 +166,7 @@ button.x:hover{border-color:var(--primary)}
 <body>
 <div class="wrap">
   <h1>文档比对</h1>
-  <div class="sub">两份合同放一起，**按合同结构比对**：先拆出各条款（第X条 · 标题），同一结构/同一位置的条款配成一对再比内容——不是纯字符行比对。纯本地，不上传。</div>
+  <div class="sub">两份合同放一起（可直接拖 .docx 到左右栏），**按合同结构比对**：先拆出各条款（第X条 · 标题），同一结构/同一位置的条款配成一对再比内容——不是纯字符行比对。纯本地，不上传。</div>
 
   <div class="cols">
     <div class="card">
@@ -245,6 +249,7 @@ button.x:hover{border-color:var(--primary)}
 <script src="../_shared/cloud.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/tabs.js?v=20261217d" data-tab="compare"></script>
+<script src="../_shared/dnd.js?v=20261218"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
@@ -310,6 +315,47 @@ button.x:hover{border-color:var(--primary)}
   }
   $('#fa').addEventListener('change', function(e){ if(e.target.files[0]) readDocx(e.target.files[0], ta); });
   $('#fb').addEventListener('change', function(e){ if(e.target.files[0]) readDocx(e.target.files[0], tb); });
+
+  /* ---------- 拖拽上传：左栏=① A 蓝本，右栏=② B 目标；空白处先左后右 ---------- */
+  (function(){
+    if (!window.DnDUpload) return;
+    var cardA = ta.closest('.card'), cardB = tb.closest('.card');
+    var tip = document.createElement('div'); tip.className='dnd-tip'; tip.id='dndTip'; tip.textContent='松手即可读入文件'; document.body.appendChild(tip);
+    function showTip(m){ tip.textContent = m; tip.classList.add('on'); }
+    function hideTip(){ tip.classList.remove('on'); }
+    function readText(f, target){
+      return f.text().then(function(txt){ target.value = txt; statusEl.textContent = '已拖入 ' + f.name; });
+    }
+    window.DnDUpload.attach({
+      zone: [cardA, cardB],
+      accept: '.docx,.txt,.md',
+      onFile: function(f, info){
+        var target = info.zone === cardA ? ta : tb;
+        hideTip();
+        if (info.ext === '.docx') readDocx(f, target);
+        else readText(f, target).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; });
+      },
+      onBad: function(m){ statusEl.textContent = m; hideTip(); },
+      /* 落在空白处：A 空→A，否则→B；都满→再选 A */
+      onPageDrop: function(e){
+        var files = Array.prototype.slice.call(e.dataTransfer.files || []).filter(function(f){ return window.DnDUpload.okFile(f, '.docx,.txt,.md'); });
+        if (!files.length) { statusEl.textContent = '不支持的文件类型（支持 .docx/.txt/.md）'; return; }
+        hideTip();
+        var slot = !ta.value.trim() ? ta : (!tb.value.trim() ? tb : ta);
+        files.forEach(function(f, i){
+          if (i > 0) slot = tb;
+          var ex = window.DnDUpload.extOf(f.name);
+          if (ex === '.docx') readDocx(f, slot); else readText(f, slot);
+        });
+        statusEl.textContent = '已拖入 ' + files.length + ' 个文件（' + (slot === ta ? 'A 蓝本' : 'B 目标') + '）';
+      }
+    });
+    [cardA, cardB].forEach(function(c){
+      c.addEventListener('dragenter', function(){ showTip('松手读入到 ' + (c === cardA ? '① A 蓝本' : '② B 目标')); });
+      c.addEventListener('dragleave', function(e){ if (!c.contains(e.relatedTarget)) hideTip(); });
+      c.addEventListener('drop', hideTip);
+    });
+  })();
   $('#clrA').addEventListener('click', function(){ ta.value = ''; });
   $('#clrB').addEventListener('click', function(){ tb.value = ''; });
 
