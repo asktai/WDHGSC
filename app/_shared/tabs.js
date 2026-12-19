@@ -3,6 +3,26 @@
    data-tab 指定当前页对应的 tab 名（review/draft/law/ai/calc）。 */
 (function () {
   var me = document.currentScript ? document.currentScript.getAttribute('data-tab') : '';
+  /* 全站 tab 配置唯一来源：首页以 data-tab="__config__" 引入本文件，只取配置、不注入子页 DOM。
+     格式 [key, 角标字, 名称, 子页相对路径]；首页只需前三项，路径由自身 ROUTES 解析。 */
+  var items = [
+    ['review', '审', '审合同', '../contract-checkup/index.html'],
+    ['draft', '写', '写合同', '../draft/index.html'],
+    ['ai', '问', '问AI', '../ai/index.html'],
+    ['compare', '比', '比对', '../compare/index.html']
+  ];
+  var moreItems = [
+    ['read', '读', '读文档', '../read/index.html'],
+    ['desens', '脱', '脱敏', '../desensitize/index.html'],
+    ['law', '法', '查法规', '../law-search/index.html'],
+    ['calc', '算', '算金额', '../legal-calc/index.html'],
+    ['calendar', '历', '老皇历', '../calendar/index.html'],
+    ['wizard', '知', '知薇工坊', '../wizard/index.html'],
+    ['nav', '导', '法律网址导航', '../law-nav/index.html'],
+    ['about', '关', '关于', '../../index.html#/about']
+  ];
+  window.DCR_TABS = { items: items, moreItems: moreItems };
+  if (me === '__config__') return;
   var CSS = ''
     + 'body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px)) !important}'
     + '.wdmoremenu[hidden]{display:none !important}'
@@ -40,7 +60,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v1.69.1</span>'
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v1.69.2</span>'
       + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
       + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';
     document.body.insertBefore(d, document.body.firstChild);
@@ -103,23 +123,7 @@
     }
   }
   function tabs() {
-    /* 底部 5 个：审合同 / 写合同 / 问AI / 比对 / 更多（读文档 收进「更多」） */
-    var items = [
-      ['review', '审', '审合同', '../contract-checkup/index.html'],
-      ['draft', '写', '写合同', '../draft/index.html'],
-      ['ai', '问', '问AI', '../ai/index.html'],
-      ['compare', '比', '比对', '../compare/index.html']
-    ];
-    var moreItems = [
-      ['read', '读', '读文档', '../read/index.html'],
-      ['desens', '脱', '脱敏', '../desensitize/index.html'],
-      ['law', '法', '查法规', '../law-search/index.html'],
-      ['calc', '算', '算金额', '../legal-calc/index.html'],
-      ['calendar', '历', '老皇历', '../calendar/index.html'],
-      ['wizard', '知', '知薇工坊', '../wizard/index.html'],
-      ['nav', '导', '法律网址导航', '../law-nav/index.html'],
-      ['about', '关', '关于', '../../index.html#/about']
-    ];
+    /* 底部 5 个：审 / 写 / 问 / 比 / 更多，配置取自顶部 items / moreItems（与首页共用同一份） */
     /* 线上发布站要求 sharecode：站内链接与顶栏链接都要带上 */
     var SC = '';
     try { SC = new URLSearchParams(location.search).get('sharecode') || ''; } catch (e) {}
