@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261221';
+  var PAGE_VER='20261222';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='app/_shared/sitever.json?t='+Date.now();
@@ -237,7 +237,7 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <header class="topbar">
   <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
   <div class="topright">
-    <span class="ver">v1.69.0</span>
+    <span class="ver">v1.69.1</span>
     <button class="who" id="authBtn" type="button">登录</button>
     <div class="morewrap">
       <button class="who" id="moreBtn" type="button">更多 ▾</button>
@@ -256,24 +256,26 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
   <button class="tab" data-go="review"><span class="g">审</span><span>审合同</span></button>
   <button class="tab" data-go="draft"><span class="g">写</span><span>写合同</span></button>
   <button class="tab" data-go="ai"><span class="g">问</span><span>问AI</span></button>
-  <button class="tab" data-go="read"><span class="g">读</span><span>读文档</span></button>
+  <button class="tab" data-go="compare"><span class="g">比</span><span>比对</span></button>
   <button class="tab" id="tabMore" type="button"><span class="g">⋯</span><span>更多</span></button>
 </nav>
 <div class="moremenu" id="tabMoreMenu" hidden>
+  <button type="button" data-go="read"><span class="g">读</span>读文档</button>
+  <button type="button" data-go="desens"><span class="g">脱</span>脱敏</button>
   <button type="button" data-go="law"><span class="g">法</span>查法规</button>
-  <button type="button" data-go="compare"><span class="g">比</span>比对</button>
   <button type="button" data-go="calc"><span class="g">算</span>算金额</button>
   <button type="button" data-go="calendar"><span class="g">历</span>老皇历</button>
   <button type="button" data-go="wizard"><span class="g">知</span>知薇工坊</button>
+  <button type="button" data-go="nav"><span class="g">导</span>法律网址导航</button>
   <button type="button" data-go="about"><span class="g">关</span>关于</button>
 </div>
 
-<script src="./app/_shared/cloud.js?v=20261221"></script>
+<script src="./app/_shared/cloud.js?v=20261222"></script>
 <script>
 /* ===== 数据 ===== */
 /* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
    version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
-var APP_INFO = { version: 'v1.69.0', date: '2026-12-19', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
+var APP_INFO = { version: 'v1.69.1', date: '2026-12-19', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -458,6 +460,8 @@ function renderCalc(){ gotoApp('./app/legal-calc/index.html'); }
 function renderCompare(){ gotoApp('./app/compare/index.html'); }
 function renderCalendar(){ gotoApp('./app/calendar/index.html'); }
 function renderWizard(){ gotoApp('./app/wizard/index.html'); }
+function renderDesens(){ gotoApp('./app/desensitize/index.html'); }
+function renderNav(){ gotoApp('./app/law-nav/index.html'); }
 
 var ROUTES = {
   compare: renderCompare,
@@ -467,9 +471,11 @@ var ROUTES = {
   law: renderLaw,
   ai: renderAI,
   read: renderRead,
+  desens: renderDesens,
   calc: renderCalc,
   calendar: renderCalendar,
-  wizard: renderWizard
+  wizard: renderWizard,
+  nav: renderNav
 };
 
 function route(){
@@ -499,7 +505,7 @@ document.addEventListener('click', function(e){
   }
 });
 
-/* 底部「更多」菜单：查法规 / 比对 / 关于 */
+/* 底部「更多」菜单：读文档 / 脱敏 / 查法规 / 算金额 / 老皇历 / 知薇工坊 / 导航 / 关于（与子页 tabs.js moreItems 一致） */
 (function(){
   var b = $('#tabMore'), m = $('#tabMoreMenu');
   if (!b || !m) return;
