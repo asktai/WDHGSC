@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270107';
+  var PAGE_VER='20270108';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -196,6 +196,9 @@
   .vmodal-box p{margin:0 0 12px;font-size:13px;line-height:1.75;color:var(--text-2);white-space:pre-line}
   .vmodal-box button{width:100%;font:inherit;font-size:13px;padding:9px 14px;border-radius:8px;border:1px solid var(--primary);
                      background:var(--primary);color:#fff;font-weight:600;cursor:pointer}
+  .vmodal-box .vbtns{display:flex;gap:8px;margin-top:2px}
+  .vmodal-box .vbtns button{flex:1;width:auto}
+  .vmodal-box button.ghost{background:transparent;color:var(--primary)}
   .vtoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:10060;max-width:88vw;
           padding:10px 18px;border-radius:24px;background:var(--primary);color:#fff;font-size:13px;
           line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:center;pointer-events:none}
@@ -290,7 +293,7 @@
     .ai-tool{padding:6px 9px}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270107">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270108">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -395,7 +398,7 @@
 
   <footer class="foot">
     给的是辅助，不是意见。AI 不改审查结论、不改风险等级；与规则结论不一致时两块都显示，由你判断。<br>
-    用云模型时正文只发给平台云模型服务（匿名、每天 3 次，用完可按提示换用你自己的 API）；填了自己的 API 后只发往你自己填的服务商，Key 只存在本机浏览器。
+    用云模型时正文只发给平台云模型服务（匿名、每天 3 次，用完可按提示换用你自己的 API）；填了自己的 API 后只发往你自己填的服务商，Key 只存在本机浏览器。图片会直接发给模型服务，涉密件请勿拍照上传；涉及具体法条请核对现行有效文本。
   </footer>
 </div>
 
@@ -458,13 +461,16 @@
   <div class="vmodal-box" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
     <b id="vModalTitle"></b>
     <p id="vModalBody"></p>
-    <button class="primary" id="vModalOk" type="button">知道了</button>
+    <div class="vbtns">
+      <button class="ghost" id="vModalCancel" type="button" hidden>先不传</button>
+      <button class="primary" id="vModalOk" type="button">知道了</button>
+    </div>
   </div>
 </div>
 <div class="vtoast" id="vToast" role="status" aria-live="polite" hidden></div>
 
-<script src="../_shared/cloud.js?v=20270107"></script>
-<script src="../contract-checkup/ai.js?v=20270107"></script>
+<script src="../_shared/cloud.js?v=20270108"></script>
+<script src="../contract-checkup/ai.js?v=20270108"></script>
 <script>
 (function(){
   'use strict';
@@ -495,15 +501,32 @@
   }
 
   /* ---------------- 提示：弹窗 vModal / 顶部轻提示 vToast（照竹小苗） ---------------- */
-  var _vToastT = null;
-  function vModal(title, text){
+  var _vToastT = null, _vModalOnOk = null, _vModalOnCancel = null;
+  function vModal(title, text, opts){
     var m = $('#vModal'); if (!m) return;
+    opts = opts || {};
     $('#vModalTitle').textContent = title || '提示';
     $('#vModalBody').textContent = text || '';
+    var ok = $('#vModalOk'), cancel = $('#vModalCancel');
+    if (ok) ok.textContent = opts.okText || '知道了';
+    if (cancel) { cancel.hidden = !opts.cancelText; if (opts.cancelText) cancel.textContent = opts.cancelText; }
+    _vModalOnOk = opts.onOk || null;
+    _vModalOnCancel = opts.onCancel || null;
     m.hidden = false;
-    try { $('#vModalOk').focus(); } catch (e) {}
+    try { (ok || cancel).focus(); } catch (e) {}
   }
-  function vModalClose(){ var m = $('#vModal'); if (m) m.hidden = true; }
+  function vModalClose(){
+    var m = $('#vModal'); if (m) m.hidden = true;
+    _vModalOnOk = null; _vModalOnCancel = null;
+  }
+  function vModalOkClick(){
+    var f = _vModalOnOk; vModalClose();
+    if (f) { try { f(); } catch (e) {} }
+  }
+  function vModalCancelClick(){
+    var f = _vModalOnCancel; vModalClose();
+    if (f) { try { f(); } catch (e) {} }
+  }
   function vToast(msg){
     var el = $('#vToast'); if (!el) return;
     el.textContent = msg;
@@ -511,8 +534,11 @@
     clearTimeout(_vToastT);
     _vToastT = setTimeout(function(){ el.hidden = true; }, 3200);
   }
-  if ($('#vModalOk')) $('#vModalOk').addEventListener('click', vModalClose);
-  if ($('#vModal')) $('#vModal').addEventListener('click', function(e){ if (e.target === this) vModalClose(); });
+  if ($('#vModalOk')) $('#vModalOk').addEventListener('click', vModalOkClick);
+  if ($('#vModalCancel')) $('#vModalCancel').addEventListener('click', vModalCancelClick);
+  if ($('#vModal')) $('#vModal').addEventListener('click', function(e){
+    if (e.target === this) { if (_vModalOnCancel) vModalCancelClick(); else vModalClose(); }
+  });
 
   /* ---------------- 额度条 / 自有 API 状态（照竹小苗：头部常驻） ---------------- */
   function paintHead(){
@@ -686,7 +712,7 @@
   };
   var QA_SYS = '你是合同与法律事务助手，面向不懂法的普通人回答中国法下的合同、交易与法律问题。要求：'
     + '1) 中文、说人话：先给结论，再给理由；较复杂时用 1. 2. 3. 简短分点，不要长篇大论。'
-    + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理并提醒以现行有效规定为准。'
+    + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理。凡涉及具体法条、司法解释、时效或金额标准，必须提醒用户到全国人大、最高人民法院、司法部等官方渠道核对现行有效文本，不要把模型记忆当权威依据。'
     + '3) 区分「法律规定」与「实务建议」，不编造事实、案例或数据；不确定就直说不确定。'
     + '4) 涉及诉讼时效、期限、金额、管辖等关键点，提醒用户核对具体数字与当地裁判口径。'
     + '5) 最后固定加一句提醒：以上为辅助参考，不构成正式法律意见；重大事项请咨询执业律师。';
@@ -720,7 +746,7 @@
     var log = $('#qaBody'); if (!log || log.children.length) return;
     var html = '<div class="ai-pre">你好，我是<b>文档合规审查助手</b>的问AI 小助手 ⚖️</div>'
       + '<div class="ai-pre" style="margin-top:6px">· <b>法律 / 合同问题</b>：直接问我，先给结论再讲理由\n· <b>看合同照片</b>：点「📷 拍照 / 🖼 上传」，也可把图片拖进页面或直接粘贴截图（Ctrl+V），还能点「🎤 语音」说话转文字\n· <b>审完的合同</b>：下面折叠区还能做四段摘要 / 逐条解释与改法 / 另提疑点</div>'
-      + '<div class="ai-meta">回答只作辅助参考，不是正式法律意见；法条与时效以现行有效文本为准 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点上面「🔑 配我的 API」填自己的 API 继续用</div>';
+      + '<div class="ai-meta">回答只作辅助参考，不是正式法律意见；法条与时效请核对现行有效文本 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点上面「🔑 配我的 API」填自己的 API 继续用</div>';
     addMsg('ai', html);
   }
   function freeExhaustedHtml(){
@@ -832,7 +858,7 @@
     function metaHtml(extra){
       return '<div class="ai-meta">'
         + (extra ? '<span style="color:var(--warn)">· ' + esc(extra) + '</span><br>' : '')
-        + '· 回答只作辅助参考，不构成正式法律意见'
+        + '· 回答只作辅助参考，不构成正式法律意见 · 法条与时效请核对现行有效文本'
         + (modelLabel ? ' · 模型 ' + esc(modelLabel) : '') + '</div>';
     }
 
@@ -920,6 +946,22 @@
       fr.readAsDataURL(file);
     });
   }
+  /* 首次传图确认：图片会发给模型，涉密件勿传；记住本机，之后不再问 */
+  var IMG_CONSENT_KEY = 'tijian.ai.img.consent';
+  function afterImageConsent(done){
+    var acked = false;
+    try { acked = localStorage.getItem(IMG_CONSENT_KEY) === '1'; } catch (e) {}
+    if (acked) { done(); return; }
+    vModal('🔒 传图前先看一眼',
+      '图片会从浏览器直接发送给模型（免费通道或你自己的 API），本页不保存原图。\n涉密、保密协议或客户敏感信息的合同，请不要拍照上传；只打字提问不会发送图片。',
+      { okText: '知道了，继续上传', cancelText: '先不传',
+        onOk: function(){
+          try { localStorage.setItem(IMG_CONSENT_KEY, '1'); } catch (e) {}
+          done();
+        },
+        onCancel: function(){ vToast('已取消，图片没有上传'); }
+      });
+  }
   function acceptFile(f, srcLabel){
     if (!f) return;
     if (busy) return;
@@ -929,13 +971,15 @@
       return;
     }
     var label = srcLabel || '本地图片';
-    compressImage(f).then(function(res){
-      if (busy) return;
-      ATT = { dataUrl: res.dataUrl, name: f.name || label, srcLabel: label };
-      paintAttach();
-      scrollBottom();
-    }).catch(function(err){
-      vModal('📷 图片读取失败', (err && err.message) || '换一张图片试试');
+    afterImageConsent(function(){
+      compressImage(f).then(function(res){
+        if (busy) return;
+        ATT = { dataUrl: res.dataUrl, name: f.name || label, srcLabel: label };
+        paintAttach();
+        scrollBottom();
+      }).catch(function(err){
+        vModal('📷 图片读取失败', (err && err.message) || '换一张图片试试');
+      });
     });
   }
   function onPickFile(e){
@@ -1468,7 +1512,10 @@
       if (t && t.closest && t.closest('.go-byok')) { ev.preventDefault(); goByok(); }
     });
     document.addEventListener('keydown', function(e){
-      if (e.key === 'Escape') { vModalClose(); if (apiSheetOpen()) closeApiSheet(); }
+      if (e.key === 'Escape') {
+        if (!($('#vModal') && $('#vModal').hidden) && _vModalOnCancel) vModalCancelClick(); else vModalClose();
+        if (apiSheetOpen()) closeApiSheet();
+      }
     });
     document.addEventListener('tijian:cloudused', function(){ setTimeout(refreshCfg, 0); });
   }
@@ -1501,6 +1548,6 @@
   })();
 })();
 </script>
-<script src="../_shared/tabs.js?v=20270107" data-tab="ai"></script>
+<script src="../_shared/tabs.js?v=20270108" data-tab="ai"></script>
 </body>
 </html>
