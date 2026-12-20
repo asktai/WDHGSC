@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261228';
+  var PAGE_VER='20270101';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -58,10 +58,10 @@ header .sub{font-size:.8rem;opacity:.85;margin-top:.35rem}
 .tabs button{border:none;background:none;padding:.55rem .9rem;font-size:.87rem;color:var(--text-3);
   cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-family:inherit}
 .tabs button.on{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
-.search{display:flex;gap:.5rem;margin-bottom:.8rem}
+.search{display:flex;gap:.5rem;margin-bottom:.8rem;align-items:flex-start}
 .search input,.search textarea{flex:1;padding:.65rem .8rem;border:1px solid var(--border);border-radius:8px;
   font-size:.92rem;font-family:inherit;outline:none}
-.search textarea{min-height:5.4em;line-height:1.6;resize:vertical}
+.search textarea{min-height:260px;line-height:1.6;resize:vertical}
 .search input:focus,.search textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(30,58,138,.08)}
 .btn{padding:.62rem 1rem;border:1px solid var(--primary);background:var(--primary);color:#fff;
   border-radius:8px;font-size:.87rem;cursor:pointer;font-family:inherit;white-space:nowrap}
@@ -115,13 +115,14 @@ footer a{color:var(--primary)}
   header h1{font-size:1.08rem}
   .wrap{padding:.8rem .7rem 2rem}
   .dept ul{grid-template-columns:1fr}
-  .search{flex-direction:column}
+  .search{flex-direction:column;align-items:stretch}
+  .search textarea{min-height:200px}
   .lawbox>summary{flex-direction:column;align-items:flex-start;gap:.2rem}
   .lawbox .meta{text-align:left}
 }
 .art.hl{background:#fef9c3!important;box-shadow:inset 3px 0 0 #f59e0b}
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261228">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270101">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -170,7 +171,7 @@ footer a{color:var(--primary)}
   <div id="pane-q">
     <div class="card">
       <div class="search">
-        <textarea id="q" rows="3" placeholder="输入关键词，或直接问一句话——如「租房子押金不退怎么办」「违约金太高能改吗」（Enter 检索，Shift+Enter 换行）"></textarea>
+        <textarea id="q" rows="7" placeholder="输入关键词，或直接问一句话——如「租房子押金不退怎么办」「违约金太高能改吗」（Enter 检索，Shift+Enter 换行）"></textarea>
         <button class="btn" id="go">检索</button>
         <button class="btn ghost" id="clr">清空</button>
       </div>
@@ -819,6 +820,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else setTimeout(__initNav, 100);
 
 </script>
-<script src="../_shared/tabs.js?v=20261228" data-tab="law"></script>
+<script src="../_shared/tabs.js?v=20270101" data-tab="law"></script>
 </body>
 </html>
