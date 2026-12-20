@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261224';
+  var PAGE_VER='20261227';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -352,13 +352,14 @@
 .dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
 .dnd-hot textarea{background:var(--surface) !important}
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261224">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261227">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
   var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
   var t = 'lvse';
   try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  try { var _q=new URLSearchParams(location.search); var _tm={s:'shuilv',c:'chenxuan',y:'yelan',j:'lvse'}[_q.get('t')||'']||_q.get('theme')||''; if(OK[_tm]){ t=_tm; localStorage.setItem('dcr.theme', t); } } catch(e){}
   if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
@@ -369,12 +370,12 @@
   });
 })();
 </script>
-<script src="../_shared/dnd.js?v=20261224"></script>
+<script src="../_shared/dnd.js?v=20261227"></script>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>合同逐项审查<span class="badge" id="cloudBadge">正文不出本机</span><button type="button" class="badge aibadge" id="badgeAI" title="AI 助手已独立成页：摘要、逐条解释、改法、疑点都在那一页，需自备模型 key">AI 助手在独立页 →</button></h1>
+    <h1>合同逐项审查<span class="badge" id="cloudBadge">正文不出本机</span><button type="button" class="badge aibadge" id="badgeAI" title="问AI已独立成页：摘要、逐条解释、改法、疑点都在那一页，需自备模型 key">问AI在独立页 →</button></h1>
     <p class="sub">三层规则库共 143 条：<b>通用层</b> 71 条永远生效；<b>行业层</b> 10 个库 72 条按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）；<b>私有层</b>放你自己的内控口径。不匹配的整库不加载，行业项不占报告篇幅。<b>不开 AI 时，合同正文只在你的浏览器里处理，一个字都不上传</b>；上云的只有「审了几份、各风险各几项」这类数字。开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费，也拿不到你的 key。</p>
   </div>
 </header>
@@ -388,7 +389,7 @@
         <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md"></label>
         <button id="btnRun" class="primary">快速审</button>
         <button id="btnStd">标准审</button>
-        <button id="btnAIUp" title="在标准审基础上用 AI 参与（摘要/逐条解释/改法/疑点）——先到「问AI」tab 配好 AI">AI 增强审 ✦</button>
+        <button id="btnAIUp" title="在标准审基础上用 AI 参与（摘要/逐条解释/改法/疑点）——默认云模型免登录（每天 3 次），也可自带 Key">AI 增强审 ✦</button>
         <button id="btnSample">样例：租赁</button>
         <button id="btnSample2">样例：食品</button>
         <button id="btnClear">清空</button>
@@ -408,7 +409,7 @@
       </div>
       <p class="hint" id="status">支持 .docx（Word 2007+）。.doc 老格式与扫描件请先另存或转文字。</p>
       <p class="hint" id="aiJump" hidden>
-        <a href="#" id="btnToAI" style="color:var(--primary);font-weight:600;text-decoration:none">AI 助手（摘要 · 逐条解释 · 改法 · 疑点）已独立成页 →</a>
+        <a href="#" id="btnToAI" style="color:var(--primary);font-weight:600;text-decoration:none">问AI（摘要 · 逐条解释 · 改法 · 疑点）已独立成页 →</a>
         <span id="aiJumpTip" style="color:var(--text-3)"></span>
       </p>
       <div class="libs">
@@ -466,14 +467,14 @@
   <footer>
     <b>这是辅助，不是意见。</b>本页只做确定性检查（条款在不在、数值有没有越过法定红线、表述像不像高危模板），<b>不判断条款是否对某一方有利</b>——那需要读懂商业背景与谈判地位。<br>
     所有判断均可在规则里逐条溯源；未命中不等于没有问题，命中也不等于必然无效。正式意见仍须执业律师复核。<br>
-    规则 <span id="ruleStat">143</span> 项（通用 71 · 行业 72 · 私有自建）· 法条库 <span id="lawStat">加载中</span> · <span id="cloudStat">云服务检查中…</span> · <span>AI 助手已独立成页（需自备 key）</span><br>
+    规则 <span id="ruleStat">143</span> 项（通用 71 · 行业 72 · 私有自建）· 法条库 <span id="lawStat">加载中</span> · <span id="cloudStat">云服务检查中…</span> · <span>问AI已独立成页（需自备 key）</span><br>
     <b>不开 AI 时，合同正文不上传、不存储、不留痕</b>；开了 AI，正文只发往你自己填的那家服务商（作者不中转、不收费、拿不到你的 key），发不发由你点。上云的只有统计数字（合同类型、各风险项数、用时、误报反馈的规则编号），<b>不含任何合同文字、条款原文或文件名</b>。云服务不可用时本页自动退回纯本地审查，功能照常。
   </footer>
 </main>
 
-<script src="../_shared/cloud.js?v=20261224"></script>
-<script src="rules.js?v=20261224"></script>
-<script src="ai.js?v=20261224"></script>
+<script src="../_shared/cloud.js?v=20261227"></script>
+<script src="rules.js?v=20261227"></script>
+<script src="ai.js?v=20261227"></script>
 <script>
 (function(){
   'use strict';
@@ -563,7 +564,7 @@
   /* 一层的同号规则不会重复，用「层::库内 ID」当 DOM 键 */
   function itemKey(r){ return (r.layer || 'x') + '::' + r.id; }
 
-  /* ---- 审查结果快照：AI 助手页（独立 tab）靠它拿合同与命中项 ---- */
+  /* ---- 审查结果快照：问AI页（独立 tab）靠它拿合同与命中项 ---- */
   var SNAP_KEY = 'dcr.review.snapshot';
 
   function whyQuote(r){
@@ -595,11 +596,11 @@
     if (j) { j.hidden = true; }
   }
 
-  /* 切到 AI 助手 tab：本页在 iframe 里，跨不过去，交给外壳。
-     「AI 助手已独立成页 →」链接与标题栏那颗胶囊，走同一条路。 */
+  /* 切到 问AI tab：本页在 iframe 里，跨不过去，交给外壳。
+     「问AI已独立成页 →」链接与标题栏那颗胶囊，走同一条路。 */
   function goAI(e){
     if (e) e.preventDefault();
-    /* 现在不是 iframe（独立整页）：直接跳到 AI 助手页，保留 sharecode；
+    /* 现在不是 iframe（独立整页）：直接跳到 问AI页，保留 sharecode；
        带上 from=aiup：告诉 AI 页「我是从 AI 增强审来的，先引导我配置 AI」 */
     var sc = ''; try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (err) {}
     var qs = [];
@@ -1444,6 +1445,6 @@ document.addEventListener('click', function(e){
   }
 });
 </script>
-<script src="../_shared/tabs.js?v=20261224" data-tab="review"></script>
+<script src="../_shared/tabs.js?v=20261227" data-tab="review"></script>
 </body>
 </html>

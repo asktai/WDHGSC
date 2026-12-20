@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261224';
+  var PAGE_VER='20261227';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -83,13 +83,14 @@
 .dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
 .dnd-hot textarea{background:var(--surface) !important}
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261224">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261227">
 <script>
 /* 四套主题：尽早设 data-theme */
 (function(){
   var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
   var t = 'lvse';
   try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  try { var _q=new URLSearchParams(location.search); var _tm={s:'shuilv',c:'chenxuan',y:'yelan',j:'lvse'}[_q.get('t')||'']||_q.get('theme')||''; if(OK[_tm]){ t=_tm; localStorage.setItem('dcr.theme', t); } } catch(e){}
   if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
@@ -98,7 +99,7 @@
   });
 })();
 </script>
-<script src="../_shared/dnd.js?v=20261224"></script>
+<script src="../_shared/dnd.js?v=20261227"></script>
 </head>
 <body>
 <div class="wrap">
@@ -136,8 +137,8 @@
   <div class="card out" id="out" hidden></div>
 </div>
 
-<script src="../_shared/cloud.js?v=20261224"></script>
-<script src="../contract-checkup/ai.js?v=20261224"></script>
+<script src="../_shared/cloud.js?v=20261227"></script>
+<script src="../contract-checkup/ai.js?v=20261227"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
@@ -259,16 +260,20 @@
   function aiReady(){
     if (typeof TijianAI === 'undefined') return { ok:false, kind:'nocomp', msg:'AI 组件未加载' };
     var cfg = TijianAI.loadCfg();
-    var goAILink = '<a href="../ai/index.html" style="color:#0f766e;font-weight:700;text-decoration:none">→ 去「问AI」配置 AI</a>';
-    /* 云模型：必须登录才能用 */
+    var goAILink = '<a data-keep-sc href="../ai/index.html?byok=1" style="color:#0f766e;font-weight:700;text-decoration:none">→ 去「问AI」配置自己的 API</a>';
+    /* 云模型：免 Key、免登录（匿名），每天 3 次 —— 直接可用 */
     if (cfg && cfg.provider === 'cloud') {
-      return { ok:true, cloud:true, cfg:cfg, needLogin: true };
+      var cq = TijianAI.cloudQuota ? TijianAI.cloudQuota() : { used:0, limit:3, left:3 };
+      if (cq.left <= 0) {
+        return { ok:false, kind:'quota', cfg:cfg, msg:'今日云模型 ' + cq.limit + ' 次免费次数已用完（明天 0 点自动恢复）：点下方按钮去「问AI」，切到「自带 Key」填自己的 API 即可继续。' };
+      }
+      return { ok:true, cloud:true, cfg:cfg };
     }
     /* 自带 Key：查是否填全 */
     var g = TijianAI.canUseFor(cfg) || { ok:false };
     if (!g.ok) {
       if (g.code === 'nokey')
-        return { ok:false, kind:'nokey', cfg:cfg, msg:'还没配 AI：没有 API Key，精读跑不了。请到「问AI」的「AI 设置」里选云模型（登录免 Key）或填自己的 Key。' };
+        return { ok:false, kind:'nokey', cfg:cfg, msg:'还没配 AI：没有 API Key，精读跑不了。请点下方按钮去「问AI」：可以填自己的 API Key，也可以切回云模型（免 Key 免登录，每天 3 次）。' };
       if (g.code === 'nomodel')
         return { ok:false, kind:'nomodel', cfg:cfg, msg:'AI 配置不完整：没填模型名。请到「问AI」的「AI 设置」里补上模型名。' };
       return { ok:false, kind:g.code||'bad', cfg:cfg, msg:(g.message || 'AI 配置不完整') + '　请到「问AI」的「AI 设置」里检查。' };
@@ -282,9 +287,10 @@
     var m = String((e && e.message) || e || '');
     if (code === 'nokey' || code === 'nomodel' || code === 'badurl') return { kind:'config', msg:'AI 配置有问题：' + m + '　请到「问AI」的「AI 设置」里补好再试。' };
     if (code === 'auth' || /\b401\b|\b403\b|invalid|unauthorized|forbidden/i.test(m)) return { kind:'auth', msg:'AI 拒绝调用（钥匙不对，或这条 Key 的余额/额度用完了）：' + m + '　请到「问AI」重新填一份有效的 Key，或给 Key 充值后再试。' };
+    if (code === 'cloud_daily' || code === 'quota_rate_limited' || /\b429\b/.test(m) && /limit|限流|次数|quota/i.test(m)) return { kind:'quota', msg:'云模型今天 3 次免费次数用完了（或请求太频繁，明天 0 点自动恢复）：点下方按钮去「问AI」切到「自带 Key」，填自己的 API 即可继续。' };
     if (code === 'quota' || code === 'insufficient' || /quota|balance|insufficient|余额|额度|欠费|超限/i.test(m)) return { kind:'quota', msg:'这条 Key 的额度/余额用完了：' + m + '　请到「问AI」换一条有用量的 Key，或给该账号充值后再试。' };
     if (code === 'rate' || /\b429\b|rate.?limit|too.?many/i.test(m)) return { kind:'rate', msg:'调用太频繁被限流了（429）：等一会儿再试，或换一条 Key。' };
-    if (code === 'cloud_login' || /login_required/i.test(m)) return { kind:'login', msg:'云模型要先登录：请登录 WorkBuddy 账号再试。' };
+    if (code === 'cloud_login' || /login_required/i.test(m)) return { kind:'login', msg:'云模型这次要求登录（平台侧访问方式有变）：请登录后重试，或到「问AI」切「自带 Key」。' };
     if (code === 'cors' || /跨域|cors|failed to fetch|network/i.test(m)) return { kind:'net', msg:'请求发不出去（网络或跨域被挡）：请检查网络，或在「问AI」里勾「经本机转发」。' };
     return { kind:'other', msg:'精读失败：' + (m || '未知错误') + (m.indexOf('配置') < 0 && m.indexOf('额度') < 0 ? '　请到「问AI」检查 AI 配置或稍后再试。' : '') };
   }
@@ -296,7 +302,7 @@
       out.innerHTML = '<h2>精读（AI）</h2>' +
         '<div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418">' +
           '<b>精读跑不了：AI 还没配好。</b><br>' + esc(st.msg) +
-          '<div style="margin-top:8px"><a href="../ai/index.html" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」配置 / 充值</a></div>' +
+          '<div style="margin-top:8px"><a data-keep-sc href="../ai/index.html?byok=1" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」配置自己的 API →</a></div>' +
         '</div>';
       return;
     }
@@ -306,7 +312,7 @@
       { role:'user', content:'请精读下面这份文档（逐段解释，标出关键信息）：\n\n' + text.slice(0, 12000) }
     ];
     out.hidden = false;
-    out.innerHTML = '<h2>精读（AI）</h2><p class="muted">正在请 AI 精读…（首次用云模型需先登录）</p>';
+    out.innerHTML = '<h2>精读（AI）</h2><p class="muted">正在请 AI 精读…（云模型每次精读计 1 次，每天 3 次）</p>';
     TijianAI.chat(cfg, msgs, { maxTokens: 1500, timeout: 60000 }).then(function(txt){
       if (!txt || !String(txt).trim()) {
         out.innerHTML = '<h2>精读（AI）</h2><div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418"><b>AI 返回了空结果</b>——可能是 Key 没额度了或服务异常。请到「问AI」检查 AI 配置或换一条 Key。</div>';
@@ -318,7 +324,7 @@
       var ex = explainAiErr(e);
       out.innerHTML = '<h2>精读（AI）</h2>' +
         '<div class="tipbox" style="border-color:#E7D3A8;background:#FBF3E2;color:#8A6418"><b>❌ 精读没跑成</b><br>' + esc(ex.msg) +
-        '<div style="margin-top:8px"><a href="../ai/index.html" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」配置 / 充值</a></div></div>';
+        '<div style="margin-top:8px"><a data-keep-sc href="../ai/index.html?byok=1" style="display:inline-block;background:#0f766e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600">去「问AI」切「自带 Key」填自己的 API →</a></div></div>';
     });
   }
 
@@ -329,7 +335,7 @@
     $('#segDeep').classList.toggle('on', m==='deep');
     $('#modeHint').textContent = m==='quick'
       ? '快速读：只读不评——分段摘要 + 关键信息 + 拿不准的地方。纯本地，立即出，不上传。'
-      : '精读（AI）：把文档交给 AI 逐段详解。需要先在「问AI」tab 的「AI 设置」里配好 AI（云模型登录，或自带 Key）。';
+      : '精读（AI）：把文档交给 AI 逐段详解。用平台云模型（免 Key、免登录，每天 3 次）或到「问AI」切「自带 Key」。';
     $('#btnRun').textContent = m==='quick' ? '开始快速读' : '开始精读（AI）';
     /* 精读：先探一下 AI 有没有配好，没配好就在按钮下提示 */
     var warn = document.getElementById('aiWarn');
@@ -341,7 +347,7 @@
           warn.style.cssText = 'margin-top:8px;font-size:12.5px;color:#8A6418;background:#FBF3E2;border:1px solid #E7D3A8;border-radius:8px;padding:8px 10px';
           $('#btnRun').parentNode.appendChild(warn);
         }
-        warn.innerHTML = '<b>AI 还没配好，精读跑不了。</b>' + esc(st.msg) + ' <a href="../ai/index.html" style="color:#0f766e;font-weight:700">去「问AI」配置 →</a>';
+        warn.innerHTML = '<b>AI 还没配好，精读跑不了。</b>' + esc(st.msg) + ' <a data-keep-sc href="../ai/index.html?byok=1" style="color:#0f766e;font-weight:700">去「问AI」配置自己的 API →</a>';
         warn.style.display = 'block';
       } else if (warn) { warn.style.display = 'none'; }
     } else if (warn) { warn.style.display = 'none'; }
@@ -403,6 +409,6 @@
   setMode('quick');
 })();
 </script>
-<script src="../_shared/tabs.js?v=20261224" data-tab="read"></script>
+<script src="../_shared/tabs.js?v=20261227" data-tab="read"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261224';
+  var PAGE_VER='20261227';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -26,7 +26,7 @@
 <!-- dcr-cache-guard:end -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>AI 助手 · 文档合规审查助手</title>
+<title>问AI · 文档合规审查助手</title>
 <style>
   :root{
     --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
@@ -139,9 +139,48 @@
           border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.7;margin-bottom:11px}
   .usekey b{color:#064e3b}
 
+  /* 问法律 · 合同问题（对话） */
+  .qa-cap{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin:0 0 6px;font-size:12px;line-height:1.6;color:var(--text-3)}
+  .qa-cap b{font-size:12.5px;color:var(--text-2);font-weight:600;flex:0 0 auto}
+  .qa-log{margin-bottom:0;height:360px;overflow-y:auto;
+          padding:12px 13px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-2)}
+  .qa-log:empty{display:flex;align-items:center;justify-content:center}
+  .qa-log:empty::before{content:"在上面输入框写出问题点「提问」（或点上面示例填入），你的问题和 AI 的回答会按顺序显示在这里。";
+          color:var(--text-3);font-size:13.5px;line-height:1.9;text-align:center;padding:0 14px}
+  .qa-item{margin-bottom:14px}
+  .qa-item:last-child{margin-bottom:0}
+  .qa-q{font-size:14px;font-weight:600;color:var(--text);background:var(--surface);border-radius:9px;
+        padding:9px 12px;margin-bottom:7px;white-space:pre-wrap;word-break:break-word}
+  .qa-a{font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+  .qa-a .busy{color:var(--text-3);font-size:13px}
+  .qa-a .err{color:var(--danger);font-size:13px}
+  #qaInput{flex:1 1 auto;min-width:0;min-height:104px;max-height:220px;font:inherit;font-size:14px;
+            line-height:1.65;padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;
+            outline:none;resize:none;overflow-y:auto;color:var(--text);background:var(--surface)}
+  #qaInput:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .qa-eg{font-size:12px}
+
   textarea{width:100%;min-height:64vh;font:inherit;font-size:13px;padding:10px;border:1px solid var(--border-strong);
            border-radius:9px;outline:none;resize:vertical;line-height:1.7}
   textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+
+  /* 免费次数用完：顶部提示条 + 三步配自己的 API + 卡片内小提示 */
+  .quotabar{border:1px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:12px 14px;
+            margin-bottom:14px;color:#78350f;font-size:12.5px;line-height:1.75}
+  .quotabar b{display:block;font-size:13.5px;color:#92400e;margin-bottom:3px}
+  .quotabar p{margin:0 0 9px;color:#78350f}
+  .quotabar .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .byoksteps{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;
+             padding:9px 11px;margin-bottom:11px;font-size:12.5px;line-height:1.75;color:var(--text-2)}
+  .byoksteps b{color:var(--text);font-size:13px}
+  .byoksteps ol{margin:5px 0 4px;padding-left:20px}
+  .byoksteps li{margin-bottom:2px}
+  .byoksteps code{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:0 4px;font-size:12px}
+  .qa-guide{margin-top:7px}
+  .quota-inline{margin:8px 0 0;padding:7px 10px;border:1px solid #f59e0b;background:#fffbeb;
+                color:#78350f;border-radius:8px;font-size:12.5px;line-height:1.7}
+  .quota-inline .mini{color:#78350f;border-color:#d97706;background:#fff}
+  .quota-inline .mini:hover{background:#fef3c7}
 
   footer.foot{text-align:center;color:var(--text-3);font-size:11.5px;line-height:1.9;margin-top:20px}
 
@@ -150,15 +189,18 @@
     .wrap{padding:16px 8px 60px}
     .card{padding:10px}
     .hit .acts{margin-left:0;width:100%}
+    .qa-log{height:240px;padding:10px}
+    #qaInput{min-height:96px}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261224">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261227">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
   var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
   var t = 'lvse';
   try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  try { var _q=new URLSearchParams(location.search); var _tm={s:'shuilv',c:'chenxuan',y:'yelan',j:'lvse'}[_q.get('t')||'']||_q.get('theme')||''; if(OK[_tm]){ t=_tm; localStorage.setItem('dcr.theme', t); } } catch(e){}
   if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
@@ -185,8 +227,8 @@
     </div>
   </div>
 
-  <h1>AI 助手</h1>
-  <p class="lead">四件事：四段摘要 · 逐条解释 · 改法建议 · 另提疑点。可选「云模型」（用平台的，免 Key，需登录）或「自带 Key」（发给你自己填的服务商）。</p>
+  <h1>问AI</h1>
+  <p class="lead">直接问法律 / 合同问题；审完还能做四件事：逐条解释 · 改法建议 · 四段摘要 · 另提疑点。默认用平台云模型（免 Key、免登录、每天 3 次）；当天用完会提示并引导你填自己的 API Key 继续用。</p>
 
   <!-- 登录状态条 -->
   <div class="srcbar" id="loginBar" style="display:flex">
@@ -198,7 +240,38 @@
   <!-- 数据来源 -->
   <div class="srcbar" id="srcBar"></div>
 
+  <!-- 云模型今日免费次数用完：明确提示 + 引导配置自己的 API（明天恢复或切自带 Key 后自动隐藏） -->
+  <div class="quotabar" id="quotaBar" hidden role="status">
+    <b>今天的 3 次免费次数用完了</b>
+    <p>平台云模型每天免费 3 次，明天 0 点自动恢复。今天还想继续问或审查，可以换成<strong>你自己的 API Key</strong>：填一次，以后都用你自己的，不再受这 3 次限制（费用由你与 API 服务商按用量结算；本页不中转、不保存 Key）。</p>
+    <div class="acts">
+      <button class="primary go-byok" type="button">去配置我自己的 API →</button>
+      <button class="mini" id="qbDismiss" type="button">明天再说</button>
+    </div>
+  </div>
 
+  <!-- 0 问法律 / 合同问题 -->
+  <section class="card" id="cardQa">
+    <h2><span class="n">问</span>问法律 · 合同问题 <span class="stat" id="qaMeta" style="font-weight:400"></span></h2>
+    <p class="sub">违约金怎么算、条款怎么写、出了纠纷去哪办……直接问。回答只是辅助参考，不是正式法律意见；法条与时效以现行有效文本为准。</p>
+    <div class="rowin" style="margin-top:0;margin-bottom:10px">
+      <button class="mini qa-eg" type="button">违约金约定多高算过高？</button>
+      <button class="mini qa-eg" type="button">合同没写管辖法院，去哪起诉？</button>
+      <button class="mini qa-eg" type="button">试用期最长能约定多久？</button>
+    </div>
+    <div class="rowin" style="margin-top:0;margin-bottom:0;flex-wrap:nowrap;align-items:flex-end">
+      <textarea id="qaInput" rows="3" placeholder="在这里输入你的问题（Enter 发送，Shift+Enter 换行）" autocomplete="off" spellcheck="false"></textarea>
+      <button class="primary" id="btnAsk" type="button" style="flex:0 0 auto;padding:11px 18px;font-size:14px">提问</button>
+    </div>
+    <div class="quota-inline" id="qaQuotaHint" hidden>今日 3 次免费次数已用完（明天 0 点恢复）。想现在继续问：<button class="mini go-byok" type="button">配置我自己的 API →</button></div>
+    <div class="rowin" style="margin-top:8px;margin-bottom:10px">
+      <label class="chk" id="qaCtxBox" style="display:none"><input type="checkbox" id="qaUseCtx"> 结合当前合同文本回答（只带前 12000 字）</label>
+      <span style="flex:1 1 0"></span>
+      <button class="mini" id="qaClear" type="button">清空对话</button>
+    </div>
+    <div class="qa-cap"><b>对话记录</b><span>问在上、答在下：上面输入框发出问题后，你的问题与 AI 的回答按顺序显示在这里</span></div>
+    <div id="qaBody" class="qa-log"></div>
+  </section>
 
   <!-- 1 摘要 -->
   <section class="card" id="cardSum" hidden>
@@ -225,46 +298,57 @@
 
   <!-- 设置 -->
   <details class="fold" id="cfgCard">
-    <summary id="cfgSummary">AI 设置 · 用你自己的 API key（未配好时不发任何请求）</summary>
+    <summary id="cfgSummary">AI 设置 · 云模型（平台提供 · 免登录 · 每天 3 次）</summary>
     <div>
       <div class="rowin" style="margin-bottom:10px">
-        <label class="chk"><input type="radio" name="aiProvider" id="provCloud" value="cloud"> 云模型（免 Key，需登录）</label>
-        <label class="chk"><input type="radio" name="aiProvider" id="provByok" value="byok" checked> 自带 Key</label>
+        <label class="chk"><input type="radio" name="aiProvider" id="provCloud" value="cloud" checked> 云模型（平台提供 · 免 Key · 免登录 · 每天 3 次）</label>
+        <label class="chk"><input type="radio" name="aiProvider" id="provByok" value="byok"> 自带 Key（用你自己的 API · 免费次数用完可继续）</label>
       </div>
-      <p class="stat" style="margin-top:0">云模型走 WorkBuddy 云服务（登录后可调，不扣你的 Key）；自带 Key 则一切照旧。</p>
+      <p class="stat" style="margin-top:0" id="cloudNote">云模型走平台的 WorkBuddy 云服务：不用登录、不用填 Key，每天 3 次（每次摘要／解释／改法／疑点／提问都算 1 次）。当天用完会弹出提示，按提示切到「自带 Key」填自己的 API 就能继续；不用自己的 API，次日 0 点自动恢复。</p>
       <div class="usekey" id="byokBox"><b>用自己的 API，不是作者的。</b>服务商、地址、模型、密钥都由你自己填，费用你和服务商结算；作者不中转、不收费、也拿不到你的 key。不配就一次请求也不发。</div>
-      <div class="aiform">
+      <div class="byoksteps" id="byokGuide">
+        <b>用自己的 API：三步配好（填一次，长期可用）</b>
+        <ol>
+          <li>在下面「服务商」选一家（没有偏好就选 DeepSeek 或通义千问），服务地址和模型名会自动填好。</li>
+          <li>去这家服务商的开放平台／控制台（搜「服务商名 + API Key」），登录后在「API Keys／API 密钥」里新建并复制那串 Key（常见以 <code>sk-</code> 开头）。</li>
+          <li>把 Key 粘到下面「API Key」框，勾选「记住 Key」（下次打开不用再填），点「测试连接」——显示「连接成功」就配好了，之后提问、摘要、逐条解释、改法、疑点、精读都会走你自己的 Key。</li>
+        </ol>
+        费用按用量由你与 API 服务商结算，本页不中转、不保存 Key（勾「记住 Key」才存在本机）。
+      </div>
+      <div class="aiform" id="byokForm">
         <label class="fld"><span>服务商</span><select id="aiPreset"></select></label>
         <label class="fld"><span>模型名</span><input type="text" id="aiModel" placeholder="deepseek-chat" spellcheck="false" autocomplete="off"></label>
         <label class="fld full"><span>服务地址（OpenAI 兼容，须 http(s):// 开头）</span><input type="text" id="aiBase" placeholder="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off"></label>
         <label class="fld full"><span>API Key（只存本机；勾「记住」才留在电脑上，否则关掉页面就没了）</span><input type="password" id="aiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"></label>
       </div>
       <div class="rowin">
-        <label class="chk"><input type="checkbox" id="aiRemember">记住 Key</label>
-        <label class="chk"><input type="checkbox" id="aiProxy">经本机转发（直连被挡时）</label>
+        <label class="chk" id="lbRemember"><input type="checkbox" id="aiRemember">记住 Key</label>
+        <label class="chk" id="lbProxy"><input type="checkbox" id="aiProxy">经本机转发（直连被挡时）</label>
         <span style="flex:1 1 0"></span>
         <button class="mini" id="aiTest">测试连接</button>
         <button class="mini" id="aiClearKey">清除 Key</button>
       </div>
       <p class="stat" id="aiStat">未配置。填好服务商、地址、模型、Key，点「测试连接」。</p>
-      <p class="stat" style="color:var(--text-3)">连不上时：多数国内厂商会挡浏览器直连，用本机转发——到合同审查页下载 <code>ai-proxy</code>，双击 <code>ai-proxy.bat</code>（需 Python 3），把服务地址改成 <code>http://127.0.0.1:8787</code> 并勾上「经本机转发」。</p>
+      <p class="stat" style="color:var(--text-3)" id="proxyTip">连不上时：多数国内厂商会挡浏览器直连，用本机转发——到合同审查页下载 <code>ai-proxy</code>，双击 <code>ai-proxy.bat</code>（需 Python 3），把服务地址改成 <code>http://127.0.0.1:8787</code> 并勾上「经本机转发」。</p>
     </div>
   </details>
 
   <footer class="foot">
     给的是辅助，不是意见。AI 不改审查结论、不改风险等级；与规则结论不一致时两块都显示，由你判断。<br>
-    不开 AI 时正文一个字节都不出本机；开了 AI，正文只发往你自己填的那家服务商。
+    不开 AI 时正文一个字节都不出本机；用云模型时正文只发给平台云模型服务（匿名、每天 3 次，用完可按提示换用你自己的 API）；切「自带 Key」则只发往你自己填的服务商。
   </footer>
 </div>
 
-<script src="../_shared/cloud.js?v=20261224"></script>
-<script src="../contract-checkup/ai.js?v=20261224"></script>
+<script src="../_shared/cloud.js?v=20261227"></script>
+<script src="../contract-checkup/ai.js?v=20261227"></script>
 <script>
 (function(){
   'use strict';
   var $ = function(s){ return document.querySelector(s); };
   var SNAP_KEY = 'dcr.review.snapshot';
   var SNAP = null, TEXT = '', CFG = null, AI_OK = false;
+  var QUOTA_HIT = false;            /* 服务端回过 429/额度用完（即使本机记账还没到 3 次） */
+  var K_QDISMISS = 'tijian.ai.quota.dismiss';
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
@@ -277,6 +361,46 @@
     if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
     if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
     return Math.floor(d / 86400000) + ' 天前';
+  }
+
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function quotaDismissed(){
+    try { return localStorage.getItem(K_QDISMISS) === todayKey(); } catch (e) { return false; }
+  }
+  /* 云模型不可用且原因是「免费次数用完」：本机记账满 3 次，或服务端刚回过额度/限流错误 */
+  function isQuotaOut(){
+    return !!(CFG && CFG.provider === 'cloud' && (TijianAI.cloudQuota().left <= 0 || QUOTA_HIT));
+  }
+  function quotaHit(){
+    QUOTA_HIT = true;
+    try { localStorage.removeItem(K_QDISMISS); } catch (e) {}
+    refreshCfg();
+  }
+  function goByok(){
+    var pc = $('#provCloud'), pb = $('#provByok');
+    if (pc) pc.checked = false;
+    if (pb) pb.checked = true;
+    persist();                        /* 落盘 provider=byok；refreshCfg 会亮出自带 Key 说明与三步指引 */
+    var card = $('#cfgCard');
+    if (card) {
+      card.open = true;
+      if (card.scrollIntoView) { try { card.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) { try { card.scrollIntoView(); } catch (_e) {} } }
+    }
+    setTimeout(function(){
+      var key = $('#aiKey');
+      if (key && key.offsetParent !== null) { try { key.focus({ preventScroll:true }); } catch (e) { try { key.focus(); } catch (_e) {} } }
+    }, 380);
+  }
+  /* 错误块统一：是「免费次数用完」就顺手挂一个去配置自己 API 的按钮 */
+  function errHtml(prefix, e, extra){
+    var m = (e && e.message) || e || '未知错误';
+    var q = !!(e && e.code === 'cloud_daily');
+    if (q) quotaHit();
+    return '<div class="err">' + esc(prefix) + esc(m) + esc(extra || '')
+      + (q ? ' <button class="mini primary go-byok" type="button">去配置我自己的 API →</button>' : '') + '</div>';
   }
 
   /* ---------------- 数据来源 ---------------- */
@@ -346,15 +470,18 @@
   function refreshCfg(){
     CFG = cfgFromForm();
     var p = TijianAI.presetOf(CFG.preset);
-    if (CFG.provider === 'cloud') {
-      AI_OK = !!CLOUD_SESSION;
-      $('#cfgSummary').textContent = AI_OK
-        ? 'AI 设置 · 云模型（WorkBuddy 云服务 · 免 Key · 已登录）'
-        : 'AI 设置 · 云模型（需先登录）';
-      $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
-      $('#aiStat').textContent = AI_OK
-        ? '云模型已就绪：调用走 WorkBuddy 云服务，不消耗你自己的 Key。'
-        : '云模型需要先登录（点页面顶部「登录」）。';
+    var isCloud = CFG.provider === 'cloud';
+    var q = TijianAI.cloudQuota();
+    var out = isCloud && (q.left <= 0 || QUOTA_HIT);   /* 免费次数用完（本机记账或服务端限流） */
+    if (isCloud) {
+      AI_OK = !out;
+      $('#cfgSummary').textContent = out
+        ? ('AI 设置 · 今日免费 ' + q.limit + ' 次已用完（切「自带 Key」用自己的 API 可继续）')
+        : ('AI 设置 · 云模型（平台提供 · 免登录 · 今日已用 ' + q.used + '/' + q.limit + '）');
+      $('#aiStat').className = 'stat' + (!out ? ' ok' : ' bad');
+      $('#aiStat').textContent = !out
+        ? ('云模型已就绪：免 Key、免登录，今日还剩 ' + q.left + ' 次（每天 ' + q.limit + ' 次，明天 0 点恢复）。')
+        : ('今日云模型 ' + q.limit + ' 次免费次数已用完（明天 0 点自动恢复）：点上方「去配置我自己的 API」，或在上面切到「自带 Key」填自己的 API 继续用；下面的「三步配好」照着做即可。');
     } else {
       var g = TijianAI.canUseFor(CFG);
       AI_OK = !!g.ok;
@@ -364,31 +491,64 @@
       $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
       $('#aiStat').textContent = AI_OK
         ? ('已配置：' + p.name + ' · ' + (CFG.model || p.model || '') + ' · ' + TijianAI.keyWhere())
-        : '未配置。填好服务商、地址、模型、Key，点「测试连接」。';
+        : '未配置。按上面「三步配好」填服务商、地址、模型、Key，再点「测试连接」。';
     }
-    $('#byokBox').style.display = (CFG.provider === 'cloud') ? 'none' : '';
+    /* 云模型模式下藏起只和「自带 Key」有关的表单，避免免 Key 用户被“API Key”字段绕晕；切到自带 Key 原样出现 */
+    $('#byokBox').style.display = isCloud ? 'none' : '';
+    if ($('#byokGuide')) $('#byokGuide').style.display = isCloud ? 'none' : '';
+    if ($('#cloudNote')) $('#cloudNote').style.display = isCloud ? '' : 'none';
+    if ($('#byokForm')) $('#byokForm').style.display = isCloud ? 'none' : '';
+    if ($('#lbRemember')) $('#lbRemember').style.display = isCloud ? 'none' : '';
+    if ($('#lbProxy')) $('#lbProxy').style.display = isCloud ? 'none' : '';
+    if ($('#aiClearKey')) $('#aiClearKey').style.display = isCloud ? 'none' : '';
+    if ($('#proxyTip')) $('#proxyTip').style.display = isCloud ? 'none' : '';
+
+    /* 免费次数用完：顶部提示条（「明天再说」当天收起）+ 问法卡片内的小提示（一直留着，免得不明白按钮为啥灰） */
+    if ($('#quotaBar')) $('#quotaBar').hidden = !(out && !quotaDismissed());
+    if ($('#qaQuotaHint')) $('#qaQuotaHint').hidden = !out;
+
     /* 卡片**不按 key 隐藏**：藏起来使用者不知道配好之后有什么。
-       改为常显、按钮禁用、给一句「先填 key」，配好了自然点亮。 */
+       改为常显、按钮禁用、给一句「先填 key / 次数用完去配 API」，配好了自然点亮。 */
     $('#cardSum').hidden = !(TEXT.length > 40);
     $('#cardHits').hidden = !(SNAP && (SNAP.items || []).length);
     $('#cardSem').hidden = !(TEXT.length > 40);
-    ['#btnSum', '#btnSem'].forEach(function(sel){
-      var el = $(sel); if (el) el.disabled = !AI_OK;
+    var blockTip = out ? '今日免费次数已用完：点「去配置我自己的 API」填自己的 Key 继续'
+                       : (isCloud ? '' : '先填好自己的 API Key 并测试连接');
+    ['#btnSum', '#btnSem', '#btnAsk'].forEach(function(sel){
+      var el = $(sel); if (!el) return;
+      el.disabled = !AI_OK;
+      el.title = AI_OK ? '' : blockTip;
     });
     document.querySelectorAll('#hitsBody button').forEach(function(el){
       el.disabled = !AI_OK;
+      el.title = AI_OK ? '' : blockTip;
     });
-    if (!AI_OK) $('#cfgCard').open = true;
-    var tip = !AI_OK ? '（先在上面填好模型 key）' : '';
+    if (!AI_OK && !(out && quotaDismissed())) $('#cfgCard').open = true;
+    var tip = !AI_OK ? (out ? '（今日免费次数已用完，点「去配置我自己的 API」继续）' : (isCloud ? '' : '（先在上面填好模型 key）')) : '';
     $('#sumMeta').textContent = tip;
     $('#semMeta').textContent = tip;
     $('#hitsMeta').textContent = (SNAP ? '· 命中 ' + (SNAP.items || []).length + ' 项' : '') + (tip ? ' ' + tip : '');
+    var qm = $('#qaMeta');
+    if (qm) {
+      if (!isCloud) qm.textContent = '· 自带 Key';
+      else if (out) qm.textContent = '· 今日 ' + q.limit + ' 次免费次数已用完 · 明天 0 点恢复';
+      else qm.textContent = '· 云模型 · 今日已用 ' + q.used + '/' + TijianAI.CLOUD_DAILY + ' 次';
+    }
+    if ($('#qaCtxBox')) $('#qaCtxBox').style.display = (TEXT.length >= 40) ? '' : 'none';
+    if (!TEXT.length || TEXT.length < 40) { if ($('#qaUseCtx')) $('#qaUseCtx').checked = false; }
   }
 
   function initCfg(){
     fillPresets();
     var c = TijianAI.loadCfg();
-    if (c && c.provider === 'cloud' && $('#provCloud')) { $('#provCloud').checked = true; $('#provByok').checked = false; }
+    /* 按已保存的 provider 回选：原来只处理 cloud，保存过「自带 Key」的再打开会被默认的 cloud 顶掉 */
+    if (c && c.provider === 'byok') {
+      if ($('#provByok')) $('#provByok').checked = true;
+      if ($('#provCloud')) $('#provCloud').checked = false;
+    } else {
+      if ($('#provCloud')) $('#provCloud').checked = true;
+      if ($('#provByok')) $('#provByok').checked = false;
+    }
     $('#aiPreset').value = c.preset;
     $('#aiBase').value = c.base || '';
     $('#aiModel').value = c.model || '';
@@ -438,10 +598,10 @@
     if (!txt) return;
     if (CLOUD_SESSION) {
       var nm = (CLOUD_SESSION.user && CLOUD_SESSION.user.name) || '已登录';
-      txt.textContent = '已登录：' + nm + '（云模型可用）';
+      txt.textContent = '已登录：' + nm + '（问AI 不登录也能用；登录用于云存档等）';
       b.style.display='none'; o.style.display='inline-block';
     } else {
-      txt.textContent = '未登录（云模型需要登录；自带 Key 不需要）';
+      txt.textContent = '未登录（问AI 的云模型与自带 Key 都不用登录；登录只用于云存档等）';
       b.style.display='inline-block'; o.style.display='none';
     }
   }
@@ -454,6 +614,15 @@
   if ($('#btnLogout')) $('#btnLogout').addEventListener('click', function(){ if(window.WDCloud) window.WDCloud.signOut(); });
   if ($('#provCloud')) $('#provCloud').addEventListener('change', function(){ if(this.checked){ $('#provByok').checked=false; persist(); } });
   if ($('#provByok')) $('#provByok').addEventListener('change', function(){ if(this.checked){ $('#provCloud').checked=false; persist(); } });
+  /* 所有「去配置我自己的 API」按钮（顶部提示条、问法卡片、报错里）走同一条路：切到自带 Key + 展开设置 + 焦点到 Key 框 */
+  document.addEventListener('click', function(ev){
+    var t = ev.target;
+    if (t && t.closest && t.closest('.go-byok')) { ev.preventDefault(); goByok(); }
+  });
+  if ($('#qbDismiss')) $('#qbDismiss').addEventListener('click', function(){
+    try { localStorage.setItem(K_QDISMISS, todayKey()); } catch (e) {}
+    if ($('#quotaBar')) $('#quotaBar').hidden = true;
+  });
 
   $('#aiTest').addEventListener('click', function(){
     var btn = this;
@@ -462,9 +631,13 @@
     $('#aiStat').textContent = '正在测试…';
     var c = cfgFromForm();
     if (c.provider === 'cloud') {
-      TijianAI.cloudChat([{role:'system',content:'你是连通性测试助手，只回答四个字：连接正常。'},{role:'user',content:'ping'}], {})
-        .then(function(txt){ btn.disabled=false; $('#aiStat').className='stat ok'; $('#aiStat').textContent='云模型连接成功：' + (txt||'').slice(0,40); },
-              function(e){ btn.disabled=false; $('#aiStat').className='stat bad'; $('#aiStat').textContent='云模型连接失败：'+((e&&e.message)||e); });
+      TijianAI.cloudProbe().then(function(r){
+        btn.disabled=false; $('#aiStat').className='stat ok';
+        $('#aiStat').textContent='云模型连接正常：' + (r.name || r.model) + '（' + r.model + '）· 用时短、不扣每日次数。';
+      }, function(e){
+        btn.disabled=false; $('#aiStat').className='stat bad';
+        $('#aiStat').textContent='云模型连接失败：'+((e&&e.message)||e);
+      });
       return;
     }
     if ($('#aiKey').value) c.key = $('#aiKey').value;
@@ -527,7 +700,7 @@
       if (e && e.code === 'cors') extra = ' → 勾「经本机转发」并启动 ai-proxy 再试。';
       else if (e && e.code === 'auth') extra = ' → 检查 key 与额度。';
       else if (e && e.code === 'nokey') extra = ' → 先填 key。';
-      $('#sumBody').innerHTML = '<div class="err">摘要未生成：' + esc((e && e.message) || e) + esc(extra) + '</div>';
+      $('#sumBody').innerHTML = errHtml('摘要未生成：', e, extra);
     });
   }
   $('#btnSum').addEventListener('click', doSum);
@@ -587,7 +760,7 @@
       slot.innerHTML = '<h5>为什么算问题</h5>' + esc(txt).replace(/\n/g, '<br>');
     }, function(e){
       btn.disabled = false;
-      slot.innerHTML = '<div class="err">解释失败：' + esc((e && e.message) || e) + '</div>';
+      slot.innerHTML = errHtml('解释失败：', e);
     });
   }
 
@@ -611,7 +784,7 @@
       slot.innerHTML = h;
     }, function(e){
       btn.disabled = false;
-      slot.innerHTML = '<div class="err">改法失败：' + esc((e && e.message) || e) + '</div>';
+      slot.innerHTML = errHtml('改法失败：', e);
     });
   }
 
@@ -650,7 +823,7 @@
       $('#semBody').innerHTML = h;
     }, function(e){
       btn.disabled = false;
-      $('#semBody').innerHTML = '<div class="err">疑点审查失败：' + esc((e && e.message) || e) + '</div>';
+      $('#semBody').innerHTML = errHtml('疑点审查失败：', e);
     });
   }
   $('#btnSem').addEventListener('click', doSem);
@@ -659,14 +832,22 @@
   $('#btnPasteSum').addEventListener('click', function(){
     TEXT = $('#ta').value.trim();
     if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
-    if (!AI_OK) { $('#pasteStat').textContent = '先在下面填模型 key。'; $('#cfgCard').open = true; return; }
+    if (!AI_OK) {
+      $('#pasteStat').textContent = isQuotaOut() ? '今日免费次数已用完，点「去配置我自己的 API」填自己的 Key 即可继续。' : '先在下面填好自己的 API Key。';
+      $('#cfgCard').open = true;
+      return;
+    }
     $('#cardSum').hidden = false;
     doSum();
   });
   $('#btnPasteSem').addEventListener('click', function(){
     TEXT = $('#ta').value.trim();
     if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
-    if (!AI_OK) { $('#pasteStat').textContent = '先在下面填模型 key。'; $('#cfgCard').open = true; return; }
+    if (!AI_OK) {
+      $('#pasteStat').textContent = isQuotaOut() ? '今日免费次数已用完，点「去配置我自己的 API」填自己的 Key 即可继续。' : '先在下面填好自己的 API Key。';
+      $('#cfgCard').open = true;
+      return;
+    }
     $('#cardSem').hidden = false;
     doSem();
   });
@@ -674,6 +855,106 @@
     TEXT = this.value.trim();
     refreshCfg();
   });
+
+  /* ---------------- 0 问法律 / 合同问题 ---------------- */
+  var QA_SYS = '你是合同与法律事务助手，面向不懂法的普通人回答中国法下的合同、交易与法律问题。要求：'
+    + '1) 中文、说人话：先给结论，再给理由；较复杂时用 1. 2. 3. 简短分点，不要长篇大论。'
+    + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理并提醒以现行有效规定为准。'
+    + '3) 区分「法律规定」与「实务建议」，不编造事实、案例或数据；不确定就直说不确定。'
+    + '4) 涉及诉讼时效、期限、金额、管辖等关键点，提醒用户核对具体数字与当地裁判口径。'
+    + '5) 最后固定加一句提醒：以上为辅助参考，不构成正式法律意见；重大事项请咨询执业律师。';
+  var QA_HISTORY = [];   /* [{q, a}] 对话轮次，最多保留 6 轮并随页面关闭消失 */
+
+  function qaRender(){
+    var box = $('#qaBody');
+    if (!box) return;
+    var h = '';
+    QA_HISTORY.forEach(function(t, i){
+      h += '<div class="qa-item"><div class="qa-q">' + esc(t.q) + '</div><div class="qa-a">'
+        + (t.a ? esc(t.a).replace(/\n/g, '<br>')
+               : '<span class="busy">' + (i === QA_HISTORY.length - 1 ? '正在思考…' : '') + '</span>')
+        + (t.bad === 'quota' ? '<div class="qa-guide"><button class="mini primary go-byok" type="button">去配置我自己的 API →</button></div>' : '')
+        + '</div></div>';
+    });
+    box.innerHTML = h;
+    box.scrollTop = box.scrollHeight;   /* 新问答落在对话区底部，自动滚到最新一条 */
+  }
+  function qaGrow(){                    /* 输入框随文字长高，最多 220px，再多内部滚动 */
+    var t = $('#qaInput');
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = Math.min(t.scrollHeight, 220) + 'px';
+  }
+
+  function qaAsk(){
+    var input = $('#qaInput');
+    var q = String(input.value || '').trim();
+    if (q.length < 2) { input.focus(); return; }
+    if (!AI_OK) {
+      if (CFG && CFG.provider === 'cloud') {
+        quotaHit();                 /* 亮出顶部提示条 + 卡片内提示，按钮保持禁用 */
+      } else {
+        $('#cfgCard').open = true;
+      }
+      return;
+    }
+    var useCtx = $('#qaUseCtx').checked && TEXT && TEXT.length >= 40;
+    var btn = $('#btnAsk');
+    btn.disabled = true;
+    input.value = '';
+    qaGrow();
+    var turn = { q: q, a: '' };
+    QA_HISTORY.push(turn);
+    if (QA_HISTORY.length > 6) QA_HISTORY.shift();
+    qaRender();
+
+    var msgs = [{ role: 'system', content: QA_SYS }];
+    QA_HISTORY.slice(-4, -1).forEach(function(t){   /* 带最近 3 轮上下文 */
+      if (!t.a) return;
+      msgs.push({ role: 'user', content: t.q });
+      msgs.push({ role: 'assistant', content: t.a });
+    });
+    var u = q;
+    if (useCtx) {
+      u = '【当前合同/文档文本（只作参考；无关部分可忽略；原文截到前 12000 字）】\n'
+        + String(TEXT).slice(0, 12000) + '\n\n【用户问题】' + q;
+    }
+    msgs.push({ role: 'user', content: u });
+
+    TijianAI.chat(CFG, msgs, { maxTokens: 1400, timeout: 90000 }).then(function(txt){
+      btn.disabled = false;
+      turn.a = String(txt || '').trim() || '（模型没有给出回答，换一种问法再试。）';
+      qaRender();
+    }, function(e){
+      btn.disabled = false;
+      var m = (e && e.message) || String(e) || '未知错误';
+      var isQuota = !!(e && e.code === 'cloud_daily');
+      turn.bad = isQuota ? 'quota' : '';
+      turn.a = '【没回答出来】' + m + (isQuota ? '' : '\n请检查下方「AI 设置」，或稍后再试。');
+      if (isQuota) quotaHit();      /* 服务端说额度用完/限流：同样亮提示条与「去配置我自己的 API」按钮 */
+      qaRender();
+    });
+  }
+
+  $('#btnAsk').addEventListener('click', qaAsk);
+  $('#qaInput').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); qaAsk(); }
+  });
+  $('#qaInput').addEventListener('input', qaGrow);
+  $('#qaClear').addEventListener('click', function(){
+    QA_HISTORY = [];
+    qaRender();
+    $('#qaInput').focus();
+  });
+  document.querySelectorAll('.qa-eg').forEach(function(b){
+    b.addEventListener('click', function(){
+      var inp = $('#qaInput');
+      inp.value = this.textContent.trim();
+      qaGrow();
+      inp.focus();
+    });
+  });
+  document.addEventListener('tijian:cloudused', function(){ setTimeout(refreshCfg, 0); });
 
   /* ---------------- 启动 ---------------- */
   function paintAll(){
@@ -703,13 +984,21 @@
       if (wrap) {
         var tip = document.createElement('div');
         tip.style.cssText = 'border:1px solid var(--primary-line);background:var(--primary-soft);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#065f46';
-        tip.textContent = 'AI 增强审需要先配好 AI：请在下方「AI 设置」里选云模型（登录免 Key）或填自己的 Key，然后返回上一页点「AI 增强审」。';
+        tip.textContent = '默认用平台云模型（免登录，每天 3 次）；当天用完会有提示，按提示切「自带 Key」填自己的 API 即可继续。';
         wrap.insertBefore(tip, wrap.firstChild);
       }
     } catch (e) {}
   })();
+
+  /* 从精读等页的「去配置我自己的 API」过来：?byok=1 直接切到自带 Key 并展开设置 */
+  (function(){
+    try {
+      var qs = new URLSearchParams(location.search);
+      if (qs.get('byok') === '1') setTimeout(goByok, 60);
+    } catch (e) {}
+  })();
 })();
 </script>
-<script src="../_shared/tabs.js?v=20261224" data-tab="ai"></script>
+<script src="../_shared/tabs.js?v=20261227" data-tab="ai"></script>
 </body>
 </html>

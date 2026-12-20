@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- dcr-cache:start -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<!-- dcr-cache:end -->
+<!-- dcr-cache-guard:start -->
+<script>
+(function(){
+  var PAGE_VER='20261227';
+  try{
+    if(/[?&]_cb=/.test(location.search)) return;
+    var u='../_shared/sitever.json?t='+Date.now();
+    fetch(u,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      var sv=d&&d.v;
+      if(sv && sv!==PAGE_VER){
+        var q=location.search.replace(/^\?/,'');
+        location.replace(location.pathname+'?'+(q?q+'&':'')+'_cb='+encodeURIComponent(sv));
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
+<!-- dcr-cache-guard:end -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EEF7F2">
+<title>享 · 分享 · 文档合规审查助手</title>
+<style>
+  :root{
+    --bg:#F7F4ED; --surface:#fff; --text:#2B333E; --text-2:#4A5563; --text-3:#6E7A88;
+    --border:#DED9CB; --primary:#1661AB; --primary-soft:#E3EDF8; --primary-line:#AFC8E4;
+    --warn:#b45309; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 70px}
+
+  h1{font-size:18px;margin:0 0 4px;letter-spacing:-.2px}
+  .lead{color:var(--text-2);font-size:12.5px;margin:0 0 16px}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(15,23,42,.04);padding:16px;margin-bottom:14px}
+  .card>h2{font-size:14.5px;margin:0 0 3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card>h2 .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+              font-size:11px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+  html[data-theme="yelan"] .card>h2 .n{color:#0B2745}
+  .card>p.sub{margin:0 0 12px;font-size:12px;color:var(--text-3)}
+  .hint{color:var(--text-3);font-size:12px;line-height:1.75;margin:8px 0 0}
+  .hint b{color:var(--text-2)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 4px}
+  .chip{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--text-2);
+        font:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .15s}
+  .chip:hover{border-color:var(--primary)}
+  .chip.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:700}
+
+  .shareurl{margin-top:10px}
+  .shareurl .sk{display:block;font-size:12px;color:var(--text-3);letter-spacing:.04em}
+  .shareurl .sv{display:block;margin-top:3px;font-size:13.5px;color:var(--text);line-height:1.6;word-break:break-all}
+
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button.primary,button.ghost,a.btnlink{appearance:none;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:9px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;line-height:1.4}
+  button.primary{background:var(--primary);border:1px solid var(--primary);color:#fff}
+  button.ghost{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+  button.ghost:hover,a.btnlink:hover{border-color:var(--primary);color:var(--primary)}
+  button.sm{padding:6px 10px;font-size:12px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  html[data-theme="yelan"] button.primary{color:#0B2745}
+  a.btnlink{border:1px solid var(--border);color:var(--text-2)}
+
+  .quotetxt{margin:6px 0 0;font-size:13.5px;line-height:1.75;color:var(--text);
+            background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:10px;padding:10px 12px}
+
+  .tpl{border-top:1px dashed var(--border);padding:10px 0}
+  .tpl:first-child{border-top:0;padding-top:0}
+  .tpl:last-child{padding-bottom:0}
+  .tpl p{margin:0;font-size:13px;line-height:1.7;color:var(--text)}
+  .tpl .btn-row{margin-top:8px}
+
+  .posterwrap{margin-top:10px;text-align:center;background:var(--primary-soft);border:1px dashed var(--border);border-radius:12px;padding:10px}
+  .posterwrap img{display:block;width:100%;max-width:300px;margin:0 auto;border-radius:10px;box-shadow:0 4px 18px rgba(46,42,37,.14);background:#fff}
+
+  .packtxt{color:var(--text-2)}
+
+  .hitem{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border)}
+  .hitem:last-child{border-bottom:0;padding-bottom:0}
+  .hitem .hm{flex:1 1 auto;min-width:0}
+  .hitem .hm b{display:block;font-size:12.5px;color:var(--text);font-weight:600;word-break:break-word}
+  .hitem .hm span{display:block;font-size:11.5px;color:var(--text-3);margin-top:2px}
+  .hitem .hb{display:flex;gap:6px;flex:0 0 auto}
+  .fempty{color:var(--text-3);font-size:12.5px;text-align:center;padding:12px;margin:0}
+
+  code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--primary-soft);padding:1px 5px;border-radius:4px}
+
+  footer.foot{text-align:center;color:var(--text-3);font-size:11.5px;line-height:1.9;margin-top:20px}
+
+  #shToast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:10002;
+    background:rgba(20,28,36,.88);color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .18s;max-width:88vw;text-align:center}
+  #shToast.on{opacity:1}
+
+  @media(max-width:640px){
+    .wrap{padding:16px 10px 70px}
+    .card{padding:12px}
+    .hitem{flex-wrap:wrap}
+    .hitem .hb{width:100%}
+  }
+</style>
+<link rel="stylesheet" href="../_shared/theme.css?v=20261227">
+<script>
+/* 四套主题：尽早设 data-theme；链接带 &t=s|c|y（或 &theme=全名）时按链接主题落地并记本机 */
+(function(){
+  var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
+  var t = 'lvse';
+  try {
+    var q = new URLSearchParams(location.search);
+    var tc = q.get('t') || '';
+    var tm = { s:'shuilv', c:'chenxuan', y:'yelan' }[tc] || q.get('theme') || '';
+    if (OK[tm]) { t = tm; try{ localStorage.setItem('dcr.theme', t); }catch(e){} }
+    else { t = localStorage.getItem('dcr.theme') || 'lvse'; }
+  } catch(e){ try{ t = localStorage.getItem('dcr.theme') || 'lvse'; }catch(e2){} }
+  if (!OK[t]) t = 'lvse';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (d && d.type === 'dcr:theme' && OK[d.theme]) document.documentElement.setAttribute('data-theme', d.theme);
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>享 · 分享</h1>
+  <p class="lead">把文档合规审查助手递给下一个人。每份分享物固定装五件：<b>名</b>（文档合规审查助手AI合同）、<b>话</b>（下面的文案）、<b>链</b>、<b>码／图</b>（纯白底黑码、静区 ≥4 模块）、<b>签</b>（作者：胡皓 ｜ AI生成＋版本串）。账号、Key、审过的文档都不进分享。</p>
+
+  <!-- 一、分享的范围与内容 -->
+  <div class="card">
+    <h2><span class="n">一</span>分享的范围与内容</h2>
+    <p class="sub">点选分享到哪一级；链接、二维码、分享图都跟着变。</p>
+    <div class="chips" id="shPages"></div>
+    <div class="shareurl">
+      <span class="sk">分享链接</span>
+      <span class="sv" id="shUrl"></span>
+    </div>
+    <p class="hint" id="shHint"></p>
+    <div class="btn-row">
+      <button class="primary" id="shCopy" type="button">复制链接</button>
+      <button class="ghost" id="shSys" type="button">系统分享</button>
+    </div>
+    <p class="hint">链接＝本站＋<code>sharecode</code>；非默认主题另带短码 <code>&amp;t=s／c／y</code>（默认主题不带），对方打开就是你这一版颜色。页级链接直达对应功能页，同样带 sharecode。</p>
+  </div>
+
+  <!-- 二、这一条范围的文案 -->
+  <div class="card">
+    <h2><span class="n">二</span>这一条范围的文案</h2>
+    <p class="sub">当前范围：<b id="shPgName"></b></p>
+    <p class="quotetxt" id="shScopeTxt"></p>
+    <div class="btn-row">
+      <button class="ghost sm" id="shTxtNext" type="button">换一条文案</button>
+      <button class="ghost sm" id="shScopeCopy" type="button">复制文案</button>
+      <button class="ghost sm" id="shScopeCopyL" type="button">带链接复制</button>
+    </div>
+    <p class="hint" style="margin-top:14px">品牌文案模板（三条；点一条复制）：</p>
+    <div id="shTpls"></div>
+  </div>
+
+  <!-- 三、图 -->
+  <div class="card" id="posterCard">
+    <h2><span class="n">三</span>分享的形式 · 图</h2>
+    <p class="sub">四种规格，同一套内容；按当前主题配色现画，手机可长按保存。</p>
+    <div class="chips" id="shSpecs"></div>
+    <p class="hint">方图 1:1 适合九宫格／头像位；竖图 3:4 适合私聊与群发；长图 9:16 适合朋友圈满屏；A4 单按 A4 比例，可打印、可存 PDF。</p>
+    <div class="posterwrap"><img id="shPoster" alt="文档合规审查助手分享图"></div>
+    <div class="btn-row">
+      <button class="ghost" id="shAgain" type="button">重新生成</button>
+      <button class="primary" id="shDl" type="button">下载当前规格</button>
+    </div>
+    <div class="btn-row" id="shPdfRow" hidden>
+      <button class="ghost" id="shPdf" type="button">下载 A4 PDF</button>
+      <button class="ghost" id="shPrint" type="button">打印 ／ 存 PDF</button>
+    </div>
+  </div>
+
+  <!-- 四、码 -->
+  <div class="card">
+    <h2><span class="n">四</span>分享的形式 · 码</h2>
+    <p class="sub">二维码卡：一码一卡，标题、码、域名、署名都在卡上。</p>
+    <p class="hint" style="margin-top:0">码里就是上面「分享范围」选的那条链接；码本身纯白底黑码、四周留静区 ≥4 模块，离线生成，不联网。</p>
+    <div class="posterwrap"><img id="shQR" alt="文档合规审查助手二维码卡"></div>
+    <div class="btn-row">
+      <button class="primary" id="shQRDl" type="button">下载二维码卡</button>
+    </div>
+  </div>
+
+  <!-- 五、打包 -->
+  <div class="card">
+    <h2><span class="n">五</span>分享的形式 · 打包</h2>
+    <p class="sub">文案＋链接＋图，一次递出。</p>
+    <p class="hint" style="margin-top:0">支持带图分享时调系统分享面板（图、文案、链接一起）；不支持时自动复制「文案＋链接」，并下载当前规格的图。</p>
+    <p class="hint">打包用的文案：<span id="shPackTxt" class="packtxt"></span></p>
+    <div class="btn-row">
+      <button class="primary" id="shPack" type="button">一键打包分享</button>
+    </div>
+  </div>
+
+  <!-- 六、历史 -->
+  <div class="card">
+    <h2><span class="n">六</span>分享的形式 · 历史</h2>
+    <p class="sub">只存在这台设备（localStorage），最多 12 条。</p>
+    <div id="shHist"></div>
+    <div class="btn-row" id="shClearRow" hidden>
+      <button class="ghost sm" id="shClear" type="button">清空历史</button>
+    </div>
+  </div>
+
+  <!-- 七、具体内容怎么分享 -->
+  <div class="card">
+    <h2><span class="n">七</span>具体内容怎么分享</h2>
+    <p class="sub">上面是「站／页」一级；审出来的结果、比对报告、写好的合同草稿，在原页把内容压进链接。</p>
+    <p class="hint" style="margin-top:0">比对页「生成分享链接」：比对报告压进 <code>#sh=</code>，对方打开即看，不上传；写合同页「生成分享链接」：整份草案压进链接，对方打开就能接着改。所有内容都在链接里，不经过作者服务器。</p>
+    <div class="btn-row">
+      <a class="btnlink" href="../compare/index.html" id="goCompare">去比对页</a>
+      <a class="btnlink" href="../draft/index.html" id="goDraft">去写合同页</a>
+      <a class="btnlink" href="../ai/index.html" id="goAI">去问AI</a>
+    </div>
+  </div>
+
+  <footer class="foot">
+    作者：胡皓 ｜ AI生成 ｜ 网页版 <span id="verWeb"></span> ｜ 内核 <span id="verCore"></span><br>
+    本页的生成与下载都在本机完成，不上传任何内容。
+  </footer>
+</div>
+<div id="shToast" role="status" aria-live="polite"></div>
+
+<script src="../_shared/qrcode.js?v=20261227"></script>
+<script src="../_shared/share.js?v=20261227"></script>
+<script src="../_shared/tabs.js?v=20261227" data-tab="share"></script>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var APP_INFO = { web:'v1.76.0', core:'v3.70.0' };
+  var SITE_TITLE = '文档合规审查助手AI合同';
+
+  /* 分享范围：站一级（首页）＋ 页一级（各功能页）；txt 空＝用三条品牌文案 */
+  var PAGES = [
+    { id:'site',   name:'站 · 首页',   path:'',                              txt:'' },
+    { id:'review', name:'审 · 审合同', path:'app/contract-checkup/index.html', txt:'审合同先别急着签：文档合规审查助手「审合同」按 159 条通用规则＋10 个行业库逐条过，风险分三色，每条给依据和改法。' },
+    { id:'draft',  name:'写 · 写合同', path:'app/draft/index.html',           txt:'不知道合同怎么写？文档合规审查助手「写合同」按六类骨架填要素出草案，缺什么标什么，不编金额和当事人。' },
+    { id:'ai',     name:'问 · 问AI',   path:'app/ai/index.html',              txt:'合同条款拿不准？文档合规审查助手「问AI」：直接问法律、合同问题，也能把审查结果拿去逐条解释、提改法、另提疑点。' },
+    { id:'compare',name:'比 · 比对',   path:'app/compare/index.html',         txt:'两份合同改了什么？文档合规审查助手「比对」：逐条标新增、删除、修改，还能按蓝本一键校稿，报告可导 Word／PDF／Excel。' },
+    { id:'read',   name:'读 · 读文档', path:'app/read/index.html',            txt:'长文档看不完？文档合规审查助手「读文档」：分段精读，把关键条款和风险点拎出来。' },
+    { id:'desens', name:'脱 · 脱敏',   path:'app/desensitize/index.html',     txt:'文档要外发先脱敏：文档合规审查助手「脱敏」纯本地替换姓名、公司、金额、证件号等，正文不出本机。' },
+    { id:'law',    name:'法 · 查法规', path:'app/law-search/index.html',     txt:'找法条不用翻半天：文档合规审查助手「查法规」内置 27 部法 1442 条原文，本地检索，一句话问按相关度给条文。' },
+    { id:'calc',   name:'算 · 算金额', path:'app/legal-calc/index.html',      txt:'诉讼费、利息、违约金、工伤赔偿…文档合规审查助手「算金额」45 个计算项在线算，结果可组装成报告。' },
+    { id:'dl',     name:'下 · 下载页', path:'dl.html',                        txt:'想把审查助手装进 WorkBuddy？文档合规审查助手下载页：技能包 .skill／.zip 与通用版，三件同源，装好说「审查这份合同」就能用。' }
+  ];
+  var TEXTS = [
+    '合同里的坑，逐条摊开给你看。文档合规审查助手：审合同、写合同、查法规、算金额、问 AI，一个网页就能用。',
+    '不装软件，不怕正文外传。文档合规审查助手：规则在本地跑，正文不出本机；逐条给依据、给改法，签不签仍由你判断。',
+    '审合同，先看依据再谈判断。文档合规审查助手AI合同：159 条通用规则＋10 个行业库，风险三色分级，每条都告诉你为什么、怎么改。'
+  ];
+  var SH_PAGE = 'site', SH_TXT = 0, SH_SPEC = 'card';
+
+  function esc(s){ return WDShare.esc(s); }
+  function pgOf(id){ for (var i=0;i<PAGES.length;i++) if (PAGES[i].id===id) return PAGES[i]; return PAGES[0]; }
+  function curThemeSafe(){ var t = document.documentElement.getAttribute('data-theme'); return WDShare.themePal(t) ? t : 'lvse'; }
+  function curUrl(){ return WDShare.pageShareUrl(pgOf(SH_PAGE).path, curThemeSafe()); }
+  function shareText(){ var pg = pgOf(SH_PAGE); return pg.txt || TEXTS[SH_TXT]; }
+  function verStr(){ return '网页版 ' + APP_INFO.web + ' ｜ 内核 ' + APP_INFO.core; }
+  function scopeHint(p){
+    return p.path
+      ? '页级：链接直达「' + esc(p.name) + '」对应功能页，带 <b>sharecode</b>' + (WDShare.THEME_TC[curThemeSafe()] ? ' 与当前主题短码 <b>&amp;t=' + WDShare.THEME_TC[curThemeSafe()] + '</b>' : '（当前是默认主题，不带主题短码）') + '。'
+      : '站级：只带 <b>sharecode</b>' + (WDShare.THEME_TC[curThemeSafe()] ? '＋主题短码 <b>&amp;t=' + WDShare.THEME_TC[curThemeSafe()] + '</b>' : '（默认主题不带主题短码）') + '，对方打开就是你这一版颜色。';
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = $('#shToast'); if (!el) return;
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 1900);
+  }
+
+  /* ---------- 历史 ---------- */
+  function histTime(t){
+    var d = new Date(t), p = function(n){ return (n<10?'0':'')+n; };
+    return (d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function histRender(){
+    var box = $('#shHist'), row = $('#shClearRow');
+    if (!box) return;
+    var a = WDShare.histLoad();
+    if (row) row.hidden = !a.length;
+    if (!a.length) {
+      box.innerHTML = '<p class="fempty">还没有分享记录。复制链接、下载分享图或一键打包后，会记在这里。</p>';
+      return;
+    }
+    box.innerHTML = a.map(function(it, i){
+      return '<div class="hitem"><div class="hm"><b>' + esc(it.label) + '</b><span>' +
+        esc((it.theme ? it.theme + ' · ' : '') + histTime(it.t)) + '</span></div>' +
+        '<div class="hb"><button class="ghost sm" type="button" data-hi="copy" data-i="' + i + '">复制链接</button>' +
+        '<button class="ghost sm" type="button" data-hi="del" data-i="' + i + '">删</button></div></div>';
+    }).join('');
+  }
+  function histAdd(label, detail, url){
+    var a = WDShare.histLoad();
+    var pg = pgOf(SH_PAGE);
+    a.unshift({
+      t: Date.now(),
+      label: label + (pg.id !== 'site' ? ' · ' + pg.name : '') + (detail ? ' · ' + detail : ''),
+      theme: WDShare.THEME_TN[curThemeSafe()] || '',
+      url: url || curUrl()
+    });
+    WDShare.histSave(a);
+    histRender();
+  }
+
+  /* ---------- 初始化界面 ---------- */
+  $('#shPages').innerHTML = PAGES.map(function(p){
+    return '<button class="chip' + (p.id===SH_PAGE?' on':'') + '" type="button" data-pg="' + p.id + '">' + p.name + '</button>';
+  }).join('');
+  $('#shSpecs').innerHTML = WDShare.SPECS.map(function(s){
+    return '<button class="chip' + (s.id===SH_SPEC?' on':'') + '" type="button" data-sp="' + s.id + '">' + s.name + '</button>';
+  }).join('');
+  $('#verWeb').textContent = APP_INFO.web;
+  $('#verCore').textContent = APP_INFO.core;
+
+  /* 站内跳转带当前 sharecode */
+  (function(){
+    var sc = '';
+    try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch(e){}
+    ['goCompare','goDraft','goAI'].forEach(function(id){
+      var a = $('#'+id); if (!a) return;
+      a.addEventListener('click', function(){
+        if (sc) {
+          var base = a.getAttribute('href');
+          a.setAttribute('href', base + (base.indexOf('?')>=0?'&':'?') + 'sharecode=' + encodeURIComponent(sc));
+        }
+      });
+    });
+  })();
+
+  var cv = document.createElement('canvas');
+  var qcv = document.createElement('canvas');
+  var img = $('#shPoster'), qimg = $('#shQR');
+
+  function posterOpts(){ return { url: curUrl(), theme: curThemeSafe(), ver: verStr() }; }
+  function paint(){
+    try { WDShare.drawSpec(cv, SH_SPEC, posterOpts()); img.src = cv.toDataURL('image/png'); }
+    catch(e){ img.alt = '分享图生成失败：' + (e && e.message || e); toast('分享图生成失败'); }
+  }
+  function paintQR(){
+    try { WDShare.drawQRCard(qcv, posterOpts()); qimg.src = qcv.toDataURL('image/png'); }
+    catch(e){ qimg.alt = '二维码卡生成失败：' + (e && e.message || e); toast('二维码卡生成失败'); }
+  }
+
+  var txBox = $('#shPackTxt'), scBox = $('#shScopeTxt');
+  function drawTxt(){
+    var t = shareText();
+    if (txBox) txBox.textContent = t;
+    if (scBox) scBox.textContent = t;
+  }
+  function refreshScope(){
+    var p = pgOf(SH_PAGE);
+    if ($('#shUrl')) $('#shUrl').textContent = curUrl();
+    if ($('#shHint')) $('#shHint').innerHTML = scopeHint(p);
+    if ($('#shPgName')) $('#shPgName').textContent = p.name;
+    if ($('#shTxtNext')) $('#shTxtNext').hidden = !!p.txt;
+    drawTxt();
+    paint(); paintQR();
+  }
+  drawTxt();
+
+  /* ---------- 交互 ---------- */
+  $('#shPages').onclick = function(e){
+    var b = e.target.closest('button[data-pg]'); if (!b) return;
+    SH_PAGE = b.getAttribute('data-pg');
+    document.querySelectorAll('#shPages .chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+    refreshScope();
+    toast('分享范围：' + pgOf(SH_PAGE).name);
+  };
+  $('#shCopy').onclick = function(){
+    var u = curUrl();
+    WDShare.copyText(u).then(function(){ histAdd('复制链接', '', u); toast('链接已复制'); });
+  };
+  $('#shSys').onclick = function(){
+    var u = curUrl(), txt = shareText();
+    if (navigator.share) {
+      navigator.share({ title: SITE_TITLE, text: txt, url: u }).then(function(){
+        histAdd('系统分享', '', u); toast('已调起系统分享');
+      }, function(err){
+        if (err && err.name === 'AbortError') return;
+        WDShare.copyText(u).then(function(){ histAdd('系统分享', '已复制链接', u); toast('系统分享没走成，已复制链接'); });
+      });
+      return;
+    }
+    WDShare.copyText(u).then(function(){ histAdd('系统分享', '已复制链接', u); toast('本环境不支持系统分享，已复制链接'); });
+  };
+  $('#shSpecs').onclick = function(e){
+    var b = e.target.closest('button[data-sp]'); if (!b) return;
+    SH_SPEC = b.getAttribute('data-sp');
+    document.querySelectorAll('#shSpecs .chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+    var row = $('#shPdfRow'); if (row) row.hidden = SH_SPEC !== 'a4';
+    paint();
+    toast('已切到「' + WDShare.specOf(SH_SPEC).name + '」');
+  };
+  $('#shAgain').onclick = function(){ paint(); paintQR(); toast('已按当前主题重画'); };
+  $('#shDl').onclick = function(){
+    var sp = WDShare.specOf(SH_SPEC);
+    cv.toBlob(function(b){
+      if (!b) { toast('下载没走成：长按图片保存'); return; }
+      WDShare.saveBlob(b, SITE_TITLE + '-' + sp.file + '-分享图.png');
+      histAdd('分享图', sp.name);
+      toast('已开始下载；手机也可长按图片保存');
+    }, 'image/png');
+  };
+  function drawA4(){
+    var c = document.createElement('canvas');
+    WDShare.drawSpec(c, 'a4', posterOpts());
+    return c;
+  }
+  $('#shPdf').onclick = function(){
+    try {
+      var c = drawA4();
+      var jpg = c.toDataURL('image/jpeg', 0.92);
+      var blob = WDShare.buildA4Pdf(WDShare.b64Bytes(jpg.slice(jpg.indexOf(',') + 1)));
+      WDShare.saveBlob(blob, SITE_TITLE + '-分享单页-A4.pdf');
+      histAdd('PDF', 'A4 单');
+      toast('PDF 已开始下载（A4 单页）');
+    } catch(e){ toast('PDF 生成没走成：先用「打印」存 PDF'); }
+  };
+  $('#shPrint').onclick = function(){
+    try {
+      var c = drawA4();
+      WDShare.printA4(c.toDataURL('image/png'));
+      histAdd('打印', 'A4 单');
+      toast('已调起打印；在弹窗里选「另存为 PDF」');
+    } catch(e){ toast('没调起打印：请用「下载 A4 PDF」'); }
+  };
+  $('#shQRDl').onclick = function(){
+    qcv.toBlob(function(b){
+      if (!b) { toast('下载没走成：长按图片保存'); return; }
+      WDShare.saveBlob(b, SITE_TITLE + '-二维码卡.png');
+      histAdd('二维码卡');
+      toast('已开始下载；手机也可长按图片保存');
+    }, 'image/png');
+  };
+  $('#shTxtNext').onclick = function(){ SH_TXT = (SH_TXT + 1) % TEXTS.length; drawTxt(); toast('已换一条文案'); };
+  $('#shScopeCopy').onclick = function(){
+    WDShare.copyText(shareText()).then(function(){ toast('文案已复制'); });
+  };
+  $('#shScopeCopyL').onclick = function(){
+    WDShare.copyText(shareText() + '\n' + curUrl()).then(function(){ histAdd('文案', '带链接'); toast('文案＋链接已复制'); });
+  };
+  $('#shPack').onclick = function(){
+    var sp = WDShare.specOf(SH_SPEC);
+    var txt = shareText() + '\n' + curUrl();
+    cv.toBlob(function(blob){
+      if (!blob) { WDShare.copyText(txt); histAdd('一键打包', '已复制文案＋链接'); toast('分享图没生成出来，已复制文案＋链接'); return; }
+      var fname = SITE_TITLE + '-' + sp.file + '-分享图.png';
+      var file = null;
+      try { file = new File([blob], fname, { type:'image/png' }); } catch(e){}
+      if (file && navigator.canShare && navigator.canShare({ files:[file] })) {
+        navigator.share({ files:[file], title: SITE_TITLE, text: txt }).then(function(){
+          histAdd('一键打包', sp.name); toast('已调起系统分享');
+        }, function(err){
+          if (err && err.name === 'AbortError') return;
+          WDShare.copyText(txt); WDShare.saveBlob(blob, fname);
+          histAdd('一键打包', sp.name + '（复制＋下载）'); toast('已复制文案＋链接，并下载分享图');
+        });
+        return;
+      }
+      WDShare.copyText(txt); WDShare.saveBlob(blob, fname);
+      histAdd('一键打包', sp.name + '（复制＋下载）'); toast('已复制文案＋链接，并下载分享图');
+    }, 'image/png');
+  };
+  var box = $('#shTpls');
+  box.innerHTML = TEXTS.map(function(t, i){
+    return '<div class="tpl"><p>' + esc(t) + '</p><div class="btn-row">' +
+      '<button class="ghost sm" type="button" data-i="' + i + '" data-k="0">复制文案</button>' +
+      '<button class="ghost sm" type="button" data-i="' + i + '" data-k="1">带链接复制</button>' +
+      '</div></div>';
+  }).join('');
+  box.onclick = function(e){
+    var b = e.target.closest('button[data-i]'); if (!b) return;
+    var i = +b.getAttribute('data-i'), withLink = b.getAttribute('data-k') === '1';
+    WDShare.copyText(TEXTS[i] + (withLink ? '\n' + curUrl() : '')).then(function(){
+      histAdd('文案', withLink ? '带链接' : '纯文案');
+      toast(withLink ? '文案＋链接已复制' : '文案已复制');
+    });
+  };
+  $('#shHist').onclick = function(e){
+    var b = e.target.closest('button[data-hi]'); if (!b) return;
+    var i = +b.getAttribute('data-i'), a = WDShare.histLoad(), it = a[i];
+    if (!it) return;
+    if (b.getAttribute('data-hi') === 'copy') { WDShare.copyText(it.url).then(function(){ toast('链接已复制'); }); return; }
+    a.splice(i, 1); WDShare.histSave(a); histRender(); toast('已删掉这条记录');
+  };
+  $('#shClear').onclick = function(){ WDShare.histSave([]); histRender(); toast('分享历史已清空'); };
+
+  /* 主题切换（顶栏切主题 / 链接带主题）后：链接、提示、分享图、二维码卡一起重画 */
+  function refreshTheme(){
+    var p = pgOf(SH_PAGE);
+    if ($('#shUrl')) $('#shUrl').textContent = curUrl();
+    if ($('#shHint')) $('#shHint').innerHTML = scopeHint(p);
+    paint(); paintQR();
+  }
+  try {
+    new MutationObserver(function(muts){
+      for (var i=0;i<muts.length;i++) if (muts[i].attributeName === 'data-theme') { refreshTheme(); break; }
+    }).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  } catch(e){}
+
+  refreshScope();
+  histRender();
+})();
+</script>
+</body>
+</html>

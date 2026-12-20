@@ -2,6 +2,16 @@
    用 <script src="../_shared/tabs.js" data-tab="review"></script> 引入；
    data-tab 指定当前页对应的 tab 名（review/draft/law/ai/calc）。 */
 (function () {
+  /* 分享链接带主题（&t=s|c|y 或 &theme=全名）：进页先套用并记本机，再注入外壳 */
+  try {
+    var _q = new URLSearchParams(location.search);
+    var _tc = _q.get('t') || '';
+    var _tm = { s:'shuilv', c:'chenxuan', y:'yelan', j:'lvse' }[_tc] || _q.get('theme') || '';
+    if (/^(lvse|shuilv|chenxuan|yelan)$/.test(_tm)) {
+      localStorage.setItem('dcr.theme', _tm);
+      document.documentElement.setAttribute('data-theme', _tm);
+    }
+  } catch (e) {}
   var me = document.currentScript ? document.currentScript.getAttribute('data-tab') : '';
   /* 全站 tab 配置唯一来源：首页以 data-tab="__config__" 引入本文件，只取配置、不注入子页 DOM。
      格式 [key, 角标字, 名称, 子页相对路径]；首页只需前三项，路径由自身 ROUTES 解析。 */
@@ -19,6 +29,7 @@
     ['calendar', '历', '老皇历', '../calendar/index.html'],
     ['wizard', '知', '知薇工坊', '../wizard/index.html'],
     ['nav', '导', '法律网址导航', '../law-nav/index.html'],
+    ['share', '享', '分享', '../share/index.html'],
     ['about', '关', '关于', '../../index.html#/about']
   ];
   window.DCR_TABS = { items: items, moreItems: moreItems };
@@ -57,10 +68,24 @@
   style.textContent = CSS;
   document.head.appendChild(style);
 
+  /* 站内链接带 data-keep-sc：自动补上当前 sharecode（发布站要求，缺了 403） */
+  function keepSC() {
+    var sc = '';
+    try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (e) {}
+    if (!sc) return;
+    document.querySelectorAll('a[data-keep-sc]').forEach(function (a) {
+      if (a.getAttribute('data-sc-done')) return;
+      var h = a.getAttribute('href');
+      if (!h || h.charAt(0) === '#') return;
+      a.setAttribute('href', h + (h.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc));
+      a.setAttribute('data-sc-done', '1');
+    });
+  }
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v1.69.3</span>'
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v1.76.0</span>'
+      + '<a class="wdbtn" id="wdShareBtn" title="分享给朋友" href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../share/index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '">享</a>'
       + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
       + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';
     document.body.insertBefore(d, document.body.firstChild);
@@ -171,8 +196,9 @@
     }
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { topbar(); tabs(); });
+    document.addEventListener('DOMContentLoaded', function () { topbar(); tabs(); keepSC(); });
   } else {
-    topbar(); tabs();
+    topbar(); tabs(); keepSC();
   }
+  setTimeout(keepSC, 400);
 })();

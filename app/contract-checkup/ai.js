@@ -1,9 +1,11 @@
-/* 合同审查 · AI 层（纯 BYOK）
- * 与界面解耦，可在 Node 里单测。全部请求只发往「用户自己填的地址」，
- * 不经本平台中转、不存日志。没有自己的 key 就没有 AI——不存在体验模型通道。
+/* 合同审查 · AI 层（云模型 + 自带 Key 双通道）
+ * 云模型：走平台 WorkBuddy 云服务大模型，免 Key、免登录（匿名），每日限 3 次；
+ * 自带 Key：全部请求只发往「用户自己填的地址」，不经本平台中转、不存日志。
+ * 两条通道二选一，由 cfg.provider 决定（cloud / byok）。
  *
  * 对外：TijianAI.presets / loadCfg / saveCfg / getKey / setKey / clearKey
- *       TijianAI.canUseFor / testConnect / chat / explain
+ *       TijianAI.canUseFor / testConnect / chat / explain /
+ *       TijianAI.cloudChat / cloudQuota / cloudUsedToday / CLOUD_DAILY
  */
 (function (global) {
   'use strict';
@@ -91,7 +93,9 @@
   }
 
   /* ---------- 配置 ---------- */
-  var DEFAULT_CFG = { preset:'deepseek', base:'', model:'', viaProxy:false, remember:false };
+  var CLOUD_DAILY = 3;                       /* 云模型匿名每日次数（平台侧同时限次） */
+  var CLOUD_MODEL_PREF = 'deepseek-v4.1-flash'; /* 默认云端模型：不在可用列表里就退回第一个可用 */
+  var DEFAULT_CFG = { provider:'cloud', preset:'deepseek', base:'', model:'', cloudModel:'', viaProxy:false, remember:false };
 
   function loadCfg() {
     var raw = read('local', K_CFG);
@@ -104,22 +108,50 @@
         for (k in DEFAULT_CFG) if (j[k] !== undefined && j[k] !== null) cfg[k] = j[k];
       } catch (e) {}
     }
+    cfg.provider = (cfg.provider === 'byok') ? 'byok' : 'cloud';
     cfg.preset = (cfg.preset && presetOf(cfg.preset).id === cfg.preset) ? cfg.preset : DEFAULT_CFG.preset;
     if (!cfg.base) cfg.base = presetOf(cfg.preset).base;
     if (!cfg.model && cfg.preset !== 'custom') cfg.model = presetOf(cfg.preset).model;
+    cfg.cloudModel = String(cfg.cloudModel || '').trim();
     return cfg;
   }
 
   function saveCfg(cfg) {
     var out = {
+      provider: cfg.provider === 'byok' ? 'byok' : 'cloud',
       preset: cfg.preset || DEFAULT_CFG.preset,
       base: String(cfg.base || '').trim(),
       model: String(cfg.model || '').trim(),
+      cloudModel: String(cfg.cloudModel || '').trim(),
       viaProxy: !!cfg.viaProxy,
       remember: !!cfg.remember
     };
     write('local', K_CFG, JSON.stringify(out));
     return out;
+  }
+
+  /* ---------- 云模型今日已用次数（本机记账，仅用于显示与拦截；服务端为准） ---------- */
+  var K_CLOUD_USE = 'tijian.ai.cloud.use';
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function cloudUsedToday(){
+    try {
+      var o = JSON.parse(read('local', K_CLOUD_USE) || '{}') || {};
+      if (o.d !== todayKey()) return 0;
+      return Math.max(0, parseInt(o.n, 10) || 0);
+    } catch (e) { return 0; }
+  }
+  function noteCloudUse(n){
+    var used = cloudUsedToday() + (n == null ? 1 : n);
+    write('local', K_CLOUD_USE, JSON.stringify({ d: todayKey(), n: used }));
+    try { if (typeof document !== 'undefined' && document.dispatchEvent) document.dispatchEvent(new CustomEvent('tijian:cloudused')); } catch (e) {}
+    return used;
+  }
+  function cloudQuota(){
+    var used = cloudUsedToday();
+    return { used: used, limit: CLOUD_DAILY, left: Math.max(0, CLOUD_DAILY - used) };
   }
 
   /* ---------- key：默认会话级，勾「记住」才落本地 ---------- */
@@ -187,10 +219,16 @@
   }
 
   /* ---------- 门禁 ---------- */
-  /* 只有一条：有 key（本机模型免 key）＋ 有模型名。没有 key 就没有 AI。
+  /* 云模型：无需 key / 模型名，只看本机今日次数是否用完；
+   * 自带 Key：有 key（本机模型免 key）＋ 有模型名。
    * keyIn 用于「调用方显式传了 key」的场景（单测、内部链式调用）。 */
   function canUseFor(cfg, keyIn) {
     var c = cfg || loadCfg();
+    if (c.provider === 'cloud') {
+      var q = cloudQuota();
+      if (q.left <= 0) return { ok: false, cloud: true, code: 'cloud_daily', message: '今日云模型 ' + CLOUD_DAILY + ' 次免费次数已用完：明天 0 点自动恢复；想现在继续用，请切到「自带 Key」填自己的 API（填一次，以后一直用你自己的）' };
+      return { ok: true, cloud: true };
+    }
     var key = keyIn != null ? keyIn : getKey(c.remember);
     if (!key && !isLocalBase(c.base)) return { ok: false, code: 'nokey', message: MSG.nokey };
     if (!String(c.model || '').trim()) return { ok: false, code: 'nomodel', message: MSG.nomodel };
@@ -257,20 +295,21 @@
     });
   }
 
-  /* 统一入口：没有 key 就当场拒绝，不会退到任何平台的模型上 */
-  /* ---------- 云模型（WorkBuddy Cloud LLM，免 Key；需登录） ---------- */
+  /* ---------- 云模型（WorkBuddy Cloud LLM，免 Key、免登录匿名可用，每日 3 次） ---------- */
   function cloudChat(messages, opts) {
     opts = opts || {};
     if (!window.WDCloud) return Promise.reject(aiErr('cloud', '云模块未加载'));
+    if (cloudQuota().left <= 0) {
+      return Promise.reject(aiErr('cloud_daily', '今日云模型 ' + CLOUD_DAILY + ' 次免费次数已用完：明天 0 点自动恢复；想现在继续用，请切到「自带 Key」填自己的 API（填一次，以后一直用你自己的）'));
+    }
     return window.WDCloud.init().then(function (c) {
       if (!c) throw aiErr('cloud', '云服务未连接（SDK 加载失败）');
       return c.llm.models.list().then(function (list) {
         var arr = Array.isArray(list) ? list : (list && list.data) || [];
-        if (!arr.length) throw aiErr('cloud', '当前没有可用的云端模型');
-        var want = (opts.cloudModel || cfgCloudModel() || '').trim();
-        var m = arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false && (!want || x.id === want); })[0]
-              || arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false; })[0];
-        if (!m) throw aiErr('cloud', '没有可用的云端模型');
+        var okList = arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false; });
+        if (!okList.length) throw aiErr('cloud', '当前没有可用的云端模型');
+        var want = (opts.cloudModel || cfgCloudModel() || CLOUD_MODEL_PREF).trim();
+        var m = okList.filter(function (x) { return x.id === want; })[0] || okList[0];
         var msgs = messages.slice();
         if (!msgs.length || msgs[0].role !== 'system') {
           msgs.unshift({ role: 'system', content: 'You are a helpful assistant. Be concise and helpful.' });
@@ -293,7 +332,10 @@
           function drain(iterator) {
             return (function step() {
               return iterator.next().then(function (r) {
-                if (r.done) return out;
+                if (r.done) {
+                  if (out) { try { noteCloudUse(1); } catch (e) {} }
+                  return out;
+                }
                 var chunk = r.value;
                 var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
                 if (delta && delta.content) out += delta.content;
@@ -306,14 +348,37 @@
     }).catch(function (e) {
       if (e && e.code) throw e;
       var code = (e && e.error && e.error.code) || '';
-      if (code === 'login_required') throw aiErr('cloud_login', '云模型需要先登录（点击「登录」后用 WorkBuddy 账号登录）');
-      if (code === 'capability_disabled') throw aiErr('cloud', '云模型未开启');
-      if (code === 'model_not_granted') throw aiErr('cloud', '该模型未开放');
-      if (code === 'quota_rate_limited') throw aiErr('rate', '调用太频繁，稍后再试');
+      var st = e && e.status;
+      if (code === 'quota_rate_limited' || st === 429) {
+        throw aiErr('cloud_daily', '今日云模型 ' + CLOUD_DAILY + ' 次免费次数已用完，或请求太频繁被限流：明天 0 点自动恢复；想现在继续用，请在「AI 设置」切到「自带 Key」填自己的 API');
+      }
+      if (code === 'login_required') throw aiErr('cloud_login', '云模型这次要求登录（平台侧访问方式有变）：请登录后重试，或切到「自带 Key」');
+      if (code === 'capability_disabled') throw aiErr('cloud', '云模型未开启（平台侧关闭了本应用的 AI 能力）');
+      if (code === 'model_not_granted') throw aiErr('cloud', '该云端模型未开放，请换一个模型或切「自带 Key」');
+      if (String(code).indexOf('quota_') === 0) throw aiErr('cloud_daily', '云端额度已用完：明天 0 点自动恢复；想现在继续用，请在「AI 设置」切到「自带 Key」填自己的 API');
       throw aiErr('cloud', '云端模型调用失败：' + ((e && e.message) || String(e)));
     });
   }
   function cfgCloudModel() { try { return (loadCfg() || {}).cloudModel || ''; } catch (e) { return ''; } }
+
+  /* 云模型连通性探测：只拿模型列表，不调模型、不扣每日次数 */
+  function cloudProbe() {
+    if (!window.WDCloud) return Promise.reject(aiErr('cloud', '云模块未加载'));
+    return window.WDCloud.init().then(function (c) {
+      if (!c) throw aiErr('cloud', '云服务未连接（SDK 加载失败）');
+      return c.llm.models.list().then(function (list) {
+        var arr = Array.isArray(list) ? list : (list && list.data) || [];
+        var ok = arr.filter(function (x) { return x && x.disabled !== true && x.enabled !== false; });
+        if (!ok.length) throw aiErr('cloud', '当前没有可用的云端模型');
+        var want = (cfgCloudModel() || CLOUD_MODEL_PREF).trim();
+        var m = ok.filter(function (x) { return x.id === want; })[0] || ok[0];
+        return { ok: true, model: m.id, name: m.name || m.id, count: ok.length };
+      });
+    }).catch(function (e) {
+      if (e && e.code) throw e;
+      throw aiErr('cloud', '云端模型服务连不上：' + ((e && e.message) || String(e)));
+    });
+  }
 
   function chat(cfg, messages, opts) {
     opts = opts || {};
@@ -522,7 +587,7 @@
         sections: mergeSections(outs, parts.length),
         parts: parts.length,
         chars: String(text || '').length,
-        model: cfg.model,
+        model: cfg.provider === 'cloud' ? (cfg.cloudModel || CLOUD_MODEL_PREF) : cfg.model,
         preset: cfg.preset,
         anchors: anchors,
         ms: Date.now() - t0,
@@ -823,7 +888,7 @@
         warns: chk.warns,
         origSim: chk.origSim,
         quote: quote,
-        model: cfg.model || '',
+        model: cfg.provider === 'cloud' ? (cfg.cloudModel || CLOUD_MODEL_PREF) : (cfg.model || ''),
         ms: Date.now() - t0
       };
     });
@@ -1004,7 +1069,7 @@
         dropped: dropped,
         fails: fails,
         ms: Date.now() - t0,
-        model: cfg.model || ''
+        model: cfg.provider === 'cloud' ? (cfg.cloudModel || CLOUD_MODEL_PREF) : (cfg.model || '')
       };
     });
   }
@@ -1015,6 +1080,11 @@
     PROXY_URL: PROXY_URL,
     MSG: MSG,
     msgOf: msgOf,
+    CLOUD_DAILY: CLOUD_DAILY,
+    CLOUD_MODEL_PREF: CLOUD_MODEL_PREF,
+    cloudUsedToday: cloudUsedToday,
+    cloudQuota: cloudQuota,
+    cloudProbe: cloudProbe,
     loadCfg: loadCfg,
     saveCfg: saveCfg,
     getKey: getKey,

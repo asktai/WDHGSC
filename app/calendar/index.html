@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20261224';
+  var PAGE_VER='20261227';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -34,13 +34,14 @@
   body{font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink-2);background:var(--surface)}
   #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 100px);height:calc(100dvh - 100px)}
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20261224">
+<link rel="stylesheet" href="../_shared/theme.css?v=20261227">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
   var OK = {lvse:1, shuilv:1, chenxuan:1, yelan:1};
   var t = 'lvse';
   try { t = localStorage.getItem('dcr.theme') || 'lvse'; } catch(e){}
+  try { var _q=new URLSearchParams(location.search); var _tm={s:'shuilv',c:'chenxuan',y:'yelan',j:'lvse'}[_q.get('t')||'']||_q.get('theme')||''; if(OK[_tm]){ t=_tm; localStorage.setItem('dcr.theme', t); } } catch(e){}
   if (!OK[t]) t = 'lvse';
   document.documentElement.setAttribute('data-theme', t);
   window.addEventListener('message', function(e){
@@ -86,6 +87,6 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
   }, 9000);
 })();
 </script>
-<script src="../_shared/tabs.js?v=20261224" data-tab="calendar"></script>
+<script src="../_shared/tabs.js?v=20261227" data-tab="calendar"></script>
 </body>
 </html>
