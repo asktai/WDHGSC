@@ -86,7 +86,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v2.0.4</span>'
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>文档合规审查助手</span></a><span class="ver">v2.0.6</span>'
       + '<a class="wdbtn" id="wdShareBtn" title="分享给朋友" href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../share/index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '">享</a>'
       + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
       + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';

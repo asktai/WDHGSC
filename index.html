@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270110';
+  var PAGE_VER='20270112';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='app/_shared/sitever.json?t='+Date.now();
@@ -274,7 +274,7 @@ html[data-theme="yelan"] .kssh-copybox{background:#0E1C30;color:#D6E4F5}
 .kssh-modal .box button{appearance:none;border:0;background:var(--pri);color:var(--on-pri);font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:9px;cursor:pointer}
 .fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
-<link rel="stylesheet" href="./app/_shared/theme.css?v=20270110">
+<link rel="stylesheet" href="./app/_shared/theme.css?v=20270112">
 <script>
 /* 四套主题（关于页）：读本机 dcr.theme → data-theme；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -308,7 +308,7 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <header class="topbar">
   <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
   <div class="topright">
-    <span class="ver">v2.0.4</span>
+    <span class="ver">v2.0.6</span>
     <button class="who" id="homeShareBtn" type="button" title="分享给朋友" data-go="share">享</button>
     <button class="who" id="authBtn" type="button">登录</button>
     <div class="morewrap">
@@ -397,18 +397,18 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
         <li>整个文件夹放进 <code>~/.workbuddy/skills/</code>（Windows：<code>C:/Users/&lt;你&gt;/.workbuddy/skills/</code>）。</li>
         <li>在 WorkBuddy 里说「审查这份合同」就能触发。</li>
       </ol>
-      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.0.4</span>（内核 v3.70.0）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
+      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.0.6</span>（内核 v3.70.0）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
     </div>
   </div>
 </div>
 
-<script src="./app/_shared/tabs.js?v=20270110" data-tab="__config__"></script>
-<script src="./app/_shared/cloud.js?v=20270110"></script>
+<script src="./app/_shared/tabs.js?v=20270112" data-tab="__config__"></script>
+<script src="./app/_shared/cloud.js?v=20270112"></script>
 <script>
 /* ===== 数据 ===== */
 /* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
    version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
-var APP_INFO = { version: 'v2.0.4', date: '2026-12-20', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
+var APP_INFO = { version: 'v2.0.6', date: '2026-12-20', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -497,7 +497,14 @@ function renderAbout(){
       '<button type="button" class="pri" id="ksShareCopy">📋 分享文案</button>' +
       '<button type="button" id="ksShareZip">⬇️ 技能包 zip</button>' +
     '</div>' +
+    '<div class="ksshr-btns" id="ksShareQuick">' +
+      '<button type="button" id="ksShQuickCopyText">📝 复制文本</button>' +
+      '<button type="button" id="ksShCopyLink">🔗 复制分享链接</button>' +
+      '<button type="button" id="ksShSaveTall">📱 存长图卡片</button>' +
+      '<button type="button" id="ksShSavePoster">🖼️ 海报+二维码</button>' +
+    '</div>' +
     '<p class="ksshr-note">学知薇推广宣传：<b>图 5 规格 × 色 6 套 × 文 4 套</b>任选（方图 / 竖图 / 九格总览 / 九图 / 竖版九图）；图上自带二维码 + 署名 + 版本串，九图第 5 张放码；文案同一批事实、四种口气（A 说明书 / B 叙述 / C 夸张 / D 短句）。「技能包 zip」下载后把「文档合规审查助手AI合同」文件夹放进 ~/.workbuddy/skills/ 就能用；二维码扫码打开网页版。</p>' +
+    '<p class="ksshr-note">下面四个快捷件：<b>复制文本</b>取当前文案、<b>复制分享链接</b>带当前主题短码、<b>存长图卡片</b>竖版 9:16 一张、<b>海报+二维码</b>方图一张——都按当前配色现画，直接发微信 / 朋友圈。</p>' +
   '</div>' +
 
   '<div class="sect"><h2>下载</h2><span class="sub">一个在线用，一个装进 WorkBuddy</span></div>' +
@@ -746,7 +753,7 @@ route();
 </script>
 
 <!-- 分享物料工坊（照竹小苗复刻）：二维码用本地 qrcode-generator，离线不联网 -->
-<script src="./app/_shared/qrcode.js?v=20270110"></script>
-<script src="./app/_shared/share-studio.js?v=20270110"></script>
+<script src="./app/_shared/qrcode.js?v=20270112"></script>
+<script src="./app/_shared/share-studio.js?v=20270112"></script>
 </body>
 </html>

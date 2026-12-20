@@ -754,10 +754,38 @@
         });
         paintCopy();
     }
+    /* 关于页分享卡的快捷四件套（复制文本 / 复制链接 / 存长图 / 海报+二维码） */
+    function themeShort(){
+        try{
+            var t = (localStorage.getItem('dcr.theme') || 'lvse');
+            return { shuilv:'s', chenxuan:'c', yelan:'y' }[t] || '';
+        }catch(e){ return ''; }
+    }
+    function shareLink(){
+        var s = themeShort();
+        return SHARE_URL + (s ? '&t=' + s : '');
+    }
+    function saveOne(fmt, label){
+        if(typeof pageToast === 'function') pageToast('正在生成' + label + '…');
+        renderAll(fmt, st.scheme, st.copy).then(function(list){
+            if(list && list[0]) downloadDataUrl(list[0].dataUrl, list[0].name);
+            if(typeof pageToast === 'function') pageToast(label + '已生成并下载');
+        }).catch(function(e){
+            if(typeof pageToast === 'function') pageToast('生成失败：' + (e && e.message || '未知错误'));
+        });
+    }
     function bindCard(){
         var p = $('ksSharePoster'); if(p) p.addEventListener('click', function(){ openShare('poster'); });
         var c = $('ksShareCopy'); if(c) c.addEventListener('click', function(){ openShare('copy'); });
         var z = $('ksShareZip'); if(z) z.addEventListener('click', window.ksShareZip);
+        var ct = $('ksShQuickCopyText'); if(ct) ct.addEventListener('click', function(){
+            copyText(COPIES[st.copyC].text, '文案已复制，去微信 / 钉钉 / 朋友圈粘贴发送吧');
+        });
+        var cl = $('ksShCopyLink'); if(cl) cl.addEventListener('click', function(){
+            copyText(shareLink(), '分享链接已复制（带当前主题）');
+        });
+        var tal = $('ksShSaveTall'); if(tal) tal.addEventListener('click', function(){ saveOne('shu', '长图卡片'); });
+        var pos = $('ksShSavePoster'); if(pos) pos.addEventListener('click', function(){ saveOne('fang', '海报+二维码'); });
     }
     function init(){
         try{ bindStudio(); }catch(e){}
