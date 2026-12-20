@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270112';
+  var PAGE_VER='20270115';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -44,7 +44,7 @@
   #lcFrame{display:block;width:100%;border:0;height:calc(100vh - 150px);height:calc(100dvh - 150px)}
   @media (min-width:900px){ .lcbar{padding-left:14px} }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270112">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -74,7 +74,7 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
   <span style="flex:1 1 auto"></span>
   <div class="seg" style="display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden">
     <button type="button" id="srcOnline" class="on" style="appearance:none;border:0;background:#579572;color:#fff;font-weight:600;padding:5px 10px;font-size:12px;cursor:pointer">在线版（最新）</button>
-    <button type="button" id="srcSnap" style="appearance:none;border:0;background:var(--surface);color:var(--ink-2);padding:5px 10px;font-size:12px;cursor:pointer">快照 v1.16.0</button>
+    <button type="button" id="srcSnap" style="appearance:none;border:0;background:var(--surface);color:var(--ink-2);padding:5px 10px;font-size:12px;cursor:pointer">快照 v1.18.1</button>
   </div>
 </div>
 
@@ -83,7 +83,7 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
 <script>
 (function(){
   var ONLINE = 'https://legal-calculator-suite.app.workbuddy.host/?sharecode=H7T3ASDJM6';
-  var SNAP = './v116/index.html';
+  var SNAP = './法律计算器大全快照/index.html';
   var frame = document.getElementById('lcFrame');
   var ver = document.getElementById('lcVer');
   var bOn = document.getElementById('srcOnline'), bSn = document.getElementById('srcSnap');
@@ -100,7 +100,7 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
     bOn.style.color = isOnline ? '#fff' : 'var(--ink-2)';
     bSn.style.background = isOnline ? '#fff' : '#579572';
     bSn.style.color = isOnline ? 'var(--ink-2)' : '#fff';
-    ver.textContent = isOnline ? '在线版 · 最新' : '快照 v1.16.0（兜底）';
+    ver.textContent = isOnline ? '在线版 · 最新' : '快照 v1.18.1（兜底）';
   }
   bOn.addEventListener('click', function(){ setSrc(ONLINE, true); });
   bSn.addEventListener('click', function(){ setSrc(SNAP, false); });
@@ -108,12 +108,12 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
   /* 在线版链接有效性探测（fetch HEAD）：403/非200 → 提示 + 自动切快照兜底 */
   var snapFallback = function(reason){
     setSrc(SNAP, false);
-    ver.textContent = '在线版链接失效 → 已切快照 v1.16.0（' + reason + '）';
+    ver.textContent = '在线版链接失效 → 已切快照 v1.18.1（' + reason + '）';
     if (document.getElementById('lcfail')) return;
     var d = document.createElement('div');
     d.id = 'lcfail';
     d.style.cssText = 'position:fixed;left:0;right:0;top:44px;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
-    d.innerHTML = '<span>在线版分享链接已失效（' + reason + '）——原站可能重新发布过；当前显示的是 v1.16.0 快照。</span>' +
+    d.innerHTML = '<span>在线版分享链接已失效（' + reason + '）——原站可能重新发布过；当前显示的是 v1.18.1 快照。</span>' +
       '<a href="https://legal-calculator-suite.app.workbuddy.host/" target="_blank" rel="noopener" style="color:#579572;font-weight:700">新窗口打开原站 ↗</a>';
     document.body.appendChild(d);
   };
@@ -147,6 +147,6 @@ html[data-theme="ochre"]{ --pri:#8A6A35; --pri-soft:#F8F0E2; --line:#E4CFA2; }
   } catch(e){}
 })();
 </script>
-<script src="../_shared/tabs.js?v=20270112" data-tab="calc"></script>
+<script src="../_shared/tabs.js?v=20270115" data-tab="calc"></script>
 </body>
 </html>

@@ -489,7 +489,7 @@ details.sec>*:not(summary){padding:0 12px 11px}
 .wk-range{text-align:center;color:var(--muted);font-size:12px;margin-top:3px;font-variant-numeric:tabular-nums}
 .wk-set{display:flex;align-items:center;gap:8px;margin:12px 0 5px;font-size:12.5px;color:var(--muted)}
 .wk-first{display:flex;gap:3px}
-.wk-first button{width:30px;height:28px;border:0.5px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;font-size:12px}
+.wk-first button{width:30px;height:28px;padding:0;border:0.5px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;font-size:12px;display:flex;align-items:center;justify-content:center}
 .wk-first button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .wk-days,.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .wk-days div{text-align:center;font-size:11.5px;color:var(--muted);padding:2px 0}
@@ -876,36 +876,21 @@ details.sec>*:not(summary){padding:0 12px 11px}
 .faq p{margin:0 2px 11px 20px;font-size:12.5px;line-height:1.8;color:var(--muted)}
 @media (max-width:380px){.calc-tabs{flex-wrap:wrap}.calc-tabs button{flex:1 1 22%;font-size:12px;white-space:nowrap;padding:7px 2px}.hsc .hz i{display:none}}
 
-/* ── 关于页「分享给朋友」（照竹小苗分享助手三块：链接 / 文案 / 步骤） ── */
-#page-about .sharepanel .sh-t{font-size:13.5px;margin:16px 0 9px;padding-left:9px;border-left:3px solid var(--accent);line-height:1.4}
-#page-about .sharepanel .sh-t:first-of-type{margin-top:4px}
-#page-about .sh-links{display:grid;gap:10px}
-#page-about .sh-link{display:flex;gap:13px;align-items:center;border:0.5px solid var(--line);border-radius:12px;padding:11px;background:var(--soft)}
-#page-about .sh-link .sh-qr{width:96px;height:96px;flex:0 0 96px;border-radius:8px;border:1px solid var(--line);background:#fff}
-#page-about .sh-link .sh-info{flex:1;min-width:0}
-#page-about .sh-info b{display:block;font-size:13.5px;margin-bottom:3px}
-#page-about .sh-info .sh-url{font-size:11.5px;color:var(--accent);word-break:break-all;line-height:1.5;margin:5px 0}
-#page-about .sh-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
-#page-about .sh-btn{font-size:12px;padding:5px 13px;border-radius:8px;border:0.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
-#page-about .sh-btn.sh-copy{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-#page-about .sh-btn:active{opacity:.75}
-#page-about .sh-cards{display:grid;gap:10px}
-#page-about .sh-card{border:0.5px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
-#page-about .sh-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px}
-#page-about .sh-badge{font-size:11px;padding:2px 9px;border-radius:11px;background:var(--card);color:var(--accent);font-weight:700;flex:none}
-#page-about .sh-badge.b0{background:#fff2d9;color:#8a5b00}
-#page-about .sh-badge.b1{background:#e7efff;color:#2a56b8}
-#page-about .sh-badge.b2{background:#fdeaf0;color:#b02a5b}
-#page-about .sh-badge.b3{background:var(--card);color:var(--accent)}
-#page-about .sh-title{font-size:13px;font-weight:700;flex:1;min-width:0}
-#page-about .sh-body{background:var(--card);border:1px dashed var(--line);border-radius:9px;padding:11px 12px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
-#page-about .sh-steps{margin:0;padding-left:20px;font-size:13px;line-height:1.9;color:var(--ink)}
-#page-about .sh-steps b{color:var(--accent)}
-#page-about .sh-warn{margin:12px 0 0;font-size:12px;color:var(--muted);background:var(--soft);border-radius:9px;padding:10px 12px;line-height:1.7}
-#page-about .sh-warn b{color:var(--accent)}
+/* ── 关于页「分享老皇历技能」（照竹小苗分享助手紧凑卡片：二维码＋标题＋说明＋三按钮＋小字） ── */
+#page-about .skillshare .sk-share{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:0.5px solid var(--line);border-radius:14px;padding:14px}
+#page-about .skillshare .sk-qr{width:104px;height:104px;flex:0 0 104px;border-radius:7px;border:1px solid var(--line);background:#fff;padding:3px}
+#page-about .skillshare .sk-info{flex:1;min-width:0}
+#page-about .skillshare .sk-title{display:block;font-size:14px;font-weight:700;color:var(--accent);line-height:1.4;margin-bottom:6px}
+#page-about .skillshare .sk-desc{font-size:12.5px;line-height:1.7;color:var(--ink);margin:0 0 11px}
+#page-about .skillshare .sk-acts{display:flex;gap:9px;flex-wrap:wrap}
+#page-about .skillshare .sk-btn{font-size:12.5px;padding:7px 15px;border-radius:9px;border:0.5px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700;line-height:1.2}
+#page-about .skillshare .sk-btn.sk-zip{background:transparent;color:var(--accent)}
+#page-about .skillshare .sk-btn:active{opacity:.75}
+#page-about .skillshare .sk-note{font-size:11.5px;line-height:1.75;color:var(--muted);margin:11px 2px 0}
 @media(max-width:520px){
-  #page-about .sh-link .sh-qr{width:80px;height:80px;flex-basis:80px}
-  #page-about .sh-info .sh-url{font-size:11px}
+  #page-about .skillshare .sk-share{gap:11px;padding:12px}
+  #page-about .skillshare .sk-qr{width:84px;height:84px;flex-basis:84px}
+  #page-about .skillshare .sk-btn{font-size:12px;padding:6px 11px}
 }
 
 </style>
@@ -914,7 +899,7 @@ details.sec>*:not(summary){padding:0 12px 11px}
 <script src="vendor/qrcode.min.js" defer></script>
 </head>
 </head>
-<body data-page-node-id="SXTuN0WAbDsy0ujrCAvWke"><div id="snapNotice" style="position:sticky;top:0;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font:12.5px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center">当前为离线快照（v1.28.0）：黄历排盘／工坊生成本地可用；问AI、登录、云模型等在线功能不可用，请切回「在线版（最新）」。</div>
+<body data-page-node-id="SXTuN0WAbDsy0ujrCAvWke"><div style="position:sticky;top:0;z-index:99999;background:#FBF3E2;color:#8A6418;border-bottom:1px solid #E7D3A8;padding:8px 12px;font-size:12.5px;text-align:center">当前为离线快照：问AI／登录／云模型等在线功能不可用，核心排盘本地可用；请切回「在线版（最新）」。</div>
 <script>
 // ═════ A. 常量与状态 ═════
 const MIN='1900-02-01', MAX='2099-12-31';
@@ -1097,6 +1082,7 @@ async function ensureFarYear(y){
       <h2 id="wkTitle">—</h2>
       <button type="button" id="wkNext" aria-label="下一周">›</button>
       <button type="button" id="wkToday" class="wk-today">本周</button>
+      <button type="button" id="wkShare" title="分享这一周" aria-label="分享这一周">分享</button>
     </div>
     <div class="wk-range" id="wkRange"></div>
     <p class="wk-tip" id="wkTip">单击选中日期 · <b>快速双击</b>（连点两下）进入当天黄历页</p>
@@ -1438,7 +1424,7 @@ async function ensureFarYear(y){
         <div class="hint" style="margin:3px 0 0">数据 <span id="fmeta">—</span></div>
       </div>
     </div>
-    <div class="verfoot"><span class="ver">网页 v1.28.0&nbsp;&nbsp;基于技能内核 v1.8.16</span></div>
+    <div class="verfoot"><span class="ver">网页 v1.31.1&nbsp;&nbsp;基于技能内核 v1.8.21</span></div>
   </div>
 
   <div class="sect"><h2>怎么看</h2><span class="sub">等第 · 宜忌 · 搜事项 · 择日 · 时神</span></div>
@@ -1455,7 +1441,7 @@ async function ensureFarYear(y){
       <p>备选／选定：结果行右端的 ☆ 点一下成 ★（备选），再点成 ●（选定），第三下复原。标记只存本机浏览器，不上传；导出的文本与图片会带上这两个记号。</p>
       <p>冲煞由日支直推：冲＝日支的对冲生肖，煞＝三合局所忌之方（申子辰煞南、寅午戌煞北、巳酉丑煞东、亥卯未煞西）。两式属通用起例，原书未另立表，不参与等第与宜忌判定。</p>
       <p>区间查不到日子时，会逐条试算并给出放宽方案：去掉哪一栏、减到哪一项、放开等第后各有几日，以及条件不动往后找最近的一日。</p>
-      <p><b>导出与转发。</b>每日黄历详情右上角有「复制」与「分享」：「复制」一键复制当日详情文本；「分享」收着几条路：复制文本、存长图卡片、海报＋二维码、复制分享链接、系统分享，以及「加入日历（.ics）」——下载 .ics 文件，用手机或电脑日历打开即可导入当天。择日结果上方有「分享」按钮，收着几条路：复制文本——纯文字清单（首行是区间、条件与命中数摘要，末行附在线网址），全部命中都在里面，粘到聊天或备忘录；存长图——生成图片后长按保存，或点「保存图片」下载；海报＋二维码——单页海报带二维码，扫码进同一份结果；分享链接——把区间、等第、三栏事项与只看周末一并编进网址，对方点开即是这份结果。支持系统分享的手机浏览器还会多一项「系统分享」，直接调起系统面板发给微信／QQ（微信内置浏览器一般不支持，请用复制或存图）。年龄八字、农历互转、推算、间隔、工作日倒数、周数、倒数日与时节页也各有分享入口：文本、卡片图或链接，日期与参数编进网址，对方点开自动出同一份；单文件离线版没有网址可传的项会置灰。</p>
+      <p><b>导出与转发。</b>每日黄历详情右上角有「复制」与「分享」：「复制」一键复制当日详情文本；「分享」收着几条路：复制文本、存长图卡片、海报＋二维码、复制分享链接、系统分享，以及「加入日历（.ics）」——下载 .ics 文件，用手机或电脑日历打开即可导入当天。择日结果上方有「分享」按钮，收着几条路：复制文本——纯文字清单（首行是区间、条件与命中数摘要，末行附在线网址），全部命中都在里面，粘到聊天或备忘录；存长图——生成图片后长按保存，或点「保存图片」下载；海报＋二维码——单页海报带二维码，扫码进同一份结果；分享链接——把区间、等第、三栏事项与只看周末一并编进网址，对方点开即是这份结果。支持系统分享的手机浏览器还会多一项「系统分享」，直接调起系统面板发给微信／QQ（微信内置浏览器一般不支持，请用复制或存图）。年龄八字、农历互转、推算、间隔、工作日倒数、周数、倒数日与时节页也各有分享入口：复制文本、存长图卡片、海报＋二维码、复制分享链接（支持系统分享的还会多一项），日期与参数编进网址，对方点开自动出同一份；长图按当前主题配色列全明细，海报带二维码扫开即是这一份；单文件离线版没有网址可传的项置灰、海报不附码。</p>
       <p>图片随当前主题配色（纸／桃／夜）生成：当前皮肤是什么样，出图就是什么样，底纹也跟着走；二维码固定深码白底，不随主题反色。长图列前 40 日、海报列前 10 日，再多请用「复制文本」。二维码由本机现算，不连外部图床；单文件离线版在 file:// 下没有网址可扫，故海报不附码，直接转发图片即可。</p>
       <p><b>时神与日神。</b>时神依卷三十二「日表·六十日时辰定局」逐格转录，原书九处排印异文与推算值并列可查。日神神煞以月建为纲，同一天在不同月份所值不同。</p>
       <p>时神表只列神煞，原书并无「时辰判等」一栏，故十二时辰不标吉凶等第，只按原文四类（黄道、吉神、黑道、凶煞）着色；吉凶合断仍须自行参看。本工具不替原书增立判据。日详情的「十二时辰吉凶总览」只是把所值神煞的原文四类归并成一眼可见的吉／凶／参半（并见称参半），★ 标天乙贵人时，同样不是替原书判等第。</p>
@@ -1477,7 +1463,7 @@ async function ensureFarYear(y){
       <details class="faq-item"><summary>问AI 免费几次？怎么用自己的 API？</summary>
         <p>免费云端通道每台设备每天 3 次（记在本机浏览器里，按自然日重置）。用完点额度行「🔑 配我的 API」，填 OpenAI 兼容的 Base URL、模型与 API Key（预设 DeepSeek／通义千问／智谱 GLM／Moonshot／硅基流动／OpenAI／自定义）。Key 只存本机浏览器，请求由浏览器直连你填的接口；保存后不限次、不占免费额度。离线单文件版没有云端免费通道，只提示配置自己的 API。</p></details>
       <details class="faq-item"><summary>怎么把某天或某段日子分享给别人？</summary>
-        <p>每日黄历详情右上「分享」＝复制文本／存长图卡片／海报＋二维码／复制分享链接／系统分享，另有「加入日历（.ics）」下载后导入手机或电脑日历；右上「复制」可一键复制当日详情。择日结果上方「分享」＝复制文本／存长图／海报＋二维码／复制分享链接／系统分享。扫码或点链接打开即同一天／同一份结果。单文件离线版没有网址可传的项置灰、海报不附码。</p></details>
+        <p>每日黄历详情右上「分享」＝复制文本／存长图卡片／海报＋二维码／复制分享链接／系统分享，另有「加入日历（.ics）」下载后导入手机或电脑日历；右上「复制」可一键复制当日详情。择日结果上方「分享」＝复制文本／存长图／海报＋二维码／复制分享链接／系统分享。算页的间隔、农历互转、推算、节假日倒数、周数、倒数日（年龄页也有）同样收着复制文本／存长图卡片／海报＋二维码／复制分享链接，长图列全明细、海报带二维码。扫码或点链接打开即同一天／同一份结果。单文件离线版没有网址可传的项置灰、海报不附码。</p></details>
       <details class="faq-item"><summary>离线单文件版和在线版有什么不一样？</summary>
         <p>单文件版把页面与 2026–2027 两年数据内联在一个 HTML 里，双击即开、不联网、不统计；超出 2026–2027 的查询会明说不在本版内。没有的项：问AI 云端免费、账号同步、带网址的分享链接与二维码；可用：黄历、择日（限收录年份）、算日子、问AI（需配自己的 API）。</p></details>
       <details class="faq-item"><summary>为什么有的农历日期和别的网站差一天？</summary>
@@ -1492,6 +1478,23 @@ async function ensureFarYear(y){
       <p><b>数据范围。</b>1900-02-01 至 2099-12-31。1900 年 1 月与 2100 年起，底本算法不支持，故不收；越界会明说，不静默当作「平常」。</p>
       <p><b>用前须知。</b>本工具供研究参考，不作决策依据。历法与神煞之学说自古多歧，本页只保证「依此底本如此推算」，不主张其为唯一正解。</p>
     </div>
+  </div>
+
+  <div class="sect"><h2>分享老皇历技能</h2><span class="sub">分享图 · 4 套文案 · 技能包</span></div>
+  <div class="panel skillshare">
+    <div class="sk-share">
+      <img class="sk-qr" src="img/qr-web.png" alt="老皇历网页版二维码">
+      <div class="sk-info">
+        <b class="sk-title">老皇历 · 技能包 v1.8.21</b>
+        <p class="sk-desc">把老皇历装进 WorkBuddy：说「查今天宜忌」「挑个结婚日子」「这两年搬家哪天好」就能用；不会用还能直接问 AI（黄历 / 择日 / 周历 / 算天数 / 问 AI）。</p>
+        <div class="sk-acts">
+          <button type="button" class="sk-btn sk-makeimg">🖼 做分享图</button>
+          <button type="button" class="sk-btn sk-copytexts">📋 分享文案</button>
+          <button type="button" class="sk-btn sk-zip">⬇ 技能包 zip</button>
+        </div>
+      </div>
+    </div>
+    <p class="sk-note">老皇历推广宣传：分享图自带二维码 + 署名 + 版本号，扫码打开网页版；分享文案同一批事实、四种口气（A 说明书 / B 叙述 / C 夸张 / D 短句），点「分享文案」弹出任选复制。「技能包 zip」到下载页拿原生 .skill 与通用 zip，装进 WorkBuddy 用；二维码扫码打开在线版。</p>
   </div>
 
   <div class="sect"><h2>下载</h2><span class="sub">一个在线用，一个装进 WorkBuddy</span></div>
@@ -1517,85 +1520,6 @@ async function ensureFarYear(y){
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="sect"><h2>分享给朋友</h2><span class="sub">网页 · 技能包 · 现成文案</span></div>
-  <div class="panel sharepanel">
-    <p class="hint" style="margin:0 0 12px">把老皇历发给身边的人：点「复制链接」拿到网址，点「保存二维码」下载图片，再从下方挑一条文案「复制文案」——发朋友圈或发给朋友都行。</p>
-
-    <h3 class="sh-t">① 公开链接 · 扫码或复制</h3>
-    <div class="sh-links">
-      <div class="sh-link">
-        <img class="sh-qr" src="img/qr-web.png" alt="老皇历网页版二维码">
-        <div class="sh-info">
-          <b>网页版 · 主站</b>
-          <div class="sh-url">https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA</div>
-          <div class="sh-btns">
-            <button type="button" class="sh-btn sh-copy" data-txt="https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA">复制链接</button>
-            <button type="button" class="sh-btn sh-saveqr" data-img="img/qr-web.png" data-name="老皇历-网页版二维码.png">保存二维码</button>
-          </div>
-        </div>
-      </div>
-      <div class="sh-link">
-        <img class="sh-qr" src="img/qr-dl.png" alt="老皇历技能包二维码">
-        <div class="sh-info">
-          <b>技能包 · 下载页</b>
-          <div class="sh-url">https://laohuangli-69899.app.workbuddy.host/dl/?sharecode=JXAEGDXIGA</div>
-          <div class="sh-btns">
-            <button type="button" class="sh-btn sh-copy" data-txt="https://laohuangli-69899.app.workbuddy.host/dl/?sharecode=JXAEGDXIGA">复制链接</button>
-            <button type="button" class="sh-btn sh-saveqr" data-img="img/qr-dl.png" data-name="老皇历-技能包二维码.png">保存二维码</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <h3 class="sh-t">② 朋友圈文案 · 一键复制</h3>
-    <p class="hint" style="margin:4px 0 10px">一次发一条，挑最贴合你身份的。点「复制文案」后到微信朋友圈粘贴发布；正文里的链接点不动，扫上面的码或复制网址发给朋友。</p>
-    <div class="sh-cards">
-      <div class="sh-card">
-        <div class="sh-head"><span class="sh-badge b0">查日子</span><span class="sh-title">给爱查日子的朋友</span><button type="button" class="sh-btn sh-copytext">复制文案</button></div>
-        <div class="sh-body">这个月哪天适合签合同？明年开春搬家挑哪天？
-
-以前我也随手翻黄历，翻完心里没底——不知道转过几手，那句「宜嫁娶」到底是谁说的。
-
-后来干脆自己做了个工具：把清乾隆《钦定协纪辨方书》三十六卷逐条校勘，做成 1900 到 2099 两百年、一天一页。宜忌照原词分开列，宜绿忌红一眼看；打「结婚」能查到「嫁娶」，打「搬家」出「般移」。
-
-微信扫下面的码就能看，不装、不注册👇
-https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA</div>
-      </div>
-      <div class="sh-card">
-        <div class="sh-head"><span class="sh-badge b1">挑日子</span><span class="sh-title">给要择日办事的朋友</span><button type="button" class="sh-btn sh-copytext">复制文案</button></div>
-        <div class="sh-body">挑日子不用再翻好几本黄历对来对去。
-
-做了个小工具：设两个条件——「宜含嫁娶」且「忌不含嫁娶」——它替你从两百年里逐日筛，两边都过关才留下；常用方案一键填入，筛完能标记、能排序、能导出。还有间隔、农历互转、工作日折算、倒数日这些小工具。
-
-底本是清乾隆《钦定协纪辨方书》，每条宜忌都能回到书上那一句。扫下面的码直接用👇
-https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA</div>
-      </div>
-      <div class="sh-card">
-        <div class="sh-head"><span class="sh-badge b2">技能</span><span class="sh-title">给 WorkBuddy 用户</span><button type="button" class="sh-btn sh-copytext">复制文案</button></div>
-        <div class="sh-body">分享一个自己做的 WorkBuddy 技能「老皇历」🎋
-
-把清乾隆《钦定协纪辨方书》三十六卷校勘成 1900–2099 两百年逐日数据，装进 WorkBuddy 后，在对话里就能让它替你查、按月按年导出成表。宜忌按卷十等第表判词定稿，逐条可回溯到底本。
-
-原生 .skill 包、通用 zip 包都能下：
-https://laohuangli-69899.app.workbuddy.host/dl/?sharecode=JXAEGDXIGA</div>
-      </div>
-      <div class="sh-card">
-        <div class="sh-head"><span class="sh-badge b3">一句话</span><span class="sh-title">家长群 / 群里快分享</span><button type="button" class="sh-btn sh-copytext">复制文案</button></div>
-        <div class="sh-body">推荐个免费小工具「老皇历」：把清乾隆《钦定协纪辨方书》校勘成两百年逐日黄历，宜忌不合并、宜绿忌红一眼分，打白话也能查、还能反着筛日子。微信扫码就用，不用装 App👇
-https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA</div>
-      </div>
-    </div>
-
-    <h3 class="sh-t">③ 怎么发</h3>
-    <ol class="sh-steps">
-      <li>在上方「②」选一条文案，点<b>复制文案</b>。</li>
-      <li>打开微信 → 发现 → 朋友圈 → 长按右上角相机图标（或点相机）。</li>
-      <li>粘贴文案；想配图就点「保存二维码」，一起选中发布。</li>
-      <li>发完自己点一下链接／扫一下码，确认能打开再放心。</li>
-    </ol>
-    <p class="sh-warn">提醒：网页版链接要带 <b>?sharecode=JXAEGDXIGA</b> 这串尾巴，去掉会提示「链接不完整」；微信正文里的链接点不动，只能复制粘贴，所以正文里只放一条，其余靠上面的码。</p>
   </div>
 
   <div class="sect"><h2>更多作品</h2><span class="sub">老皇历之外的几件</span></div>
@@ -1729,6 +1653,7 @@ https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA</div>
   </div>
   <div class="ai-quickbar">
     <div class="ai-quick" id="aiQuick" aria-label="快捷问法"></div>
+    <button type="button" class="ai-clear" id="aiShare" title="分享这段对话">分享</button>
     <button type="button" class="ai-clear" id="aiClear">清空对话</button>
   </div>
   <div class="ai-chat" id="aiChat" aria-live="polite"></div>
@@ -3905,20 +3830,181 @@ function closeAllSharePanels(){
   if(typeof closeShare==='function') closeShare();
   if(typeof closeAgeShare==='function') closeAgeShare();
 }
-/* 通用「文本＋链接（＋系统分享）」面板：算页几个子工具共用 */
+/* ── 算页结果通用出图（间隔／农历／推算／工作日／周数／倒数日共用一套模板）──
+   cfg{title,cond,lines:[{k,v}],foot,text,url}；mode='card' 长图列全明细、'poster' 单页带二维码（离线版不附码）。
+   配色随当前主题、底纹随当前皮肤，复用出图工具，不引外部库。 */
+async function buildCalcImage(cfg, mode){
+  const P=imgPalette(), pat=await loadThemePattern();
+  const poster=mode==='poster', S=2;
+  const W=IMG.W*S, PAD=IMG.PAD*S;
+  const lines=cfg.lines||[];
+  const rowH=(poster?96:88)*S;
+  const condH=72*S;
+  const headH=36*S+54*S+26*S;
+  const qrH=(poster&&window.qrcode&&!window.__INLINE__&&cfg.url)?300*S:0;
+  const footH=110*S;
+  const H=Math.round(headH+condH+lines.length*rowH+qrH+footH+40*S);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const g=cv.getContext('2d');
+  paintThemeBg(g,W,H,P,pat,S);
+  g.fillStyle=P.gold; g.globalAlpha=.45; g.fillRect(PAD,0,W-PAD*2,2*S); g.globalAlpha=1;
+  // 印章 + 标题
+  const seal=54*S;
+  g.fillStyle=P.accent; rr(g,PAD,36*S,seal,seal,6*S); g.fill();
+  g.fillStyle=P.onAccent; g.font=`${31*S}px ${F_SERIF}`; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('曆',PAD+seal/2,36*S+seal/2+2*S);
+  g.textAlign='left'; g.textBaseline='alphabetic';
+  g.fillStyle=P.ink; g.font=`${37*S}px ${F_SERIF}`;
+  g.fillText('老皇历 · '+(cfg.title||'算日子'),PAD+seal+16*S,36*S+32*S);
+  g.fillStyle=P.muted; g.font=`${15*S}px ${F_SANS}`;
+  g.fillText('御用协纪辨方版 · 钦定协纪辨方书',PAD+seal+16*S,36*S+58*S);
+  // 条件块
+  let y=headH;
+  g.fillStyle=P.soft; rr(g,PAD,y,W-PAD*2,condH,10*S); g.fill();
+  g.fillStyle=P.muted; g.font=`${13*S}px ${F_SANS}`; g.fillText('条件',PAD+18*S,y+24*S);
+  g.fillStyle=P.ink; g.font=`${16*S}px ${F_SANS}`;
+  g.fillText(fitText(g,cfg.cond||'',W-PAD*2-36*S),PAD+18*S,y+50*S);
+  y+=condH+18*S;
+  // 明细行：左侧大字（k 为单位／标签），右侧说明
+  for(const ln of lines){
+    const top=y;
+    g.fillStyle=P.line; g.globalAlpha=.6; g.fillRect(PAD,top,W-PAD*2,1*S); g.globalAlpha=1;
+    g.fillStyle=P.ink; g.font=`${17*S}px ${F_SANS}`;
+    const kw=g.measureText(ln.k||'').width;
+    g.fillStyle=P.muted; g.fillText(ln.k||'',PAD,top+(poster?40:37)*S);
+    g.fillStyle=P.ink; g.font=`${(poster?30:28)*S}px ${F_SERIF}`;
+    g.fillText(fitText(g,ln.v||'',W-PAD*2-kw-20*S),PAD+kw+14*S,top+(poster?40:37)*S);
+    if(ln.note){
+      g.fillStyle=P.muted; g.font=`${13*S}px ${F_SANS}`;
+      g.fillText(fitText(g,ln.note,W-PAD*2-20*S),PAD+10*S,top+(poster?70:64)*S);
+    }
+    y=top+rowH;
+  }
+  g.fillStyle=P.line; g.globalAlpha=.6; g.fillRect(PAD,y,W-PAD*2,1*S); g.globalAlpha=1;
+  y+=18*S;
+  // 海报：二维码
+  if(poster){
+    if(window.qrcode&&cfg.url&&!window.__INLINE__){
+      const size=180*S, qx=(W-size)/2, qy=y+26*S;
+      drawQR(g,cfg.url,qx,qy,size);
+      g.fillStyle=P.muted; g.font=`${13.5*S}px ${F_SANS}`; g.textAlign='center';
+      g.fillText('扫码打开这份结果（条件一并带上）',W/2,qy+size+28*S);
+      g.textAlign='left'; y=qy+size+44*S;
+    }else{
+      g.fillStyle=P.muted; g.font=`${13.5*S}px ${F_SANS}`;
+      g.fillText('（离线单文件版无网址可扫码，此图可直接转发）',PAD,y+26*S);
+      y+=52*S;
+    }
+  }
+  // 落款
+  if(cfg.foot){ g.fillStyle=P.muted; g.font=`${12.5*S}px ${F_SANS}`; g.fillText(fitText(g,cfg.foot,W-PAD*2),PAD,y); y+=20*S; }
+  g.fillStyle=P.muted; g.font=`${12*S}px ${F_SANS}`;
+  g.fillText(fitText(g,'※ 数据：清乾隆《钦定协纪辨方书》三十六卷本 · 1900–2099 · 老皇历 · 制图 '+iso(new Date()),W-PAD*2),PAD,y);
+  y+=20*S;
+  return cropCanvas(cv,y+30*S);
+}
+/* ── 长文出图（周历逐日详情 / 问AI 整段对话共用）──
+   cfg{title,cond,blocks:[{label,text,color}],foot,url}；card 与 poster 都列全部内容，
+   正文自动折行，poster 带二维码（离线版不附码）。canvas 超高时只列前段并注明，完整用「复制文本」。 */
+async function buildRichImage(cfg, mode){
+  const P=imgPalette(), pat=await loadThemePattern();
+  const poster=mode==='poster', S=2;
+  const W=IMG.W*S, PAD=IMG.PAD*S, IW=W-PAD*2;
+  const headH=36*S+54*S+26*S, condH=72*S, footH=110*S;
+  const qrH=(poster&&window.qrcode&&!window.__INLINE__&&cfg.url)?300*S:0;
+  const LH=24*S, textW=IW-72*S;
+  const mg=document.createElement('canvas').getContext('2d');
+  mg.font=`${15*S}px ${F_SANS}`;
+  const CAP=16000;
+  const bodyCap=CAP-(headH+condH+qrH+footH+90*S);
+  let bodyH=0, truncated=false;
+  const prepared=[];
+  for(const bl of (cfg.blocks||[])){
+    const lines=wrapLines(mg,bl.text||'',textW);
+    const h=(bl.label?26*S:0)+lines.length*LH+14*S;
+    if(bodyH+h>bodyCap && prepared.length){ truncated=true; break; }
+    bodyH+=h;
+    prepared.push({label:bl.label||'',lines,color:bl.color||''});
+  }
+  const notesH=(truncated?22*S:0)+22*S;
+  const H=Math.round(headH+condH+bodyH+qrH+footH+notesH+40*S);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const g=cv.getContext('2d');
+  paintThemeBg(g,W,H,P,pat,S);
+  g.fillStyle=P.gold; g.globalAlpha=.45; g.fillRect(PAD,0,IW,2*S); g.globalAlpha=1;
+  const seal=54*S;
+  g.fillStyle=P.accent; rr(g,PAD,36*S,seal,seal,6*S); g.fill();
+  g.fillStyle=P.onAccent; g.font=`${31*S}px ${F_SERIF}`; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('曆',PAD+seal/2,36*S+seal/2+2*S);
+  g.textAlign='left'; g.textBaseline='alphabetic';
+  g.fillStyle=P.ink; g.font=`${37*S}px ${F_SERIF}`;
+  g.fillText('老皇历 · '+(cfg.title||'分享'),PAD+seal+16*S,36*S+32*S);
+  g.fillStyle=P.muted; g.font=`${15*S}px ${F_SANS}`;
+  g.fillText('御用协纪辨方版 · 钦定协纪辨方书',PAD+seal+16*S,36*S+58*S);
+  let y=headH;
+  g.fillStyle=P.soft; rr(g,PAD,y,IW,condH,10*S); g.fill();
+  g.fillStyle=P.muted; g.font=`${13*S}px ${F_SANS}`; g.fillText('条件',PAD+18*S,y+24*S);
+  g.fillStyle=P.ink; g.font=`${16*S}px ${F_SANS}`;
+  g.fillText(fitText(g,cfg.cond||'',IW-36*S),PAD+18*S,y+50*S);
+  y+=condH+18*S;
+  for(const bl of prepared){
+    if(bl.label){
+      g.fillStyle=bl.color==='muted'?P.muted:(bl.color==='ink'?P.ink:(bl.color||P.accent));
+      g.font=`${15*S}px ${F_SANS}`;
+      g.fillText(bl.label,PAD+6*S,y);
+      y+=26*S;
+    }
+    g.fillStyle=P.ink; g.font=`${15*S}px ${F_SANS}`;
+    for(const ln of bl.lines){ g.fillText(ln,PAD+8*S,y); y+=LH; }
+    y+=14*S;
+  }
+  if(truncated){ g.fillStyle=P.muted; g.font=`${13*S}px ${F_SANS}`; g.fillText('※ 内容过长，此图只列前段；完整内容请用「复制文本」。',PAD,y); y+=22*S; }
+  g.fillStyle=P.line; g.globalAlpha=.6; g.fillRect(PAD,y,IW,1*S); g.globalAlpha=1; y+=18*S;
+  if(poster){
+    if(window.qrcode&&cfg.url&&!window.__INLINE__){
+      const size=180*S, qx=(W-size)/2, qy=y+26*S;
+      drawQR(g,cfg.url,qx,qy,size);
+      g.fillStyle=P.muted; g.font=`${13.5*S}px ${F_SANS}`; g.textAlign='center';
+      g.fillText('扫码打开这份结果',W/2,qy+size+28*S);
+      g.textAlign='left'; y=qy+size+44*S;
+    }else{
+      g.fillStyle=P.muted; g.font=`${13.5*S}px ${F_SANS}`;
+      g.fillText('（离线单文件版无网址可扫码，此图可直接转发）',PAD,y+26*S); y+=52*S;
+    }
+  }
+  if(cfg.foot){ g.fillStyle=P.muted; g.font=`${12.5*S}px ${F_SANS}`; g.fillText(fitText(g,cfg.foot,IW),PAD,y); y+=20*S; }
+  g.fillStyle=P.muted; g.font=`${12*S}px ${F_SANS}`;
+  g.fillText(fitText(g,'※ 数据：清乾隆《钦定协纪辨方书》三十六卷本 · 1900–2099 · 老皇历 · 制图 '+iso(new Date()),IW),PAD,y);
+  return cropCanvas(cv,y+30*S);
+}
+/* 通用「文本＋图片＋链接（＋系统分享）」面板：算页几个子工具共用 */
 function openTextShare(cfg){
   const off=!!window.__INLINE__;
   const items=[
     {k:'text', si:'文', b:'复制文本', em:cfg.textDesc||'把结果粘到聊天或备忘录'},
-    {k:'link', si:'链', b:'复制分享链接', em:cfg.linkDesc||'对方点开自动出同一份', off, offEm:'离线单文件版没有网址可传，请用复制文本'}
+    {k:'img', si:'图', b:'存长图卡片', em:'按当前主题配色生成卡片图，长按保存或转发；离线可用'},
+    {k:'poster', si:'报', b:'海报＋二维码', em:off?'离线单文件版不附码，此图可直接转发':'单页海报带二维码，扫开即是这一份结果'},
+    {k:'link', si:'链', b:'复制分享链接', em:cfg.linkDesc||'对方点开自动出同一份', off, offEm:'离线单文件版没有网址可传，请用长图或文本'}
   ];
   if(canWebShare()) items.push({k:'sys', si:'享', b:'系统分享', em:'调起手机系统面板，直接发给微信／QQ'});
-  return openSharePanel({title:cfg.title, cond:cfg.cond, items, onPick:async(k,b,close)=>{
+  const panelTitle=/^分享/.test(cfg.title||'')?cfg.title:'分享'+(cfg.title||'这一份');
+  return openSharePanel({title:panelTitle, cond:cfg.cond, items, onPick:async(k,b,close)=>{
     const text=cfg.getText();
     const url=cfg.getUrl?cfg.getUrl():'';
     const payload=(!off&&url)?text+'\n\n在线看：'+url:text;
     if(k==='text'){ const ok=await copyText(payload,'已复制，去微信粘贴即可'); if(ok){ setCopied(b); setTimeout(close,520); } else close(); }
     else if(k==='link'){ close(); if(off){ toast('离线单文件版没有网址可分享，请用「复制文本」'); return; } await copyText(url,'分享链接已复制，发给对方打开即是同一份'); }
+    else if(k==='img'||k==='poster'){
+      close();
+      try{
+        const imgCfg=Object.assign({},cfg,{url});
+        const build=typeof cfg.build==='function'?cfg.build:buildCalcImage;
+        const cv=await build(imgCfg, k==='poster'?'poster':'card');
+        const nm='老皇历-'+(cfg.imgName||cfg.title.replace(/^分享/,''))+(k==='poster'?'-海报':'')+'.png';
+        showOverlay(cv, k==='poster'?'长按图片保存；海报带二维码，扫开即是这一份结果。<br>点空白处关闭':'长按图片即可保存，或直接转发给朋友；也可点上方按钮保存。<br>点空白处关闭',
+          {name:nm, title:cfg.title, text:text, alt:nm.replace('.png','')});
+      }catch(err){ toast('生成图片失败：'+(err&&err.message||err)); }
+    }
     else if(k==='sys'){ close(); await sysShareLink(cfg.title, text, off?'':url); }
   }});
 }
@@ -4263,28 +4349,91 @@ function openFestShare(x){
   }});
 }
 
-/* ══ 关于页「分享给朋友」卡片：复制链接 / 复制文案 / 保存二维码 ══ */
-(function bindShareCard(){
-  const panel=document.querySelector('#page-about .sharepanel');
+/* ══ 关于页「分享老皇历技能」卡片（照竹小苗）：做分享图 / 分享文案（4 选 1）/ 技能包 zip ══ */
+const SHARE_TEXTS=[
+  {badge:'查日子',title:'给爱查日子的朋友',body:'这个月哪天适合签合同？明年开春搬家挑哪天？\n\n以前我也随手翻黄历，翻完心里没底——不知道转过几手，那句「宜嫁娶」到底是谁说的。\n\n后来干脆自己做了个工具：把清乾隆《钦定协纪辨方书》三十六卷逐条校勘，做成 1900 到 2099 两百年、一天一页。宜忌照原词分开列，宜绿忌红一眼看；打「结婚」能查到「嫁娶」，打「搬家」出「般移」。\n\n微信扫下面的码就能看，不装、不注册👇\nhttps://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA'},
+  {badge:'挑日子',title:'给要择日办事的朋友',body:'挑日子不用再翻好几本黄历对来对去。\n\n做了个小工具：设两个条件——「宜含嫁娶」且「忌不含嫁娶」——它替你从两百年里逐日筛，两边都过关才留下；常用方案一键填入，筛完能标记、能排序、能导出。还有间隔、农历互转、工作日折算、倒数日这些小工具。\n\n底本是清乾隆《钦定协纪辨方书》，每条宜忌都能回到书上那一句。扫下面的码直接用👇\nhttps://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA'},
+  {badge:'技能',title:'给 WorkBuddy 用户',body:'分享一个自己做的 WorkBuddy 技能「老皇历」🎋\n\n把清乾隆《钦定协纪辨方书》三十六卷校勘成 1900–2099 两百年逐日数据，装进 WorkBuddy 后，在对话里就能让它替你查、按月按年导出成表。宜忌按卷十等第表判词定稿，逐条可回溯到底本。\n\n原生 .skill 包、通用 zip 包都能下：\nhttps://laohuangli-69899.app.workbuddy.host/dl/?sharecode=JXAEGDXIGA'},
+  {badge:'一句话',title:'家长群 / 群里快分享',body:'推荐个免费小工具「老皇历」：把清乾隆《钦定协纪辨方书》校勘成两百年逐日黄历，宜忌不合并、宜绿忌红一眼分，打白话也能查、还能反着筛日子。微信扫码就用，不用装 App👇\nhttps://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA'}
+];
+const SHARE_WEB_URL='https://laohuangli-69899.app.workbuddy.host/?sharecode=JXAEGDXIGA';
+const SHARE_DL_URL='https://laohuangli-69899.app.workbuddy.host/dl/?sharecode=JXAEGDXIGA';
+// 竹小苗式分享图：竖版、二维码＋标题＋说明＋署名＋版本号，配色随当前主题、底纹随皮肤
+async function buildShareIntroImage(){
+  const P=imgPalette(), pat=await loadThemePattern(), S=2;
+  const W=750, H=1000, cv=document.createElement('canvas');
+  cv.width=W*S; cv.height=H*S;
+  const g=cv.getContext('2d'); g.scale(S,S);
+  paintThemeBg(g,W,H,P,pat,1);
+  g.fillStyle=P.ink; g.font=`600 34px ${F_SERIF}`;
+  g.fillText('老皇历 · 分享给朋友',46,74);
+  g.fillStyle=P.accent; g.fillRect(46,92,90,3);
+  // 主卡片
+  const cx=46,cy=120,cw=W-92,ch=770;
+  g.fillStyle=P.onAccent; rr(g,cx,cy,cw,ch,18); g.fill();
+  g.strokeStyle=P.line; g.lineWidth=1; rr(g,cx,cy,cw,ch,18); g.stroke();
+  // 二维码（在线版现场算，离线版用卡片里的静态图）；左侧一列，右侧文字
+  const qrX=cx+50,qrY=cy+50,qrS=232;
+  if(window.qrcode&&!window.__INLINE__){
+    drawQR(g,SHARE_WEB_URL,qrX,qrY,qrS);
+  }else{
+    const img=document.querySelector('#page-about .sk-qr');
+    if(img&&img.complete&&img.naturalWidth) g.drawImage(img,qrX,qrY,qrS,qrS);
+    else drawQR(g,SHARE_WEB_URL,qrX,qrY,qrS);
+  }
+  const tx=qrX+qrS+40, tw=cx+cw-44-tx;
+  let yy=cy+74;
+  g.fillStyle=P.accent; g.font=`600 33px ${F_SERIF}`;
+  yy=wrapText(g,'老皇历 · 技能包',tx,yy,tw,44)+10;
+  g.fillStyle=P.muted; g.font=`21px ${F_SANS}`;
+  yy=wrapText(g,'御用协纪辨方版',tx,yy,tw,32)+2;
+  yy=wrapText(g,'依清乾隆《钦定协纪辨方书》三十六卷',tx,yy,tw,30)+14;
+  g.fillStyle=P.ink; g.font=`21px ${F_SANS}`;
+  const desc=['两百年逐日黄历 1900–2099','宜忌照原词分列，宜绿忌红','打白话能查、还能反着筛日子','装进 WorkBuddy 对话就能用'];
+  desc.forEach(s=>{ yy=wrapText(g,'· '+s,tx,yy,tw,32)+6; });
+  // 底部：署名 + 双版本号（卡片底部固定位置，不与上方文字重叠）
+  g.fillStyle=P.muted; g.font=`20px ${F_SANS}`;
+  g.fillText('扫码打开网页版 · 装技能包请到下载页',cx+50,cy+ch-92);
+  g.fillStyle=P.gold; g.font=`600 22px ${F_SERIF}`;
+  g.fillText('老皇历　网页 v1.31.1　基于技能内核 v1.8.21',cx+50,cy+ch-52);
+  g.fillStyle=P.muted; g.font=`18px ${F_SANS}`;
+  g.fillText('分享给朋友 · 老皇历',cx+50,cy+ch+36);
+  return cropCanvas(cv,H*S);
+}
+// 简单折行（复用在分享图上）
+function wrapText(g,text,x,y,maxW,lh){
+  const chars=[...String(text)]; let line='',yy=y;
+  for(const ch of chars){
+    if(g.measureText(line+ch).width>maxW&&line){ g.fillText(line,x,yy); line=ch; yy+=lh; }
+    else line+=ch;
+  }
+  if(line) g.fillText(line,x,yy);
+  return yy+lh;
+}
+(function bindSkillShareCard(){
+  const panel=document.querySelector('#page-about .skillshare');
   if(!panel) return;
   panel.addEventListener('click',async(e)=>{
-    const cp=e.target.closest('.sh-copy');
-    if(cp){ await copyText(cp.dataset.txt||'','链接已复制，发给朋友即可'); return; }
-    const ct=e.target.closest('.sh-copytext');
-    if(ct){
-      const body=ct.closest('.sh-card').querySelector('.sh-body');
-      const ok=await copyText(body?body.innerText.trim():'','文案已复制，去朋友圈粘贴即可');
-      if(ok){ const t=ct.textContent; ct.textContent='已复制 ✓'; setTimeout(()=>ct.textContent=t,2200); }
+    if(e.target.closest('.sk-makeimg')){
+      try{
+        const cv=await buildShareIntroImage();
+        showOverlay(cv,'长按图片保存，或点「保存图片」下载；发给朋友扫码即可打开。',
+          {name:'老皇历-分享图.png',title:'老皇历 · 技能包',text:SHARE_WEB_URL});
+      }catch(err){ toast('做图失败：'+(err&&err.message||err)); }
       return;
     }
-    const sq=e.target.closest('.sh-saveqr');
-    if(sq){
-      const img=sq.closest('.sh-link').querySelector('.sh-qr');
-      if(!img||!img.src){ toast('二维码未取到'); return; }
-      const a=document.createElement('a');
-      a.href=img.src; a.download=sq.dataset.name||'老皇历-二维码.png';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      toast('二维码已保存');
+    if(e.target.closest('.sk-copytexts')){
+      const items=SHARE_TEXTS.map((t,i)=>({k:String(i),si:t.badge.slice(0,1),b:`${t.badge} · ${t.title}`,em:t.body.split('\n')[0]}));
+      openSharePanel({title:'分享文案 · 4 套任选',cond:'同一批事实，四种口气；点一条即复制全文',items,
+        onPick:async(k,btn,close)=>{
+          const ok=await copyText(SHARE_TEXTS[+k].body,'文案已复制，去朋友圈粘贴即可');
+          if(ok){ setCopied(btn); setTimeout(()=>{ close(); },700); }
+        }});
+      return;
+    }
+    if(e.target.closest('.sk-zip')){
+      if(window.__INLINE__){ toast('单文件离线版请到在线下载页拿技能包'); return; }
+      window.open(SHARE_DL_URL,'_blank','noopener');
     }
   });
 })();
@@ -4589,6 +4738,65 @@ function initWeek(){
     });
   }
   renderWeek();
+  const sh=$('#wkShare'); if(sh) sh.onclick=openWeekShare;
+}
+
+/* ══ 周历分享：整周 7 天＋逐日详情，长图与海报都列全，链接带周锚点 ══ */
+// 一周七天逐日详情（农历/干支/建除/宜忌/节日），与黄历单日分享同一口径
+async function weekShareBlocks(){
+  const anchor=weekAnchor(), start=weekStart(anchor);
+  const days=Array.from({length:7},(_,i)=>weekShift(start,i));
+  // 一周可能跨月跨年，按月份取回整月详情（宜忌、干支都在月详情里，年索引只有农历/建除）
+  const yms=[...new Set(days.map(s=>s.slice(0,7)))];
+  const mons=await Promise.all(yms.map(ensureMonth));
+  const mmap=new Map(yms.map((ym,i)=>[ym,mons[i]]));
+  const blocks=[];
+  for(const ds of days){
+    const mo=mmap.get(ds.slice(0,7));
+    const row=mo&&mo.idx?mo.idx.get(ds):null;
+    const extra=[];
+    const f=festCell(ds);
+    if(f) extra.push('节日 '+f.name);
+    const lab=ds+' 周'+WEEK_DOW[new Date(ds+'T00:00:00Z').getUTCDay()]+(extra.length?' · '+extra.join(' '):'');
+    let text='';
+    if(row){
+      const lunar=row.lunar_month_cn?(row.lunar_month_cn+(row.lunar_day_cn||'')):(row.lunar_day_cn||'—');
+      const gz=[row.year_gz,row.month_gz,row.day_gz].filter(Boolean).join(' ');
+      text+='农历 '+lunar+' · '+gz+' · 建除 '+(row.jianchu||'—')+'\n';
+      const yj=dayShareData(row);
+      text+='宜：'+(yj.yi.join('、')||'无')+'\n忌：'+(yj.ji.join('、')||'无');
+    }else{
+      text='这一天的历法数据未收录。';
+    }
+    blocks.push({label:lab, text});
+  }
+  return {anchor, start, days, info:isoWeekInfo(anchor), blocks};
+}
+function wkPageShareUrl(anchor){
+  const p=['tab=week','d='+anchor];
+  if(SHARECODE) p.push('sharecode='+encodeURIComponent(SHARECODE));
+  return location.origin+location.pathname+'?'+p.join('&');
+}
+async function openWeekShare(){
+  const toast0=(typeof toast==='function')?toast:()=>{};
+  try{
+    const w=await weekShareBlocks();
+    const cond=w.info.year+' 年第 '+w.info.week+' 周 · '+w.days[0]+' ~ '+w.days[6];
+    const lines=[cond].concat(w.blocks.map(b=>b.label+'｜'+b.text.replace(/\n/g,' ')));
+    const url=wkPageShareUrl(w.anchor);
+    const text=[
+      '老皇历 · 周历｜'+cond,
+      '（每周从周'+WEEK_DOW[weekFirst]+'开始；一周可能横跨两年，周次按 ISO 标准）',
+      ''
+    ].concat(w.blocks.map(b=>'【'+b.label+'】\n'+b.text)).join('\n');
+    openTextShare({
+      title:'周历', cond, lines, blocks:w.blocks, build:buildRichImage,
+      getText:()=>text, getUrl:()=>url, imgName:'周历-第'+w.info.week+'周',
+      textDesc:'整周 7 天逐日详情：农历、干支、建除、宜忌、节日',
+      linkDesc:'对方点开自动翻到这一周',
+      foot:'周次按 ISO 标准 · 一周逐日详情 · 老皇历'
+    });
+  }catch(e){ toast0('生成周历分享失败：'+(e&&e.message||e)); }
 }
 
 // ═════ N. 算：日子的计算器（间隔 / 年龄 / 农历 / 推算 / 工作日）═════
@@ -5728,12 +5936,33 @@ function closeAgeShare(){
 })();
 
 // ── 算页各子工具的分享按钮 ──
+// 把「间隔／倒数日」的 7 单位结果整理成出图明细行（k 单位名、v 数值、note 说明）
+function calcUnitLines(r, dir){
+  const L=[];
+  GAP_UNITS.forEach(u=>{
+    if(!r.sel.includes(u.k)) return;
+    let note='';
+    if(u.k==='y') note=r.yearRem>0?`余 ${r.yearRem} 天 · 闰日按 2 月 29 日对齐`:'闰日按 2 月 29 日对齐';
+    else if(u.k==='m') note=r.monthRem>0?`余 ${r.monthRem} 天 · 月末按目标月最后一天对齐`:'月末按目标月最后一天对齐';
+    else if(u.k==='w') note=r.rem>0?`余 ${r.rem} 天（不足 1 周不计）`:'正好整周';
+    else if(u.k==='d') note=`约 ${r.weeks} 周 ${r.rem} 天`;
+    else if(u.k==='h') note='1 天＝24 小时';
+    else if(u.k==='mi') note='1 天＝1,440 分';
+    else if(u.k==='s') note='1 天＝86,400 秒';
+    const sgn=(dir&&r.neg)?'−':'';
+    L.push({k:u.name, v:sgn+String(r.val[u.k]), note:(dir?dir+' · ':'')+note});
+  });
+  return L;
+}
 (function bindCalcShares(){
   const gapB=document.getElementById('gapShare');
   if(gapB) gapB.onclick=()=>{
     if(!calGapRes) return;
-    openTextShare({title:'分享日期间隔', cond:`${calGapRes.a} → ${calGapRes.b} · ${calGapRes.big} ${calGapRes.bigUnit}`,
-      getText:gapShareText, getUrl:gapShareUrl, linkDesc:'起止日期与颗粒度编进网址，对方点开自动出同一份'});
+    const r=calGapRes;
+    openTextShare({title:'分享日期间隔', imgName:'日期间隔', cond:`${r.a} → ${r.b}`,
+      getText:gapShareText, getUrl:gapShareUrl,
+      lines:calcUnitLines(r,''), foot:'※ 自然日差，不含起始日 · 按清乾隆《钦定协纪辨方书》口径',
+      linkDesc:'起止日期与颗粒度编进网址，对方点开自动出同一份'});
   };
   const lunB=document.getElementById('lunShare');
   if(lunB) lunB.onclick=()=>{
@@ -5750,34 +5979,60 @@ function closeAgeShare(){
       if(SHARECODE) p.push('sharecode='+encodeURIComponent(SHARECODE));
       return location.origin+location.pathname+'?'+p.join('&');
     };
-    openTextShare({title:'分享农历互转', cond: r.dir==='toL' ? `公历 ${r.g} → 农历 ${r.lunarYear} 年 ${r.lunarMonth}${r.lunarDay}`:`农历 ${r.ly} 年 ${r.monCn}${r.dayCn} → 公历 ${r.g}`,
-      getText:lunText, getUrl:lunUrl, linkDesc:'方向与日期编进网址，对方点开自动出同一份'});
+    const lines=r.dir==='toL'
+      ? [{k:'公历',v:r.g,note:calWeekCn(r.g)},{k:'农历',v:`${r.lunarYear} 年 ${r.lunarMonth}${r.lunarDay}`,note:''},{k:'干支',v:`${r.yearGz} 年`,note:''}]
+      : [{k:'农历',v:`${r.ly} 年 ${r.monCn}${r.dayCn}`,note:''},{k:'公历',v:r.g,note:calWeekCn(r.g)}];
+    openTextShare({title:'分享农历互转', imgName:'农历互转',
+      cond: r.dir==='toL' ? `公历 ${r.g} → 农历 ${r.lunarYear} 年 ${r.lunarMonth}${r.lunarDay}`:`农历 ${r.ly} 年 ${r.monCn}${r.dayCn} → 公历 ${r.g}`,
+      getText:lunText, getUrl:lunUrl, lines, foot:'※ 农历依清乾隆《钦定协纪辨方书》历注',
+      linkDesc:'方向与日期编进网址，对方点开自动出同一份'});
   };
   const shB=document.getElementById('shShare');
   if(shB) shB.onclick=()=>{
     if(!calShiftRes) return;
     const t=calShiftRes;
-    openTextShare({title:'分享日期推算', cond:`${t.ds} ${t.n>=0?'加':'减'} ${Math.abs(t.n)} ${t.u} → ${t.r}`,
-      getText:shiftShareText, getUrl:shiftShareUrl, linkDesc:'日期、加减数与单位编进网址，对方点开自动出同一份'});
+    openTextShare({title:'分享日期推算', imgName:'日期推算', cond:`${t.ds} ${t.n>=0?'加':'减'} ${Math.abs(t.n)} ${t.u} → ${t.r}`,
+      getText:shiftShareText, getUrl:shiftShareUrl,
+      lines:[{k:'起始',v:t.ds,note:calWeekCn(t.ds)},{k:'增减',v:`${t.n>=0?'加':'减'} ${Math.abs(t.n)} ${t.u}`,note:''},{k:'结果',v:t.r,note:calWeekCn(t.r)}],
+      foot:'※ 月末按目标月最后一天对齐 · 闰日按 2 月 29 日对齐',
+      linkDesc:'日期、加减数与单位编进网址，对方点开自动出同一份'});
   };
   const wB=document.getElementById('workShare');
   if(wB) wB.onclick=()=>{
     if(!calWorkRes) return;
-    openTextShare({title:'分享节假日倒数', cond:`${calWorkRes.today} · ${calWorkRes.summary}`,
-      getText:()=>calWorkRes?calWorkRes.text:'', getUrl:workShareUrl, textDesc:'距下一个法定节假日的天数；粘到聊天或备忘录',
+    const r=calWorkRes;
+    const parts=(r.text||'').split('\n').filter(Boolean);
+    const lines=parts.map(x=>{
+      const s=x.replace(/^老皇历 · 节假日倒数｜/,'').replace(/^※.*$/,'').trim();
+      const i=s.indexOf('：');
+      return i>0?{k:s.slice(0,i),v:s.slice(i+1).slice(0,18),note:s.slice(i+1).slice(18)}:{k:'',v:s.slice(0,22),note:s.slice(22)};
+    }).filter(x=>x.v);
+    openTextShare({title:'分享节假日倒数', imgName:'节假日倒数', cond:`${r.today} · ${r.summary}`,
+      getText:()=>calWorkRes?calWorkRes.text:'', getUrl:workShareUrl, lines,
+      foot:'※ 按国务院办公厅 2024–2027 年放假安排', textDesc:'距下一个法定节假日的天数；粘到聊天或备忘录',
       linkDesc:'打开即是「工作日／节假日倒数」'});
   };
   const wkb=document.getElementById('weekShare');
   if(wkb) wkb.onclick=()=>{
     if(!calWeekRes) return;
-    openTextShare({title:'分享周数', cond:`${calWeekRes.ds} · 第 ${calWeekRes.week} 周`,
-      getText:weekShareText, getUrl:weekShareUrl, linkDesc:'日期编进网址，对方点开自动出同一份'});
+    const r=calWeekRes;
+    const yr=r.isoYearDiff?`ISO ${r.isoYear} 年第 ${r.week} 周（公历 ${r.p.y} 年，跨年周）`:`${r.p.y} 年第 ${r.week} 周`;
+    openTextShare({title:'分享周数', imgName:'周数', cond:`${r.ds} · ${yr}`,
+      getText:weekShareText, getUrl:weekShareUrl,
+      lines:[{k:'周次',v:`第 ${r.week} 周`,note:yr},{k:'本周',v:`${r.mon} ~ ${r.sun}`,note:'周一至周日'},
+        {k:'年内',v:`第 ${r.doy} 天`,note:`距年末还剩 ${r.left} 天`}],
+      foot:'※ 周次按 ISO 8601，周一为一周开始，第 1 周含 1 月 4 日',
+      linkDesc:'日期编进网址，对方点开自动出同一份'});
   };
   const cdb=document.getElementById('cdShare');
   if(cdb) cdb.onclick=()=>{
     if(!calCdRes) return;
-    openTextShare({title:'分享倒数日', cond:`${calCdRes.name?calCdRes.name+' · ':''}${calCdRes.date}`,
-      getText:cdShareText, getUrl:cdShareUrl, linkDesc:'日期与事项编进网址，对方点开自动出同一份'});
+    const r=calCdRes;
+    const dir=r.diff>0?'还有':r.diff<0?'已过':'就是今天';
+    openTextShare({title:'分享倒数日', imgName:'倒数日', cond:`${r.name?r.name+' · ':''}${r.date}`,
+      getText:cdShareText, getUrl:cdShareUrl, lines:calcUnitLines(r,dir),
+      foot:`※ 距今天（${r.today}）${dir}${r.abs} 天 · 自然日差不含今天`,
+      linkDesc:'日期与事项编进网址，对方点开自动出同一份'});
   };
 })();
 
@@ -7799,7 +8054,7 @@ function initAi(){
   aiAttBind();
   aiVoiceInit();
   aiWelcome();
-  const inp=$('#aiInput'), send=$('#aiSend'), stop=$('#aiStop'), clear=$('#aiClear');
+  const inp=$('#aiInput'), send=$('#aiSend'), stop=$('#aiStop'), clear=$('#aiClear'), sh=$('#aiShare');
   const quick=$('#aiQuick');
   if(quick) quick.innerHTML=AI_QUICK.map(q=>
     `<button type="button" class="ai-qchip" data-q="${esc(q.q)}" title="${esc(q.q)}"><span aria-hidden="true">${esc(q.ic)}</span> ${esc(q.label)}</button>`
@@ -7813,6 +8068,7 @@ function initAi(){
   if(goCfg) goCfg.onclick=()=>aiSetOpen(true,true);
   if(stop) stop.onclick=()=>{ aiStopWanted=true; if(aiAbort){ try{ aiAbort.abort(); }catch(e){} } };
   if(clear) clear.onclick=aiClearChat;
+  if(sh) sh.onclick=openAiShare;
   if(inp){
     inp.addEventListener('input',aiInputAuto);
     inp.addEventListener('keydown',e=>{
@@ -7824,6 +8080,53 @@ function initAi(){
       }
     });
   }
+}
+
+/* ══ 问AI 对话分享：整段对话，长图/海报都列全部，链接扫开对话涉及的当日黄历 ══
+   API Key 只在本机配置，从不进入 aiMsgs，故不会随分享外泄。 */
+function aiStripMd(s){
+  return String(s==null?'':s)
+    .replace(/```[\s\S]*?```/g,m=>m.replace(/```/g,'').trim())   // 代码块去围栏、留内容
+    .replace(/`([^`]+)`/g,'$1')                                  // 行内码
+    .replace(/^\s{0,3}#{1,6}\s*/gm,'')                           // 标题井号
+    .replace(/\*\*([^*]+)\*\*/g,'$1')                            // 粗体
+    .replace(/(^|[^*])\*([^*]+)\*/g,'$1$2')                      // 斜体
+    .replace(/^\s*[-*+]\s+/gm,'· ')                              // 列表符号
+    .replace(/\|/g,' ')                                          // 表格竖线
+    .trim();
+}
+function aiShareDate(){
+  const today=iso(new Date());
+  for(const m of aiMsgs){
+    if(m&&m.role==='user'&&m.content){
+      let ex=null; try{ ex=aiDateList(m.content,today); }catch(e){}
+      if(ex&&ex.dates&&ex.dates.length) return ex.dates[0];
+    }
+  }
+  return today;
+}
+function openAiShare(){
+  if(!aiMsgs.length){ if(typeof toast==='function') toast('还没有对话可分享'); return; }
+  const blocks=[], textLines=['老皇历 · 问AI 对话',''];
+  for(const m of aiMsgs){
+    const role=m.role==='user'?'我':'历';
+    const plain=aiStripMd(m.content);
+    if(!plain) continue;
+    blocks.push({label:role+'：', text:plain, color:m.role==='user'?'ink':'muted'});
+    textLines.push('【'+role+'】'+plain);
+    textLines.push('');
+  }
+  const ds=aiShareDate();
+  const url=dayShareUrl(ds);
+  const cond='共 '+aiMsgs.length+' 条问答 · 涉及日期 '+ds;
+  const text=textLines.join('\n').trimEnd()+'\n\n※ 回答由 AI 生成，黄历内容属传统民俗参考，不作决策依据。';
+  openTextShare({
+    title:'问AI 对话', cond, lines:blocks.map(b=>({k:b.label,v:b.text})), blocks, build:buildRichImage,
+    getText:()=>text, getUrl:()=>url, imgName:'问AI-对话',
+    textDesc:'整段问答：我问过的与 AI 答过的，全部在内；粘到聊天或备忘录',
+    linkDesc:'扫开即看对话涉及的当日黄历（AI 回答不会复现）',
+    foot:'AI 回答由模型生成，仅供民俗参考 · 老皇历'
+  });
 }
 
 // ═════════ Q. 网址导航（v1.20.0；v1.20.1 分类栏可收起/展开，收起时单行横滑）：56 站、11 类，分类锚点＋搜索过滤＋复制链接 ═════════
@@ -8123,6 +8426,12 @@ async function restoreFromUrl(){
   }
   // 问AI页直达
   if(q.get('tab')==='ai'){ showTab('ai'); return; }
+  // 周历分享链接直达：?tab=week&d=YYYY-MM-DD，d 即那一周里的锚点日
+  if(q.get('tab')==='week'){
+    const d=q.get('d');
+    if(d&&d>=MIN&&d<=MAX) state.weekAnchor=d;
+    showTab('week'); return;
+  }
   // 网址导航页直达
   if(q.get('tab')==='nav'){ showTab('nav'); return; }
   // 每日黄历分享链接：?d=YYYY-MM-DD（默认即黄历页，兜底切回）
