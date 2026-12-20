@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270101';
+  var PAGE_VER='20270107';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='app/_shared/sitever.json?t='+Date.now();
@@ -208,7 +208,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .chip.on{background:var(--teal-soft);border-color:var(--pri);color:var(--pri);font-weight:700}
 .fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
-<link rel="stylesheet" href="./app/_shared/theme.css?v=20270101">
+<link rel="stylesheet" href="./app/_shared/theme.css?v=20270107">
 <script>
 /* 四套主题（关于页）：读本机 dcr.theme → data-theme；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -242,7 +242,7 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <header class="topbar">
   <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
   <div class="topright">
-    <span class="ver">v1.80.0</span>
+    <span class="ver">v2.0.1</span>
     <button class="who" id="homeShareBtn" type="button" title="分享给朋友" data-go="share">享</button>
     <button class="who" id="authBtn" type="button">登录</button>
     <div class="morewrap">
@@ -261,13 +261,13 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <nav class="tabbar" id="tabbar"></nav>
 <div class="moremenu" id="tabMoreMenu" hidden></div>
 
-<script src="./app/_shared/tabs.js?v=20270101" data-tab="__config__"></script>
-<script src="./app/_shared/cloud.js?v=20270101"></script>
+<script src="./app/_shared/tabs.js?v=20270107" data-tab="__config__"></script>
+<script src="./app/_shared/cloud.js?v=20270107"></script>
 <script>
 /* ===== 数据 ===== */
 /* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
    version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
-var APP_INFO = { version: 'v1.80.0', date: '2026-12-20', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
+var APP_INFO = { version: 'v2.0.1', date: '2026-12-20', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -398,7 +398,7 @@ var A_DOCS = [
   { c:'功能', t:'审合同', d:'159 条通用规则逐条过，行业 10 库按合同勾选；风险三色分级（★★★/★★/★）。' },
   { c:'功能', t:'写合同', d:'六类骨架，填要素出草案；缺什么标什么，不编造金额和当事人名称。' },
   { c:'功能', t:'查法规', d:'27 部法 1442 条原文，本地可查；「一句话问」按相关度给条文。' },
-  { c:'功能', t:'问AI', d:'直接问法律／合同问题；审完那四件事：逐条解释／改法建议／四段摘要／另提疑点。平台云模型免登录每天 3 次，也可填自己的 API key。' },
+  { c:'功能', t:'问AI', d:'直接问法律／合同问题，可拍照、上传、拖拽或粘贴合同图片与文档（docx/txt/md/pdf），也能语音输入；审完那四件事：逐条解释／改法建议／四段摘要／另提疑点。平台云模型免登录每天 3 次，也可填自己的 API key。' },
   { c:'功能', t:'算金额', d:'45 个计算项：诉讼费、利息、赔偿等，算完可勾选组装成报告。' },
   { c:'功能', t:'批量校稿 V6', d:'一批文档向蓝本对齐；页眉页脚选择制、封面封底默认对齐、冲突用浅绿色突出。' },
   { c:'命令', t:'提示词版', d:'一份纯文本 .md，贴进任意大模型的系统提示词就能用，不装东西。' },

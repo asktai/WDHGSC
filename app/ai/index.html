@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270101';
+  var PAGE_VER='20270107';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -28,11 +28,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>问AI · 文档合规审查助手</title>
 <style>
+  /* 变量默认值；四套主题由 ../_shared/theme.css 覆盖 --bg/--surface/--text/--border/--primary/--primary-soft/--primary-line */
   :root{
     --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
     --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
     --border:#e2e8f0; --border-strong:#cbd5e1;
-    --primary:#0f766e; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
+    --primary:#0f766e; --primary-hover:#0d6a63; --primary-soft:#ecfdf5; --primary-line:#99f6e4;
     --warn:#b45309; --warn-bg:#fffbeb; --danger:#b91c1c; --danger-bg:#fef2f2;
     --radius:14px;
   }
@@ -40,10 +41,180 @@
   html,body{margin:0}
   body{font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
        color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
-  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 70px}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 190px}
 
-  h1{font-size:18px;margin:0 0 4px;letter-spacing:-.2px}
-  .lead{color:var(--text-2);font-size:12.5px;margin:0 0 16px}
+  /* ============ 问AI 单页（照竹小苗 V2.26.0 结构：头部＋额度条 / 快捷胶囊 / 对话 / 底部固定输入条） ============ */
+  .ai-head{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+           padding:12px 12px 10px;margin-bottom:10px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+  .ai-head-top{display:flex;align-items:center;gap:10px}
+  .ai-seal{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+           background:var(--primary);color:#fff;font-size:17px;font-weight:700;flex:0 0 auto}
+  .ai-ttl{min-width:0;flex:1}
+  .ai-ttl b{display:block;font-size:15.5px;color:var(--primary);line-height:1.3}
+  .ai-sub{display:block;font-size:11.5px;color:var(--text-3);line-height:1.55;margin-top:2px}
+  .ai-quota{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;margin-top:8px;padding-top:8px;
+            border-top:1px dashed var(--border);font-size:12px;color:var(--text-2);line-height:1.6}
+  .ai-quota b{color:var(--primary);font-weight:800}
+  .ai-quota .note{color:var(--text-3);font-size:11px}
+  .ai-apibtn{appearance:none;border:1.4px solid var(--primary);background:var(--surface);color:var(--primary);
+             font:inherit;font-size:11.5px;font-weight:800;line-height:1.2;padding:5px 9px;border-radius:999px;
+             cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .ai-apibtn.hot{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.18)}
+  .ai-apibtn:active{transform:scale(.97)}
+
+  .ai-quick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+  .ai-qchip{appearance:none;border:1.4px solid var(--primary-line);background:var(--primary-soft);color:var(--primary);
+            font:inherit;font-size:12px;font-weight:700;line-height:1.2;padding:7px 10px;border-radius:999px;
+            cursor:pointer;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .ai-qchip:active{transform:scale(.97)}
+
+  .ai-log{display:flex;flex-direction:column;gap:10px;min-height:min(34vh,260px);padding-bottom:4px}
+  .ai-msg{display:flex;gap:7px;align-items:flex-start;max-width:100%}
+  .ai-msg.user{flex-direction:row-reverse}
+  .ai-av{flex:0 0 auto;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+         font-size:13px;font-weight:700;background:var(--primary-soft);color:var(--primary);line-height:1}
+  .ai-msg.user .ai-av{background:var(--primary);color:#fff}
+  .ai-bub{min-width:0;max-width:calc(100% - 44px);background:var(--surface);border:1px solid var(--border);
+          border-radius:14px;border-top-left-radius:5px;padding:10px 12px;font-size:14px;line-height:1.75;
+          color:var(--text);word-break:break-word;overflow-wrap:anywhere;box-shadow:0 1px 6px rgba(15,23,42,.05)}
+  .ai-msg.user .ai-bub{background:var(--primary);border-color:var(--primary);color:#fff;
+                       border-radius:14px;border-top-right-radius:5px}
+  .ai-bub .ai-pre{white-space:pre-wrap;margin:0}
+  .ai-bub b{font-weight:700}
+  .ai-bub img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:2px 0}
+  .ai-meta{margin-top:6px;font-size:11px;color:var(--text-3);line-height:1.6}
+  .ai-msg.user .ai-meta{color:rgba(255,255,255,.82)}
+  .ai-act{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+  .ai-btn{appearance:none;border:1.4px solid var(--primary);background:var(--primary);color:#fff;
+          font:inherit;font-size:12px;font-weight:700;line-height:1.2;padding:8px 13px;border-radius:9px;
+          cursor:pointer;white-space:nowrap}
+  .ai-btn.ghost{background:var(--surface);color:var(--primary)}
+  .ai-btn:active{transform:scale(.97)}
+  .ai-typing{display:inline-flex;gap:4px;align-items:center;height:22px}
+  .ai-typing i{width:6px;height:6px;border-radius:50%;background:var(--primary);opacity:.45;
+               animation:aiDot 1s infinite ease-in-out}
+  .ai-typing i:nth-child(2){animation-delay:.15s}
+  .ai-typing i:nth-child(3){animation-delay:.3s}
+  @keyframes aiDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:.9;transform:translateY(-3px)}}
+  @keyframes aiPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,102,74,.3)}50%{box-shadow:0 0 0 5px rgba(224,102,74,0)}}
+
+  /* 底部固定输入条（照竹小苗）：手机上吸附在底栏上方，桌面上吸附在视口底部 */
+  .ai-compose{position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px));
+              max-width:824px;margin:0 auto;z-index:60;background:var(--surface);border:1px solid var(--border);
+              border-radius:16px;padding:8px;box-shadow:0 -2px 14px rgba(15,23,42,.12)}
+  .ai-compose.drag{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),0 -2px 14px rgba(15,23,42,.12)}
+  @media(min-width:900px){
+    .ai-compose{left:230px;right:12px;bottom:12px;max-width:824px;margin:0 auto}
+  }
+  .ai-attach{display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:5px 7px;
+             border:1px dashed var(--primary-line);border-radius:10px;background:var(--primary-soft);
+             font-size:12px;color:var(--text-2)}
+  .ai-attach[hidden]{display:none}
+  .ai-attach img{width:52px;height:52px;object-fit:cover;border-radius:7px;display:block;flex:0 0 auto;
+                 border:1px solid var(--border);background:#fff}
+  .ai-attach span{flex:1;min-width:0;line-height:1.45}
+  .ai-x{appearance:none;flex:0 0 auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--border);
+        background:var(--surface);color:var(--text-2);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+  .ai-x:hover{background:var(--primary-soft);color:var(--primary)}
+  .ai-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:7px}
+  .ai-tool{appearance:none;display:inline-flex;align-items:center;gap:3px;border:1.4px solid var(--primary-line);
+           background:var(--primary-soft);color:var(--primary);font:inherit;font-size:12px;font-weight:700;
+           line-height:1.2;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;
+           touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .ai-tool:active{transform:scale(.97)}
+  .ai-tool:disabled{opacity:.45;cursor:not-allowed}
+  .ai-tool.on{border-color:#e0664a;background:#fdeeea;color:#b23a1b;animation:aiPulse 1.1s ease-in-out infinite}
+  .ai-row{display:flex;gap:6px;align-items:flex-end}
+  .ai-row textarea{flex:1;min-width:0;height:42px;min-height:42px;max-height:110px;resize:none;
+                   border:1.5px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);
+                   font:inherit;font-size:16px;line-height:1.4;padding:9px 10px;outline:none;display:block}
+  .ai-row textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface)}
+  .ai-send{appearance:none;flex:0 0 auto;height:42px;padding:0 16px;border:none;border-radius:12px;
+           background:var(--primary);color:#fff;font:inherit;font-size:14px;font-weight:700;line-height:1;
+           cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.16)}
+  .ai-send:disabled{opacity:.55;box-shadow:none;cursor:not-allowed}
+  .ai-hint{margin:6px 0 0;font-size:11px;color:var(--text-3);line-height:1.5}
+
+  /* 拖拽蒙层 */
+  .ai-drop{position:fixed;inset:0;z-index:10030;background:rgba(15,23,42,.28);display:flex;align-items:center;
+           justify-content:center;padding:18px;pointer-events:none}
+  .ai-drop[hidden]{display:none}
+  .ai-drop b{background:var(--surface);border:2px dashed var(--primary);border-radius:16px;padding:18px 22px;
+             color:var(--primary);font-size:15px;line-height:1.55;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+
+  /* 配置我的 API 弹层（居中，照竹小苗） */
+  .ai-sheet-mask{position:fixed;inset:0;z-index:10040;background:rgba(15,23,42,.5);display:flex;align-items:center;
+                 justify-content:center;padding:14px}
+  .ai-sheet-mask[hidden]{display:none}
+  .ai-sheet{width:min(520px,100%);max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch;
+            background:var(--surface);border-radius:16px;padding:14px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .ai-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .ai-sheet-head b{font-size:15.5px;color:var(--primary);line-height:1.3}
+  .ai-sheet-lead{margin:0 0 10px;font-size:12px;line-height:1.65;color:var(--text-2)}
+  .ai-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .ai-pre-chip{appearance:none;border:1.4px solid var(--primary-line);background:var(--primary-soft);color:var(--primary);
+               font:inherit;font-size:11.5px;font-weight:700;line-height:1.2;padding:5px 9px;border-radius:999px;
+               cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .ai-pre-chip:active{transform:scale(.97)}
+  .ai-fld{display:block;margin-bottom:9px}
+  .ai-fld span{display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px;line-height:1.4}
+  .ai-fld input{display:block;width:100%;height:40px;border:1.5px solid var(--border);border-radius:10px;
+                background:var(--bg);color:var(--text);font:inherit;font-size:16px;line-height:1.3;
+                padding:8px 10px;outline:none}
+  .ai-fld input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface)}
+  .ai-sheet-tip{margin:2px 0 10px;font-size:11px;line-height:1.7;color:var(--text-3)}
+  .ai-sheet-err{margin:0 0 10px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.6;
+                background:#fff6f4;border:1px solid #f3c9bf;color:#a2341c;word-break:break-word}
+  .ai-sheet-err.ok{background:#f1faf3;border-color:#bfe3c8;color:#1e7a30}
+  .ai-sheet-err[hidden]{display:none}
+  .ai-sheet-btns{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .ai-sheet-btns .ai-btn{flex:1 1 auto}
+  .ai-btn:disabled{opacity:.55;cursor:not-allowed}
+  .ai-link-danger{appearance:none;display:block;width:100%;border:none;background:transparent;color:#a15a0b;
+                  font:inherit;font-size:12px;line-height:1.4;padding:7px 4px 2px;text-align:center;
+                  text-decoration:underline;cursor:pointer}
+  .ai-link-danger[hidden]{display:none}
+
+  /* 暗夜蓝：亮蓝主色上白字对比不够 → 压深字（与 theme.css 对 button.primary 的处理一致） */
+  html[data-theme="yelan"] .ai-seal,
+  html[data-theme="yelan"] .ai-send,
+  html[data-theme="yelan"] .ai-btn:not(.ghost),
+  html[data-theme="yelan"] .ai-apibtn.hot,
+  html[data-theme="yelan"] .ai-msg.user .ai-av,
+  html[data-theme="yelan"] .ai-msg.user .ai-bub,
+  html[data-theme="yelan"] .fold button.primary,
+  html[data-theme="yelan"] .vmodal-box button.primary{color:#0B2745}
+  html[data-theme="yelan"] .ai-msg.user .ai-meta{color:rgba(11,39,69,.75)}
+
+  /* 弹窗提醒 / 顶部轻提示 */
+  .vmodal{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.5);display:flex;align-items:center;
+          justify-content:center;padding:16px}
+  .vmodal[hidden]{display:none}
+  .vmodal-box{width:min(420px,100%);background:var(--surface);border-radius:14px;padding:16px 16px 14px;
+              box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .vmodal-box b{display:block;font-size:15px;line-height:1.4;margin-bottom:6px;color:var(--text)}
+  .vmodal-box p{margin:0 0 12px;font-size:13px;line-height:1.75;color:var(--text-2);white-space:pre-line}
+  .vmodal-box button{width:100%;font:inherit;font-size:13px;padding:9px 14px;border-radius:8px;border:1px solid var(--primary);
+                     background:var(--primary);color:#fff;font-weight:600;cursor:pointer}
+  .vtoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:10060;max-width:88vw;
+          padding:10px 18px;border-radius:24px;background:var(--primary);color:#fff;font-size:13px;
+          line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:center;pointer-events:none}
+  .vtoast[hidden]{display:none}
+  html[data-theme="yelan"] .vtoast{color:#0B2745}
+
+  /* ============ 折叠区：审完四件事（摘要 / 逐条解释与改法 / 另提疑点）＋ 登录与来源 ============ */
+  details.fold{border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-top:18px;transition:border-color .15s}
+  details.fold:hover{border-color:var(--primary-line)}
+  details.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 14px;
+                       font-size:13.5px;font-weight:600;list-style:none;color:var(--text)}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{content:"展开 ▾";margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:700;
+                              letter-spacing:.2px;color:var(--primary);background:var(--primary-soft);
+                              border:1px solid var(--primary-line);border-radius:999px;padding:3px 12px}
+  details.fold[open]>summary::after{content:"收起 ▴"}
+  .fold-sub{font-weight:400;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  details.fold>div{padding:0 14px 14px}
+  .fold-lead{margin:0 0 12px;font-size:12px;line-height:1.7;color:var(--text-3)}
 
   .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
         box-shadow:0 1px 2px rgba(15,23,42,.04);padding:16px;margin-bottom:14px}
@@ -51,149 +222,75 @@
   .card>h2 .n{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
               font-size:11px;display:grid;place-items:center;font-weight:700;flex:0 0 auto}
   .card>p.sub{margin:0 0 12px;font-size:12px;color:var(--text-3)}
+  html[data-theme="yelan"] .card>h2 .n{color:#0B2745}
 
-  /* 数据来源条 */
-  .srcbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-          border:1px solid var(--primary-line);background:var(--primary-soft);
-          border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:#065f46}
+  .srcbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--primary-line);
+          background:var(--primary-soft);border-radius:12px;padding:11px 14px;margin-bottom:14px;
+          font-size:12.5px;color:var(--text-2)}
   .srcbar.none{border-color:var(--border);background:var(--surface-2);color:var(--text-2)}
-  .srcbar b{color:#064e3b}
+  html[data-theme="yelan"] .srcbar.none{background:var(--bg)}
+  .srcbar b{color:var(--text)}
   .srcbar .grow{flex:1 1 auto}
   a.link{color:var(--primary);text-decoration:none;font-weight:600;white-space:nowrap}
   a.link:hover{text-decoration:underline}
 
-  /* 表单 */
-  .aiform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .aiform .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2)}
-  .aiform .fld.full{grid-column:1/-1}
-  .aiform input[type=text],.aiform input[type=password],.aiform select{
-    font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);
-    border-radius:8px;background:var(--surface);outline:none;color:var(--text)}
-  .aiform input:focus,.aiform select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .fold button{font:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);
+               background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
+  .fold button:hover:not(:disabled){background:var(--primary-soft)}
+  .fold button:disabled{opacity:.5;cursor:not-allowed}
+  .fold button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .fold button.mini{padding:5px 10px;font-size:12px}
+  .fold textarea{width:100%;min-height:140px;font:inherit;font-size:13px;padding:10px;border:1px solid var(--border-strong);
+                 border-radius:9px;outline:none;resize:vertical;line-height:1.7;background:var(--bg);color:var(--text)}
+  .fold textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
   .rowin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
-  .chk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);cursor:pointer}
-  button{font:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);
-         background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
-  button:hover:not(:disabled){background:var(--surface-2)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
-  button.primary:hover:not(:disabled){background:#0d6a63}
-  button.mini{padding:5px 10px;font-size:12px}
   .stat{font-size:12.5px;margin-top:10px;color:var(--text-2)}
-  .stat.bad{color:var(--danger)}
-  .stat.ok{color:var(--primary)}
+  .err{color:var(--danger);font-size:12.5px;line-height:1.7}
 
-  /* 摘要 */
   .sumsec{margin-bottom:10px}
   .sumsec h4{margin:0 0 2px;font-size:12.5px;color:var(--primary)}
   .sumsec p{margin:0;font-size:13px;line-height:1.75}
   .summeta{font-size:11.5px;color:var(--text-3);margin-bottom:10px}
+  .busy{color:var(--text-3);font-size:12.5px}
 
-  /* 逐条 */
   .hit{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
   .hit .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .hit .lv{font-size:10.5px;padding:1px 7px;border-radius:999px;font-weight:600;flex:0 0 auto}
   .lv.high{background:#fee2e2;color:#991b1b}
   .lv.mid{background:#fef3c7;color:#92400e}
   .lv.low{background:#dbeafe;color:#1e40af}
-  .lv.info{background:var(--surface-2);color:var(--text-2)}
+  .lv.info{background:var(--primary-soft);color:var(--text-2)}
   .hit .nm{font-size:13px;font-weight:600}
   .hit .id{font-size:11px;color:var(--text-3)}
   .hit .acts{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
-  .hit .q{margin:6px 0 0;font-size:12.5px;color:var(--text-2);background:var(--surface-2);
+  .hit .q{margin:6px 0 0;font-size:12.5px;color:var(--text-2);background:var(--bg);
           border-left:3px solid var(--border-strong);padding:6px 9px;border-radius:0 6px 6px 0;line-height:1.65}
   .hit .q em{color:var(--text-3);font-style:normal;font-size:11px}
   .slot{margin-top:8px;font-size:13px;line-height:1.75}
   .slot h5{margin:0 0 4px;font-size:12px;color:var(--text-3);font-weight:600}
-  .slot .fix{background:var(--primary-soft);border:1px solid var(--primary-line);
-             border-radius:8px;padding:8px 10px;white-space:pre-wrap}
-  .slot .warn{background:var(--warn-bg);border:1px solid #fcd34d;color:#78350f;
-              border-radius:8px;padding:6px 9px;font-size:12px;margin-top:6px}
+  .slot .fix{background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+  .slot .warn{background:var(--warn-bg);border:1px solid #fcd34d;color:#78350f;border-radius:8px;padding:6px 9px;font-size:12px;margin-top:6px}
   .slot .err{color:var(--danger);font-size:12.5px}
-  .busy{color:var(--text-3);font-size:12.5px}
 
-  /* 疑点 */
   .sem{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
-  .sem .cl{font-size:12.5px;color:var(--text-2);background:var(--surface-2);
-           border-left:3px solid var(--border-strong);padding:6px 9px;border-radius:0 6px 6px 0;margin-bottom:6px}
+  .sem .cl{font-size:12.5px;color:var(--text-2);background:var(--bg);border-left:3px solid var(--border-strong);
+           padding:6px 9px;border-radius:0 6px 6px 0;margin-bottom:6px}
   .sem ul{margin:0;padding-left:18px;font-size:13px}
   .sem li{margin-bottom:4px;line-height:1.7}
-
-  /* 折叠条指示器：原来只有一个很淡的小三角，看不出来能点。
-     改成整条可点 + 右侧醒目的「展开 ▾／收起 ▴」胶囊 + 悬停变色。 */
-  details.fold{border:1px solid var(--border);border-radius:10px;padding:0;margin-bottom:14px;background:var(--surface);
-               transition:border-color .15s}
-  details.fold:hover{border-color:var(--primary-line)}
-  details.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;
-                       padding:12px 14px;font-size:13.5px;font-weight:600;list-style:none}
-  details.fold>summary::-webkit-details-marker{display:none}
-  details.fold>summary::after{
-    content:"展开 ▾";margin-left:auto;flex:0 0 auto;
-    font-size:11.5px;font-weight:700;letter-spacing:.2px;
-    color:var(--primary);background:var(--primary-soft);
-    border:1px solid var(--primary-line);border-radius:999px;padding:3px 12px;
-  }
-  details.fold[open]>summary::after{content:"收起 ▴"}
-  details.fold>div{padding:0 14px 14px}
-  .usekey{background:var(--primary-soft);border:1px solid var(--primary-line);color:#065f46;
-          border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.7;margin-bottom:11px}
-  .usekey b{color:#064e3b}
-
-  /* 问法律 · 合同问题（对话） */
-  .qa-cap{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin:0 0 6px;font-size:12px;line-height:1.6;color:var(--text-3)}
-  .qa-cap b{font-size:12.5px;color:var(--text-2);font-weight:600;flex:0 0 auto}
-  .qa-log{margin-bottom:0;height:360px;overflow-y:auto;
-          padding:12px 13px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-2)}
-  .qa-log:empty{display:flex;align-items:center;justify-content:center}
-  .qa-log:empty::before{content:"在上面输入框写出问题点「提问」（或点上面示例填入），你的问题和 AI 的回答会按顺序显示在这里。";
-          color:var(--text-3);font-size:13.5px;line-height:1.9;text-align:center;padding:0 14px}
-  .qa-item{margin-bottom:14px}
-  .qa-item:last-child{margin-bottom:0}
-  .qa-q{font-size:14px;font-weight:600;color:var(--text);background:var(--surface);border-radius:9px;
-        padding:9px 12px;margin-bottom:7px;white-space:pre-wrap;word-break:break-word}
-  .qa-a{font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
-  .qa-a .busy{color:var(--text-3);font-size:13px}
-  .qa-a .err{color:var(--danger);font-size:13px}
-  #qaInput{flex:1 1 auto;min-width:0;min-height:104px;max-height:220px;font:inherit;font-size:14px;
-            line-height:1.65;padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;
-            outline:none;resize:none;overflow-y:auto;color:var(--text);background:var(--surface)}
-  #qaInput:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
-  .qa-eg{font-size:12px}
-
-  textarea{width:100%;min-height:64vh;font:inherit;font-size:13px;padding:10px;border:1px solid var(--border-strong);
-           border-radius:9px;outline:none;resize:vertical;line-height:1.7}
-  textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
-
-  /* 免费次数用完：顶部提示条 + 三步配自己的 API + 卡片内小提示 */
-  .quotabar{border:1px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:12px 14px;
-            margin-bottom:14px;color:#78350f;font-size:12.5px;line-height:1.75}
-  .quotabar b{display:block;font-size:13.5px;color:#92400e;margin-bottom:3px}
-  .quotabar p{margin:0 0 9px;color:#78350f}
-  .quotabar .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .byoksteps{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;
-             padding:9px 11px;margin-bottom:11px;font-size:12.5px;line-height:1.75;color:var(--text-2)}
-  .byoksteps b{color:var(--text);font-size:13px}
-  .byoksteps ol{margin:5px 0 4px;padding-left:20px}
-  .byoksteps li{margin-bottom:2px}
-  .byoksteps code{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:0 4px;font-size:12px}
-  .qa-guide{margin-top:7px}
-  .quota-inline{margin:8px 0 0;padding:7px 10px;border:1px solid #f59e0b;background:#fffbeb;
-                color:#78350f;border-radius:8px;font-size:12.5px;line-height:1.7}
-  .quota-inline .mini{color:#78350f;border-color:#d97706;background:#fff}
-  .quota-inline .mini:hover{background:#fef3c7}
 
   footer.foot{text-align:center;color:var(--text-3);font-size:11.5px;line-height:1.9;margin-top:20px}
 
   @media(max-width:640px){
-    .aiform{grid-template-columns:1fr}
-    .wrap{padding:16px 8px 60px}
+    .wrap{padding:14px 8px calc(230px + env(safe-area-inset-bottom,0px))}
     .card{padding:10px}
     .hit .acts{margin-left:0;width:100%}
-    .qa-log{height:240px;padding:10px}
-    #qaInput{min-height:96px}
+    details.fold>div{padding:0 8px 10px}
+    .ai-quick{gap:5px}
+    .ai-qchip{padding:7px 9px;font-size:11.5px}
+    .ai-tool{padding:6px 9px}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270101">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270107">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -215,140 +312,171 @@
 <body>
 <div class="wrap">
 
-  <!-- 无审查结果时的粘贴框 -->
-  <div class="card" id="pasteCard" hidden>
-    <h2>没有审查结果可带</h2>
-    <p class="sub">可以自己粘一段合同进来，只做「摘要」和「另提疑点」。逐条解释与改法要用审查命中项，得先去合同审查跑一遍。</p>
-    <textarea id="ta" placeholder="把合同正文粘在这里…"></textarea>
-    <div class="rowin">
-      <button class="primary" id="btnPasteSum">只做摘要</button>
-      <button id="btnPasteSem">只提疑点</button>
-      <span class="stat" id="pasteStat"></span>
+  <!-- ① 头部：印章 + 标题 + 副标题 + 常驻额度条（照竹小苗） -->
+  <section class="ai-head" aria-label="问AI 头部与额度">
+    <div class="ai-head-top">
+      <span class="ai-seal" aria-hidden="true">问</span>
+      <div class="ai-ttl">
+        <b>问AI · 合同法律助手</b>
+        <span class="ai-sub">不会写不会算？直接说人话：违约金·条款·管辖·时效·合同纠纷</span>
+      </div>
     </div>
+    <div class="ai-quota">
+      <span id="aiQuota">今日还可问 <b>3</b> / 3 次</span>
+      <button type="button" class="ai-apibtn" id="btnApiCfg">🔑 配我的 API</button>
+      <span class="note">免费每天 3 次 · 用完可填自己的 API · 回答供参考，不是正式法律意见</span>
+    </div>
+  </section>
+
+  <!-- ② 快捷问法胶囊（照竹小苗 5 枚：4 枚填问题 + 1 枚直接调起拍照） -->
+  <div class="ai-quick" id="aiQuick" aria-label="快捷问法">
+    <button type="button" class="ai-qchip" data-aiq="lv">💡 违约金怎么算</button>
+    <button type="button" class="ai-qchip" data-aiq="court">⚖️ 没写管辖去哪告</button>
+    <button type="button" class="ai-qchip" data-aiq="prob">📝 试用期最长多久</button>
+    <button type="button" class="ai-qchip" data-aiq="check">✅ 挑挑合同毛病</button>
+    <button type="button" class="ai-qchip" data-aiq="photo">📷 拍照问合同</button>
   </div>
 
-  <h1>问AI</h1>
-  <p class="lead">直接问法律 / 合同问题；审完还能做四件事：逐条解释 · 改法建议 · 四段摘要 · 另提疑点。默认用平台云模型（免 Key、免登录、每天 3 次）；当天用完会提示并引导你填自己的 API Key 继续用。</p>
+  <!-- ③ 对话区（自然流：欢迎语 + 问右答左气泡 + 流式输出） -->
+  <div class="ai-log" id="qaBody" aria-live="polite"></div>
 
-  <!-- 登录状态条 -->
-  <div class="srcbar" id="loginBar" style="display:flex">
-    <span class="grow" id="loginText">正在读取登录状态…</span>
-    <button class="mini" id="btnLogin" type="button" style="display:none">登录</button>
-    <button class="mini" id="btnLogout" type="button" style="display:none">退出</button>
-  </div>
-
-  <!-- 数据来源 -->
-  <div class="srcbar" id="srcBar"></div>
-
-  <!-- 云模型今日免费次数用完：明确提示 + 引导配置自己的 API（明天恢复或切自带 Key 后自动隐藏） -->
-  <div class="quotabar" id="quotaBar" hidden role="status">
-    <b>今天的 3 次免费次数用完了</b>
-    <p>平台云模型每天免费 3 次，明天 0 点自动恢复。今天还想继续问或审查，可以换成<strong>你自己的 API Key</strong>：填一次，以后都用你自己的，不再受这 3 次限制（费用由你与 API 服务商按用量结算；本页不中转、不保存 Key）。</p>
-    <div class="acts">
-      <button class="primary go-byok" type="button">去配置我自己的 API →</button>
-      <button class="mini" id="qbDismiss" type="button">明天再说</button>
-    </div>
-  </div>
-
-  <!-- 0 问法律 / 合同问题 -->
-  <section class="card" id="cardQa">
-    <h2><span class="n">问</span>问法律 · 合同问题 <span class="stat" id="qaMeta" style="font-weight:400"></span></h2>
-    <p class="sub">违约金怎么算、条款怎么写、出了纠纷去哪办……直接问。回答只是辅助参考，不是正式法律意见；法条与时效以现行有效文本为准。</p>
-    <div class="rowin" style="margin-top:0;margin-bottom:10px">
-      <button class="mini qa-eg" type="button">违约金约定多高算过高？</button>
-      <button class="mini qa-eg" type="button">合同没写管辖法院，去哪起诉？</button>
-      <button class="mini qa-eg" type="button">试用期最长能约定多久？</button>
-    </div>
-    <div class="rowin" style="margin-top:0;margin-bottom:0;flex-wrap:nowrap;align-items:flex-end">
-      <textarea id="qaInput" rows="3" placeholder="在这里输入你的问题（Enter 发送，Shift+Enter 换行）" autocomplete="off" spellcheck="false"></textarea>
-      <button class="primary" id="btnAsk" type="button" style="flex:0 0 auto;padding:11px 18px;font-size:14px">提问</button>
-    </div>
-    <div class="quota-inline" id="qaQuotaHint" hidden>今日 3 次免费次数已用完（明天 0 点恢复）。想现在继续问：<button class="mini go-byok" type="button">配置我自己的 API →</button></div>
-    <div class="rowin" style="margin-top:8px;margin-bottom:10px">
-      <label class="chk" id="qaCtxBox" style="display:none"><input type="checkbox" id="qaUseCtx"> 结合当前合同文本回答（只带前 12000 字）</label>
-      <span style="flex:1 1 0"></span>
-      <button class="mini" id="qaClear" type="button">清空对话</button>
-    </div>
-    <div class="qa-cap"><b>对话记录</b><span>问在上、答在下：上面输入框发出问题后，你的问题与 AI 的回答按顺序显示在这里</span></div>
-    <div id="qaBody" class="qa-log"></div>
-  </section>
-
-  <!-- 1 摘要 -->
-  <section class="card" id="cardSum" hidden>
-    <h2><span class="n">1</span>四段摘要 <span class="stat" id="sumMeta" style="font-weight:400"></span></h2>
-    <p class="sub">交易结构／双方主要义务／关键期限与金额／明显缺口。只描述、不评价，不改审查结论；金额日期以原文为准。</p>
-    <button class="primary" id="btnSum">生成摘要</button>
-    <div id="sumBody" style="margin-top:12px"></div>
-  </section>
-
-  <!-- 2/3 逐条 -->
-  <section class="card" id="cardHits" hidden>
-    <h2><span class="n">2</span>逐条解释与改法 <span class="stat" id="hitsMeta" style="font-weight:400"></span></h2>
-    <p class="sub">每点一次只发这一条，改坏了不影响其它结论。改法只做改写，不做代拟——「缺失型」没有原句可改，会直接说明。</p>
-    <div id="hitsBody"></div>
-  </section>
-
-  <!-- 4 疑点 -->
-  <section class="card" id="cardSem" hidden>
-    <h2><span class="n">3</span>另提疑点 <span class="stat" id="semMeta" style="font-weight:400"></span></h2>
-    <p class="sub">模型按三个固定问题逐条找：明显不利／缺救济／撞强制规定。只作提示，不给等级、不进三色结论，与上方规则命中分开看。</p>
-    <button id="btnSem">开始疑点审查</button>
-    <div id="semBody" style="margin-top:12px"></div>
-  </section>
-
-  <!-- 设置 -->
-  <details class="fold" id="cfgCard">
-    <summary id="cfgSummary">AI 设置 · 云模型（平台提供 · 免登录 · 每天 3 次）</summary>
+  <!-- ④ 原「审完四件事」收进折叠入口（不占问AI 对话区） -->
+  <details class="fold" id="moreFold">
+    <summary><span>审完还能做四件事：四段摘要 · 逐条解释与改法 · 另提疑点</span><span class="fold-sub" id="foldSub"></span></summary>
     <div>
-      <div class="rowin" style="margin-bottom:10px">
-        <label class="chk"><input type="radio" name="aiProvider" id="provCloud" value="cloud" checked> 云模型（平台提供 · 免 Key · 免登录 · 每天 3 次）</label>
-        <label class="chk"><input type="radio" name="aiProvider" id="provByok" value="byok"> 自带 Key（用你自己的 API · 免费次数用完可继续）</label>
+      <p class="fold-lead">这部分仍是原来的四项 AI 功能与审查数据来源，不占问AI 的对话区。没有审查结果时，可以在下面粘一段合同，只做摘要和疑点。</p>
+
+      <!-- 登录状态条 -->
+      <div class="srcbar" id="loginBar" style="display:flex">
+        <span class="grow" id="loginText">正在读取登录状态…</span>
+        <button class="mini" id="btnLogin" type="button" style="display:none">登录</button>
+        <button class="mini" id="btnLogout" type="button" style="display:none">退出</button>
       </div>
-      <p class="stat" style="margin-top:0" id="cloudNote">云模型走平台的 WorkBuddy 云服务：不用登录、不用填 Key，每天 3 次（每次摘要／解释／改法／疑点／提问都算 1 次）。当天用完会弹出提示，按提示切到「自带 Key」填自己的 API 就能继续；不用自己的 API，次日 0 点自动恢复。</p>
-      <div class="usekey" id="byokBox"><b>用自己的 API，不是作者的。</b>服务商、地址、模型、密钥都由你自己填，费用你和服务商结算；作者不中转、不收费、也拿不到你的 key。不配就一次请求也不发。</div>
-      <div class="byoksteps" id="byokGuide">
-        <b>用自己的 API：三步配好（填一次，长期可用）</b>
-        <ol>
-          <li>在下面「服务商」选一家（没有偏好就选 DeepSeek 或通义千问），服务地址和模型名会自动填好。</li>
-          <li>去这家服务商的开放平台／控制台（搜「服务商名 + API Key」），登录后在「API Keys／API 密钥」里新建并复制那串 Key（常见以 <code>sk-</code> 开头）。</li>
-          <li>把 Key 粘到下面「API Key」框，勾选「记住 Key」（下次打开不用再填），点「测试连接」——显示「连接成功」就配好了，之后提问、摘要、逐条解释、改法、疑点、精读都会走你自己的 Key。</li>
-        </ol>
-        费用按用量由你与 API 服务商结算，本页不中转、不保存 Key（勾「记住 Key」才存在本机）。
+
+      <!-- 数据来源 -->
+      <div class="srcbar" id="srcBar"></div>
+
+      <!-- 无审查结果时的粘贴框 -->
+      <div class="card" id="pasteCard" hidden>
+        <h2>没有审查结果可带</h2>
+        <p class="sub">可以自己粘一段合同进来，只做「摘要」和「另提疑点」。逐条解释与改法要用审查命中项，得先去合同审查跑一遍。</p>
+        <textarea id="ta" placeholder="把合同正文粘在这里…"></textarea>
+        <div class="rowin">
+          <button class="primary" id="btnPasteSum">只做摘要</button>
+          <button id="btnPasteSem">只提疑点</button>
+          <span class="stat" id="pasteStat"></span>
+        </div>
       </div>
-      <div class="aiform" id="byokForm">
-        <label class="fld"><span>服务商</span><select id="aiPreset"></select></label>
-        <label class="fld"><span>模型名</span><input type="text" id="aiModel" placeholder="deepseek-chat" spellcheck="false" autocomplete="off"></label>
-        <label class="fld full"><span>服务地址（OpenAI 兼容，须 http(s):// 开头）</span><input type="text" id="aiBase" placeholder="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off"></label>
-        <label class="fld full"><span>API Key（只存本机；勾「记住」才留在电脑上，否则关掉页面就没了）</span><input type="password" id="aiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"></label>
-      </div>
-      <div class="rowin">
-        <label class="chk" id="lbRemember"><input type="checkbox" id="aiRemember">记住 Key</label>
-        <label class="chk" id="lbProxy"><input type="checkbox" id="aiProxy">经本机转发（直连被挡时）</label>
-        <span style="flex:1 1 0"></span>
-        <button class="mini" id="aiTest">测试连接</button>
-        <button class="mini" id="aiClearKey">清除 Key</button>
-      </div>
-      <p class="stat" id="aiStat">未配置。填好服务商、地址、模型、Key，点「测试连接」。</p>
-      <p class="stat" style="color:var(--text-3)" id="proxyTip">连不上时：多数国内厂商会挡浏览器直连，用本机转发——到合同审查页下载 <code>ai-proxy</code>，双击 <code>ai-proxy.bat</code>（需 Python 3），把服务地址改成 <code>http://127.0.0.1:8787</code> 并勾上「经本机转发」。</p>
+
+      <!-- 1 摘要 -->
+      <section class="card" id="cardSum" hidden>
+        <h2><span class="n">1</span>四段摘要 <span class="stat" id="sumMeta" style="font-weight:400"></span></h2>
+        <p class="sub">交易结构／双方主要义务／关键期限与金额／明显缺口。只描述、不评价，不改审查结论；金额日期以原文为准。</p>
+        <button class="primary" id="btnSum">生成摘要</button>
+        <div id="sumBody" style="margin-top:12px"></div>
+      </section>
+
+      <!-- 2/3 逐条 -->
+      <section class="card" id="cardHits" hidden>
+        <h2><span class="n">2</span>逐条解释与改法 <span class="stat" id="hitsMeta" style="font-weight:400"></span></h2>
+        <p class="sub">每点一次只发这一条，改坏了不影响其它结论。改法只做改写，不做代拟——「缺失型」没有原句可改，会直接说明。</p>
+        <div id="hitsBody"></div>
+      </section>
+
+      <!-- 4 疑点 -->
+      <section class="card" id="cardSem" hidden>
+        <h2><span class="n">3</span>另提疑点 <span class="stat" id="semMeta" style="font-weight:400"></span></h2>
+        <p class="sub">模型按三个固定问题逐条找：明显不利／缺救济／撞强制规定。只作提示，不给等级、不进三色结论，与上方规则命中分开看。</p>
+        <button id="btnSem">开始疑点审查</button>
+        <div id="semBody" style="margin-top:12px"></div>
+      </section>
     </div>
   </details>
 
   <footer class="foot">
     给的是辅助，不是意见。AI 不改审查结论、不改风险等级；与规则结论不一致时两块都显示，由你判断。<br>
-    不开 AI 时正文一个字节都不出本机；用云模型时正文只发给平台云模型服务（匿名、每天 3 次，用完可按提示换用你自己的 API）；切「自带 Key」则只发往你自己填的服务商。
+    用云模型时正文只发给平台云模型服务（匿名、每天 3 次，用完可按提示换用你自己的 API）；填了自己的 API 后只发往你自己填的服务商，Key 只存在本机浏览器。
   </footer>
 </div>
 
-<script src="../_shared/cloud.js?v=20270101"></script>
-<script src="../contract-checkup/ai.js?v=20270101"></script>
+<!-- ⑤ 底部固定输入条（照竹小苗：待发图片预览条 + 工具条 + 单行输入 + 发送 + 提示行） -->
+<div class="ai-compose" id="aiCompose">
+  <div class="ai-attach" id="attBox" hidden>
+    <img id="attImg" alt="待发送的图片">
+    <span id="attTx">图片已就绪</span>
+    <button type="button" class="ai-x" id="attX" aria-label="移除图片">✕</button>
+  </div>
+  <div class="ai-tools" id="aiTools" role="group" aria-label="图片与语音输入">
+    <button type="button" class="ai-tool" id="btnPhoto" title="拍照上传（手机直接调起后置相机）">📷 拍照</button>
+    <button type="button" class="ai-tool" id="btnPick" title="从本地相册 / 文件上传图片">🖼 上传</button>
+    <button type="button" class="ai-tool" id="btnPaste" title="粘贴剪贴板里的图片（电脑也可直接 Ctrl+V）">📋 粘贴</button>
+    <button type="button" class="ai-tool" id="btnVoice" title="语音输入（说话转文字，点一下开始、说完自动停）" aria-pressed="false">🎤 语音</button>
+    <input type="file" id="filCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="filPick" accept="image/*" hidden>
+  </div>
+  <div class="ai-row">
+    <textarea id="qaInput" rows="1" maxlength="600" placeholder="直接问：违约金怎么算？" autocomplete="off" spellcheck="false"></textarea>
+    <button type="button" class="ai-send" id="btnAsk">发送</button>
+  </div>
+  <div class="ai-hint" id="aiHint">📎 拍照 / 上传 / 拖进页面 / Ctrl+V 粘贴 · 🎤 点「语音」说话转文字</div>
+</div>
+
+<!-- ⑥ 拖拽蒙层 -->
+<div class="ai-drop" id="aiDrop" hidden><b>🖼 松开鼠标上传图片</b></div>
+
+<!-- ⑦ 配置我的 API 弹层 -->
+<div class="ai-sheet-mask" id="apiMask" hidden>
+  <div class="ai-sheet" role="dialog" aria-modal="true" aria-labelledby="apiTtl">
+    <div class="ai-sheet-head">
+      <b id="apiTtl">🔑 配置我的 API</b>
+      <button type="button" class="ai-x" id="apiX" aria-label="关闭">✕</button>
+    </div>
+    <p class="ai-sheet-lead">免费通道每天 3 次；用完可以填你自己的大模型 API 继续问。支持 OpenAI 兼容接口（/chat/completions）；配置只保存在本机浏览器，不会上传服务器。</p>
+    <div class="ai-presets" id="apiPresets" aria-label="常用服务商预设（点一下自动填地址和示例模型名）">
+      <button type="button" class="ai-pre-chip" data-preset="deepseek">DeepSeek</button>
+      <button type="button" class="ai-pre-chip" data-preset="siliconflow">硅基流动</button>
+      <button type="button" class="ai-pre-chip" data-preset="qwen">通义千问</button>
+      <button type="button" class="ai-pre-chip" data-preset="zhipu">智谱 GLM</button>
+      <button type="button" class="ai-pre-chip" data-preset="kimi">Kimi</button>
+      <button type="button" class="ai-pre-chip" data-preset="openai">OpenAI</button>
+    </div>
+    <label class="ai-fld"><span>接口地址 Base URL（一般以 /v1 结尾）</span><input id="apiBase" type="url" inputmode="url" placeholder="https://api.deepseek.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="ai-fld"><span>API Key（只存在本机浏览器）</span><input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="ai-fld"><span>模型名称</span><input id="apiModel" type="text" placeholder="deepseek-chat" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="ai-sheet-tip">· 📷 拍照问合同需要填支持看图的模型（如 qwen-vl-plus、glm-4v-flash）<br>· 点上面服务商名字可自动填地址和示例模型名，模型名可改<br>· 个别厂商不允许浏览器直连（跨域 CORS），「测试连接」报网络错误时请换接口地址或换一家</p>
+    <div class="ai-sheet-err" id="apiErr" hidden></div>
+    <div class="ai-sheet-btns">
+      <button type="button" class="ai-btn ghost" id="apiTest">🧪 测试连接</button>
+      <button type="button" class="ai-btn" id="apiSave">💾 保存并启用</button>
+    </div>
+    <button type="button" class="ai-link-danger" id="apiClear" hidden>改用免费通道（清除我的 API 配置）</button>
+  </div>
+</div>
+
+<!-- 弹窗提醒 / 顶部轻提示（照竹小苗：语音报错、剪贴板读不到用弹窗，空结果用轻提示） -->
+<div class="vmodal" id="vModal" hidden>
+  <div class="vmodal-box" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
+    <b id="vModalTitle"></b>
+    <p id="vModalBody"></p>
+    <button class="primary" id="vModalOk" type="button">知道了</button>
+  </div>
+</div>
+<div class="vtoast" id="vToast" role="status" aria-live="polite" hidden></div>
+
+<script src="../_shared/cloud.js?v=20270107"></script>
+<script src="../contract-checkup/ai.js?v=20270107"></script>
 <script>
 (function(){
   'use strict';
   var $ = function(s){ return document.querySelector(s); };
   var SNAP_KEY = 'dcr.review.snapshot';
-  var SNAP = null, TEXT = '', CFG = null, AI_OK = false;
-  var QUOTA_HIT = false;            /* 服务端回过 429/额度用完（即使本机记账还没到 3 次） */
-  var K_QDISMISS = 'tijian.ai.quota.dismiss';
+  var SNAP = null, TEXT = '', CFG = null, AI_OK = false, QUOTA_HIT = false;
+  var DAY_LIMIT = TijianAI.CLOUD_DAILY;
+  var busy = false, resumeOnSave = false, testing = false;
+  var HIST = [];     /* 对话历史：user / assistant，最多 12 条（6 轮），随页面关闭消失 */
+  var ATT = null;    /* 待发送图片：一次一张 { dataUrl, name, srcLabel } */
+  var VOICE = { rec:null, listening:false, base:'', finalText:'', interim:'', err:'' };
+  var dragDepth = 0;
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
@@ -362,39 +490,74 @@
     if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
     return Math.floor(d / 86400000) + ' 天前';
   }
+  function shareQuery(){
+    try { var sc = new URLSearchParams(location.search).get('sharecode'); return sc ? ('?sharecode=' + encodeURIComponent(sc)) : ''; } catch (e) { return ''; }
+  }
 
-  function todayKey(){
-    var d = new Date();
-    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  /* ---------------- 提示：弹窗 vModal / 顶部轻提示 vToast（照竹小苗） ---------------- */
+  var _vToastT = null;
+  function vModal(title, text){
+    var m = $('#vModal'); if (!m) return;
+    $('#vModalTitle').textContent = title || '提示';
+    $('#vModalBody').textContent = text || '';
+    m.hidden = false;
+    try { $('#vModalOk').focus(); } catch (e) {}
   }
-  function quotaDismissed(){
-    try { return localStorage.getItem(K_QDISMISS) === todayKey(); } catch (e) { return false; }
+  function vModalClose(){ var m = $('#vModal'); if (m) m.hidden = true; }
+  function vToast(msg){
+    var el = $('#vToast'); if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(_vToastT);
+    _vToastT = setTimeout(function(){ el.hidden = true; }, 3200);
   }
-  /* 云模型不可用且原因是「免费次数用完」：本机记账满 3 次，或服务端刚回过额度/限流错误 */
-  function isQuotaOut(){
-    return !!(CFG && CFG.provider === 'cloud' && (TijianAI.cloudQuota().left <= 0 || QUOTA_HIT));
-  }
-  function quotaHit(){
-    QUOTA_HIT = true;
-    try { localStorage.removeItem(K_QDISMISS); } catch (e) {}
-    refreshCfg();
-  }
-  function goByok(){
-    var pc = $('#provCloud'), pb = $('#provByok');
-    if (pc) pc.checked = false;
-    if (pb) pb.checked = true;
-    persist();                        /* 落盘 provider=byok；refreshCfg 会亮出自带 Key 说明与三步指引 */
-    var card = $('#cfgCard');
-    if (card) {
-      card.open = true;
-      if (card.scrollIntoView) { try { card.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) { try { card.scrollIntoView(); } catch (_e) {} } }
+  if ($('#vModalOk')) $('#vModalOk').addEventListener('click', vModalClose);
+  if ($('#vModal')) $('#vModal').addEventListener('click', function(e){ if (e.target === this) vModalClose(); });
+
+  /* ---------------- 额度条 / 自有 API 状态（照竹小苗：头部常驻） ---------------- */
+  function paintHead(){
+    var el = $('#aiQuota'), btn = $('#btnApiCfg');
+    if (!el || !btn) return;
+    var q = TijianAI.cloudQuota();
+    var own = CFG && CFG.provider === 'byok';
+    if (own) {
+      el.innerHTML = '正在用<b>我的 API</b>：<b>' + esc(CFG.model || '') + '</b> · 不占免费次数（今日免费还剩 ' + q.left + ' / ' + q.limit + '）';
+      btn.textContent = '⚙️ 修改 API'; btn.classList.remove('hot');
+    } else if (q.left <= 0 || QUOTA_HIT) {
+      el.innerHTML = '今日 <b>' + q.limit + '</b> 次免费问AI已用完 · 明天自动恢复，或用你自己的 API 继续问';
+      btn.textContent = '🔑 配置我的 API'; btn.classList.add('hot');
+    } else {
+      el.innerHTML = '今日还可问 <b>' + Math.max(0, q.left) + '</b> / ' + q.limit + ' 次';
+      btn.textContent = '🔑 配我的 API'; btn.classList.remove('hot');
     }
-    setTimeout(function(){
-      var key = $('#aiKey');
-      if (key && key.offsetParent !== null) { try { key.focus({ preventScroll:true }); } catch (e) { try { key.focus(); } catch (_e) {} } }
-    }, 380);
   }
-  /* 错误块统一：是「免费次数用完」就顺手挂一个去配置自己 API 的按钮 */
+
+  function refreshCfg(){
+    CFG = TijianAI.loadCfg();
+    var own = CFG.provider === 'byok';
+    AI_OK = own ? !!TijianAI.canUseFor(CFG).ok : (TijianAI.cloudQuota().left > 0 && !QUOTA_HIT);
+    paintHead();
+    /* 折叠区三张卡：常显、按钮按 AI_OK 禁用（不藏起来，免得不知道配好之后有什么） */
+    if ($('#cardSum')) $('#cardSum').hidden = !(TEXT.length > 40);
+    if ($('#cardHits')) $('#cardHits').hidden = !(SNAP && (SNAP.items || []).length);
+    if ($('#cardSem')) $('#cardSem').hidden = !(TEXT.length > 40);
+    ['#btnSum', '#btnSem'].forEach(function(sel){
+      var el = $(sel); if (!el) return;
+      el.disabled = !AI_OK;
+      el.title = AI_OK ? '' : (own ? '自己的 API 还没配好：点顶部「修改 API」' : '今日免费次数已用完：点顶部「配置我的 API」');
+    });
+    document.querySelectorAll('#hitsBody button').forEach(function(el){
+      el.disabled = !AI_OK;
+      el.title = AI_OK ? '' : '先配好 AI 再用';
+    });
+    var fs = $('#foldSub');
+    if (fs) fs.textContent = SNAP ? '已带入审查结果' : '未带审查结果（可粘一段合同）';
+  }
+  function quotaHit(){ QUOTA_HIT = true; refreshCfg(); }
+
+  function goByok(){ openApiSheet(false); }
+
+  /* 折叠区里摘要 / 解释 / 改法 / 疑点共用：报错；是「免费次数用完」就顺手挂一个去配置自己 API 的按钮 */
   function errHtml(prefix, e, extra){
     var m = (e && e.message) || e || '未知错误';
     var q = !!(e && e.code === 'cloud_daily');
@@ -403,7 +566,617 @@
       + (q ? ' <button class="mini primary go-byok" type="button">去配置我自己的 API →</button>' : '') + '</div>';
   }
 
-  /* ---------------- 数据来源 ---------------- */
+  /* ---------------- 配置我的 API 弹层（照竹小苗：6 预设胶囊 + 三栏 + 测试连接 / 保存并启用 / 清除） ---------------- */
+  function sheetErr(msg, ok){
+    var el = $('#apiErr'); if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; el.classList.remove('ok'); return; }
+    el.hidden = false; el.textContent = msg;
+    el.classList.toggle('ok', !!ok);
+  }
+  function setSheetBusy(on, which){
+    if (which === 'test') { var ts = $('#apiTest'); if (ts) { ts.disabled = !!on; ts.textContent = on ? '测试中…' : '🧪 测试连接'; } }
+    if (which === 'save') { var sv = $('#apiSave'); if (sv) { sv.disabled = !!on; sv.textContent = on ? '保存中…' : '💾 保存并启用'; } }
+  }
+  function apiSheetOpen(){ var m = $('#apiMask'); return !!(m && !m.hidden); }
+  function openApiSheet(resume){
+    resumeOnSave = !!resume;
+    var c = TijianAI.loadCfg();
+    var own = c.provider === 'byok';
+    $('#apiBase').value = own ? (c.base || '') : '';
+    $('#apiKey').value = own ? (TijianAI.getKey(true) || '') : '';
+    $('#apiModel').value = own ? (c.model || '') : '';
+    sheetErr('');
+    $('#apiClear').hidden = !own;
+    $('#apiMask').hidden = false;
+    setSheetBusy(false, 'test'); setSheetBusy(false, 'save');
+    try {
+      setTimeout(function(){
+        var coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+        var t = (own && !coarse) ? $('#apiModel') : (coarse ? null : $('#apiBase'));
+        if (t && t.focus) t.focus();
+      }, 50);
+    } catch (e) {}
+  }
+  function closeApiSheet(){ var m = $('#apiMask'); if (m) m.hidden = true; }
+  function readForm(){
+    var base = String($('#apiBase').value || '').trim();
+    var key = String($('#apiKey').value || '').trim();
+    var model = String($('#apiModel').value || '').trim();
+    if (!base) return { ok: false, msg: '请填写接口地址（Base URL），例如 https://api.deepseek.com/v1' };
+    if (!/^https?:\/\/[^\s]+$/i.test(base)) return { ok: false, msg: '接口地址要以 http:// 或 https:// 开头' };
+    if (!key && !TijianAI.isLocalBase(base)) return { ok: false, msg: '请填写 API Key（在服务商控制台里生成）' };
+    if (!model) return { ok: false, msg: '请填写模型名称，例如 deepseek-chat' };
+    return { ok: true, base: base, key: key, model: model };
+  }
+  function ownCfgFrom(f){
+    var pid = 'custom';
+    (TijianAI.presets || []).forEach(function(p){ if (p.id !== 'custom' && p.base && p.base === f.base) pid = p.id; });
+    return { provider: 'byok', preset: pid, base: f.base, model: f.model, cloudModel: (CFG && CFG.cloudModel) || '', viaProxy: false, remember: true };
+  }
+  function testOwn(){
+    if (testing) return;
+    var f = readForm();
+    if (!f.ok) { sheetErr('❌ ' + f.msg); return; }
+    testing = true; setSheetBusy(true, 'test'); sheetErr('⏳ 正在测试连接…', true);
+    TijianAI.testConnect(ownCfgFrom(f), { key: f.key || undefined, timeout: 30000 }).then(function(r){
+      if (r && r.ok) {
+        var got = String(r.text || '').trim();
+        sheetErr(got ? ('✅ 连接成功，模型回复：' + got.slice(0, 40)) : '⚠️ 连上了，但模型没有返回文字；可以点「保存并启用」后直接提问试试。', true);
+      } else {
+        sheetErr('❌ ' + friendlyError({ code: r && r.code, message: r && r.message }, false));
+      }
+      testing = false; setSheetBusy(false, 'test');
+    }, function(e){
+      sheetErr('❌ ' + friendlyError(e, false));
+      testing = false; setSheetBusy(false, 'test');
+    });
+  }
+  function saveOwnFromForm(){
+    var f = readForm();
+    if (!f.ok) { sheetErr('❌ ' + f.msg); return; }
+    TijianAI.saveCfg(ownCfgFrom(f));
+    TijianAI.setKey(f.key, true);
+    QUOTA_HIT = false;
+    closeApiSheet();
+    refreshCfg();
+    vToast('已启用你的 API：' + f.model);
+    var resume = resumeOnSave; resumeOnSave = false;
+    if (resume) {
+      var ta = $('#qaInput');
+      if (ta && ((ta.value || '').trim() || ATT)) setTimeout(doSend, 80);
+    }
+  }
+  function clearOwnCfg(){
+    TijianAI.clearKey();
+    var c = TijianAI.loadCfg();
+    TijianAI.saveCfg({ provider: 'cloud', preset: 'custom', base: '', model: '', cloudModel: c.cloudModel || '', viaProxy: false, remember: true });
+    QUOTA_HIT = false;
+    resumeOnSave = false;
+    closeApiSheet();
+    refreshCfg();
+    vToast('已改用免费通道（每天 ' + DAY_LIMIT + ' 次）');
+  }
+  if ($('#btnApiCfg')) $('#btnApiCfg').addEventListener('click', function(){ openApiSheet(false); });
+  if ($('#apiMask')) $('#apiMask').addEventListener('click', function(e){ if (e.target === this) closeApiSheet(); });
+  if ($('#apiX')) $('#apiX').addEventListener('click', closeApiSheet);
+  if ($('#apiPresets')) $('#apiPresets').addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('.ai-pre-chip') : null;
+    if (!b) return;
+    var p = TijianAI.presetOf(b.getAttribute('data-preset'));
+    if (!p || p.id === 'custom') return;
+    $('#apiBase').value = p.base || '';
+    $('#apiModel').value = p.model || '';
+    sheetErr('');
+    if ($('#apiKey') && !$('#apiKey').value) $('#apiKey').focus();
+  });
+  if ($('#apiTest')) $('#apiTest').addEventListener('click', testOwn);
+  if ($('#apiSave')) $('#apiSave').addEventListener('click', saveOwnFromForm);
+  if ($('#apiClear')) $('#apiClear').addEventListener('click', clearOwnCfg);
+  ['#apiBase', '#apiKey', '#apiModel'].forEach(function(sel){
+    var el = $(sel); if (!el) return;
+    el.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveOwnFromForm(); } });
+  });
+
+  /* ---------------- 问AI 对话（照竹小苗：欢迎语 + 头像气泡 + 流式 + 打字动画 + 失败操作按钮） ---------------- */
+  var QUICK = {
+    lv: '违约金约定多高算过高？',
+    court: '合同没写管辖法院，去哪起诉？',
+    prob: '试用期最长能约定多久？',
+    check: '帮我看看这份合同有没有坑，重点看：\n'
+  };
+  var QA_SYS = '你是合同与法律事务助手，面向不懂法的普通人回答中国法下的合同、交易与法律问题。要求：'
+    + '1) 中文、说人话：先给结论，再给理由；较复杂时用 1. 2. 3. 简短分点，不要长篇大论。'
+    + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理并提醒以现行有效规定为准。'
+    + '3) 区分「法律规定」与「实务建议」，不编造事实、案例或数据；不确定就直说不确定。'
+    + '4) 涉及诉讼时效、期限、金额、管辖等关键点，提醒用户核对具体数字与当地裁判口径。'
+    + '5) 最后固定加一句提醒：以上为辅助参考，不构成正式法律意见；重大事项请咨询执业律师。';
+
+  function renderText(t){
+    var s = esc(t);
+    s = s.replace(/\*\*([^*\n]{1,60})\*\*/g, '<b>$1</b>');
+    s = s.replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>');
+    return '<div class="ai-pre">' + s + '</div>';
+  }
+  function scrollBottom(){
+    var log = $('#qaBody'); if (!log) return;
+    var last = log.lastElementChild; if (!last) return;
+    var r = last.getBoundingClientRect();
+    var comp = $('#aiCompose');
+    var lim = (comp && comp.getBoundingClientRect().height) ? (comp.getBoundingClientRect().top - 12) : (window.innerHeight - 24);
+    if (r.bottom > lim) { try { window.scrollBy(0, r.bottom - lim); } catch (e) {} }
+  }
+  function addMsg(role, html){
+    var log = $('#qaBody'); if (!log) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'ai-msg ' + (role === 'user' ? 'user' : 'ai');
+    wrap.innerHTML = '<span class="ai-av">' + (role === 'user' ? '我' : '问') + '</span><div class="ai-bub"></div>';
+    var bub = wrap.querySelector('.ai-bub');
+    if (typeof html === 'string') bub.innerHTML = html; else if (html) bub.appendChild(html);
+    log.appendChild(wrap);
+    scrollBottom();
+    return { wrap: wrap, bub: bub };
+  }
+  function welcome(){
+    var log = $('#qaBody'); if (!log || log.children.length) return;
+    var html = '<div class="ai-pre">你好，我是<b>文档合规审查助手</b>的问AI 小助手 ⚖️</div>'
+      + '<div class="ai-pre" style="margin-top:6px">· <b>法律 / 合同问题</b>：直接问我，先给结论再讲理由\n· <b>看合同照片</b>：点「📷 拍照 / 🖼 上传」，也可把图片拖进页面或直接粘贴截图（Ctrl+V），还能点「🎤 语音」说话转文字\n· <b>审完的合同</b>：下面折叠区还能做四段摘要 / 逐条解释与改法 / 另提疑点</div>'
+      + '<div class="ai-meta">回答只作辅助参考，不是正式法律意见；法条与时效以现行有效文本为准 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点上面「🔑 配我的 API」填自己的 API 继续用</div>';
+    addMsg('ai', html);
+  }
+  function freeExhaustedHtml(){
+    return '<div class="ai-pre">今天的 ' + DAY_LIMIT + ' 次免费问AI已经用完啦，明天（0 点）会自动恢复。</div>'
+      + '<div class="ai-pre" style="margin-top:6px">想现在就继续问？填一个<b>你自己的 API Key</b> 就行——DeepSeek、硅基流动、通义千问、智谱、Kimi、OpenAI 这些兼容接口都可以。填一次，以后都走你的 API，<b>不占免费次数</b>，也不用等明天。</div>'
+      + '<div class="ai-act"><button type="button" class="ai-btn" data-act="api-resume">🔑 配置我的 API，继续问</button><button type="button" class="ai-btn ghost" data-act="go-review">先去审合同（工具不花次数）</button></div>'
+      + '<div class="ai-meta">你的 Key 只保存在本机浏览器，不会上传服务器；调用费用由你的 API 账户承担。</div>';
+  }
+  function showFreeExhausted(){
+    var log = $('#qaBody');
+    if (log && log.lastElementChild && log.lastElementChild.getAttribute('data-exhausted') === '1') { scrollBottom(); return; }
+    var m = addMsg('ai', freeExhaustedHtml());
+    if (m) m.wrap.setAttribute('data-exhausted', '1');
+  }
+
+  /* 只给最近一张图保留 image_url（省 token）；历史最多 12 条（6 轮） */
+  function buildMessages(){
+    var lastImgIdx = -1, i;
+    for (i = HIST.length - 1; i >= 0; i--) { if (HIST[i].role === 'user' && HIST[i].image) { lastImgIdx = i; break; } }
+    var msgs = [{ role: 'system', content: QA_SYS }];
+    var slice = HIST.slice(-12);
+    slice.forEach(function(h){
+      var idx = HIST.indexOf(h);
+      if (h.role === 'user') {
+        if (h.image && idx === lastImgIdx) {
+          msgs.push({ role: 'user', content: [
+            { type: 'text', text: h.text || '请看这张图。' },
+            { type: 'image_url', image_url: { url: h.image.dataUrl } }
+          ]});
+        } else {
+          msgs.push({ role: 'user', content: (h.text || '') + (h.image ? '\n（之前发过一张图片）' : '') });
+        }
+      } else if (h.role === 'assistant') {
+        msgs.push({ role: 'assistant', content: h.text || '' });
+      }
+    });
+    return msgs;
+  }
+
+  /* 人话报错：自己的 API 与免费云通道分开说 */
+  function friendlyError(e, hadImage){
+    var code = (e && e.code) || '';
+    var m = (e && e.message) || String(e || '');
+    if (code === 'cors') return (m || '连不上这个接口') + '。请检查接口地址是否写对；地址没错的话，可能是该厂商不允许浏览器直连（跨域 CORS），换一家支持浏览器直连的接口。';
+    if (code === 'timeout') return m || '请求超时了，请检查网络后重试。';
+    if (code === 'auth') return 'API Key 不对或没有权限（' + (m || '401') + '）。请点「⚙️ 检查我的 API」确认 Key 填对、没过期、账户已开通。';
+    if (code === 'rate') return '你的 API 账户被限流或余额／额度用完了（' + (m || '429') + '）。请检查账户余额，或稍后再试。';
+    if (code === 'server') return '对方的 API 服务暂时出错（' + (m || '5xx') + '），请稍后再试。';
+    if (code === 'empty' || code === 'badjson' || code === 'http') return '你的 API 返回异常：' + (m || '没有拿到回答') + '。可以点「⚙️ 检查我的 API」换一个模型或接口试试。';
+    if (code === 'nokey') return '还没填 API Key：点「⚙️ 检查我的 API」把 Key 填上并保存。';
+    if (code === 'nomodel') return '还没填模型名：点「⚙️ 检查我的 API」把模型名填上并保存。';
+    if (code === 'badurl') return m + '。请点「⚙️ 检查我的 API」核对接口地址。';
+    if (code === 'cloud_daily') return '今天的 ' + DAY_LIMIT + ' 次免费问AI已经用完啦，明天（0 点）会自动恢复。想现在就继续问，填一个你自己的 API Key 就行。';
+    if (code === 'cloud_login') return '免费 AI 通道这次要求登录才能用；可以填自己的 API 继续问。';
+    if (code === 'cloud') return '免费 AI 服务暂时不可用（' + m + '），请稍后再试；也可以填自己的 API 继续用。';
+    return 'AI 没有回答成功' + (m ? '：' + m : '，请稍后再试') + '；也可以填自己的 API 试试。';
+  }
+  function errActionHtml(e, usingOwn){
+    if (usingOwn) return '<div class="ai-act"><button type="button" class="ai-btn ghost" data-act="api">⚙️ 检查我的 API</button></div>';
+    return '<div class="ai-act"><button type="button" class="ai-btn" data-act="api-resume">🔑 改用我的 API 继续问</button></div>';
+  }
+  function setBusyUI(on){
+    busy = !!on;
+    var sb = $('#btnAsk');
+    if (sb) { sb.disabled = !!on; sb.textContent = on ? '想想…' : '发送'; }
+    ['#btnPhoto', '#btnPick', '#btnPaste', '#btnVoice'].forEach(function(sel){
+      var b = $(sel); if (b) b.disabled = !!on;
+    });
+  }
+
+  async function ask(userText, image){
+    if (busy) return;
+    userText = String(userText == null ? '' : userText).trim().slice(0, 600);
+    if (!userText && !image) return;
+    var autoText = false;
+    if (image && !userText) {
+      userText = '请看看这张图里的合同／材料，先概括关键内容，并指出我作为普通人最该注意的风险。';
+      autoText = true;
+    }
+    var cfg = TijianAI.loadCfg();
+    var usingOwn = cfg.provider === 'byok';
+    if (!usingOwn) {
+      if (QUOTA_HIT || TijianAI.cloudQuota().left <= 0) { QUOTA_HIT = true; refreshCfg(); showFreeExhausted(); return; }
+    } else if (!AI_OK) {
+      openApiSheet(false);
+      sheetErr('⚠️ 自己的 API 还没配好：把地址、Key、模型填完整再保存。');
+      return;
+    }
+    setBusyUI(true);
+    var userHtml = image
+      ? '<img src="' + image.dataUrl + '" alt="上传的图片"><div class="ai-pre" style="margin-top:6px">' + esc(userText) + '</div>'
+      : '<div class="ai-pre">' + esc(userText) + '</div>';
+    addMsg('user', userHtml);
+    HIST.push({ role: 'user', text: userText, image: image ? { dataUrl: image.dataUrl } : null });
+    while (HIST.length > 12) HIST.shift();
+
+    var holder = addMsg('ai', '<div class="ai-typing"><i></i><i></i><i></i></div>');
+    var body = holder ? holder.bub : null;
+    if (!body) { setBusyUI(false); return; }
+    var full = '', modelLabel = '';
+    var hadImage = !!(image && image.dataUrl);
+
+    function feed(piece){
+      if (!piece) return;
+      full += piece;
+      body.innerHTML = renderText(full);
+      scrollBottom();
+    }
+    function metaHtml(extra){
+      return '<div class="ai-meta">'
+        + (extra ? '<span style="color:var(--warn)">· ' + esc(extra) + '</span><br>' : '')
+        + '· 回答只作辅助参考，不构成正式法律意见'
+        + (modelLabel ? ' · 模型 ' + esc(modelLabel) : '') + '</div>';
+    }
+
+    try {
+      var msgs = buildMessages();
+      if (usingOwn) modelLabel = '我的 API · ' + (cfg.model || '');
+      await TijianAI.chat(cfg, msgs, {
+        maxTokens: 1400, timeout: 90000, onDelta: feed,
+        onModel: function(id, name){ modelLabel = name || id; }
+      });
+      if (full.trim()) {
+        body.innerHTML = renderText(full) + metaHtml('');
+        HIST.push({ role: 'assistant', text: full });
+      } else {
+        body.innerHTML = '<div class="ai-pre">（AI 这次没说话，再问一次试试？）</div>';
+      }
+      scrollBottom();
+      refreshCfg();
+    } catch (e) {
+      var code = (e && e.code) || '';
+      var msg = friendlyError(e, hadImage);
+      if (!full.trim()) {
+        if (!usingOwn && code === 'cloud_daily') { QUOTA_HIT = true; refreshCfg(); }
+        if (HIST.length && HIST[HIST.length - 1].role === 'user') HIST.pop();
+        var inp = $('#qaInput');
+        /* 失败且没发出内容：把问题放回输入框（输入框空着、且不是纯图自动补的默认问题） */
+        if (inp && !String(inp.value || '').trim() && !ATT && !autoText) { inp.value = userText; autoGrow(); }
+        if (!usingOwn && code === 'cloud_daily') {
+          body.innerHTML = freeExhaustedHtml();
+          holder.wrap.setAttribute('data-exhausted', '1');
+        } else {
+          body.innerHTML = '<div class="ai-pre">' + esc(msg) + '</div>' + errActionHtml(e, usingOwn);
+        }
+      } else {
+        body.innerHTML = renderText(full) + metaHtml(msg) + errActionHtml(e, usingOwn);
+        HIST.push({ role: 'assistant', text: full });
+      }
+      scrollBottom();
+    } finally {
+      setBusyUI(false);
+      refreshCfg();
+    }
+  }
+
+  /* ---------------- 输入区：图片（拍照 / 本地上传 / 拖拽 / 粘贴，一次一张）+ 语音输入 ---------------- */
+  function autoGrow(){
+    var ta = $('#qaInput'); if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(110, Math.max(42, ta.scrollHeight || 42)) + 'px';
+  }
+  function paintAttach(){
+    var box = $('#attBox'), img = $('#attImg'), tx = $('#attTx');
+    if (!box) return;
+    if (ATT && ATT.dataUrl) {
+      box.hidden = false;
+      if (img) img.src = ATT.dataUrl;
+      if (tx) tx.textContent = '图片已就绪' + (ATT.srcLabel ? '（' + ATT.srcLabel + '）' : '') + '：点「发送」让 AI 看这张图';
+    } else {
+      box.hidden = true;
+      if (img) img.removeAttribute('src');
+    }
+  }
+  function compressImage(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onerror = function(){ reject(new Error('读取图片失败')); };
+      fr.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ reject(new Error('这张图打不开，换一张试试')); };
+        img.onload = function(){
+          try {
+            var MAX = 1024;
+            var w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1;
+            var scale = Math.min(1, MAX / Math.max(w, h));
+            var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+            var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+            var ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            resolve({ dataUrl: cv.toDataURL('image/jpeg', 0.82), w: cw, h: ch });
+          } catch (e2) { reject(e2); }
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function acceptFile(f, srcLabel){
+    if (!f) return;
+    if (busy) return;
+    var type = String(f.type || '');
+    if (type && !/^image\//i.test(type)) {
+      vModal('📷 只支持图片', '请选择图片文件（JPG / PNG / WebP 等）；文字直接打字或点「🎤 语音」说就行。');
+      return;
+    }
+    var label = srcLabel || '本地图片';
+    compressImage(f).then(function(res){
+      if (busy) return;
+      ATT = { dataUrl: res.dataUrl, name: f.name || label, srcLabel: label };
+      paintAttach();
+      scrollBottom();
+    }).catch(function(err){
+      vModal('📷 图片读取失败', (err && err.message) || '换一张图片试试');
+    });
+  }
+  function onPickFile(e){
+    var inp = e.target;
+    var f = inp && inp.files && inp.files[0];
+    if (inp) inp.value = '';
+    if (!f) return;
+    acceptFile(f, (inp && inp.id === 'filCam') ? '拍照' : '本地上传');
+  }
+  function firstImageOf(list){
+    var fs = list ? Array.prototype.slice.call(list) : [];
+    for (var i = 0; i < fs.length; i++) {
+      var f = fs[i];
+      if (f && /^image\//i.test(f.type || '')) return { file: f, count: fs.length };
+    }
+    return { file: null, count: fs.length };
+  }
+
+  /* 粘贴：Ctrl+V / 长按粘贴截图 → 待发送图片；纯文字仍正常粘进输入框 */
+  function handlePasteEvent(e){
+    if (busy) return;
+    if (apiSheetOpen()) return;
+    var cd = e && (e.clipboardData || window.clipboardData);
+    if (!cd) return;
+    var items = cd.items ? Array.prototype.slice.call(cd.items) : [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it && it.kind === 'file' && /^image\//i.test(it.type || '')) {
+        var f = it.getAsFile ? it.getAsFile() : null;
+        if (f) { if (e.preventDefault) e.preventDefault(); acceptFile(f, '粘贴'); return; }
+      }
+    }
+    var files = cd.files ? Array.prototype.slice.call(cd.files) : [];
+    for (var j = 0; j < files.length; j++) {
+      if (files[j] && /^image\//i.test(files[j].type || '')) {
+        if (e.preventDefault) e.preventDefault();
+        acceptFile(files[j], '粘贴');
+        return;
+      }
+    }
+  }
+  function pasteFromClipboard(){
+    if (busy) return;
+    var cb = window.navigator && window.navigator.clipboard;
+    if (!cb || typeof cb.read !== 'function') {
+      vModal('📋 请直接粘贴', '当前浏览器不支持点按钮读剪贴板：电脑请按 Ctrl+V，手机长按输入框选「粘贴」（先复制图片或截个图）。');
+      return;
+    }
+    cb.read().then(function(items){
+      var arr = items ? Array.prototype.slice.call(items) : [];
+      for (var i = 0; i < arr.length; i++) {
+        var it = arr[i], types = (it && it.types) ? Array.prototype.slice.call(it.types) : [];
+        for (var j = 0; j < types.length; j++) {
+          if (/^image\//i.test(types[j])) {
+            var mime = types[j];
+            it.getType(mime).then(function(blob){
+              if (!blob) return;
+              var f = null;
+              try { f = new File([blob], '剪贴板图片', { type: blob.type || mime }); } catch (e1) { f = blob; }
+              acceptFile(f, '粘贴');
+            }).catch(function(){
+              vModal('📋 图片读取失败', '剪贴板里的图片读不出来，请先保存再上传，或直接按 Ctrl+V 粘贴。');
+            });
+            return;
+          }
+        }
+      }
+      vModal('📋 剪贴板里没有图片', '先复制一张图片或截个图，再点「📋 粘贴」。');
+    }).catch(function(){
+      vModal('📋 没拿到剪贴板', '浏览器没有允许读取剪贴板（或当前不是安全连接）。电脑直接按 Ctrl+V 粘贴截图；手机长按输入框粘贴也可以。');
+    });
+  }
+
+  /* 拖拽：图片拖到问AI 页面上传（全屏蒙层，一次一张） */
+  function hasFileDrag(ev){
+    var dt = ev && ev.dataTransfer;
+    if (!dt) return false;
+    var types = dt.types ? Array.prototype.slice.call(dt.types) : [];
+    return types.indexOf('Files') >= 0;
+  }
+  function setDragUI(on){
+    var d = $('#aiDrop'), c = $('#aiCompose');
+    if (d) d.hidden = !on;
+    if (c) c.classList.toggle('drag', !!on);
+  }
+  function onDragEnter(ev){
+    if (!hasFileDrag(ev)) return;
+    if (ev.preventDefault) ev.preventDefault();
+    dragDepth += 1;
+    setDragUI(true);
+  }
+  function onDragOver(ev){
+    if (!hasFileDrag(ev)) return;
+    if (ev.preventDefault) ev.preventDefault();
+    try { if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy'; } catch (e) {}
+    setDragUI(true);
+  }
+  function onDragLeave(ev){
+    if (dragDepth <= 0) return;
+    dragDepth -= 1;
+    if (dragDepth <= 0) { dragDepth = 0; setDragUI(false); }
+  }
+  function onDrop(ev){
+    var dt = ev && ev.dataTransfer;
+    var fl = dt && dt.files;
+    if (!hasFileDrag(ev) && !(fl && fl.length)) return;
+    if (ev.preventDefault) ev.preventDefault();
+    dragDepth = 0;
+    setDragUI(false);
+    if (busy) return;
+    var pick = firstImageOf(fl);
+    if (pick.file) {
+      if (pick.count > 1) vToast('一次一张图，已放入第一张');
+      acceptFile(pick.file, '拖拽');
+    } else {
+      vModal('📷 只支持图片', '拖进来的文件不是图片；请拖图片文件（JPG / PNG / WebP 等）。');
+    }
+  }
+
+  /* 语音输入：浏览器语音识别（zh-CN，一句一停，照竹小苗） */
+  function voiceUI(on){
+    var b = $('#btnVoice'); if (!b) return;
+    b.classList.toggle('on', !!on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? '⏹ 停止' : '🎤 语音';
+    b.title = on ? '正在听…再点一下停止' : '语音输入（说话转文字，点一下开始、说完自动停）';
+  }
+  function voicePick(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+  function voicePaint(){
+    var ta = $('#qaInput'); if (!ta) return;
+    ta.value = (VOICE.base + VOICE.finalText + VOICE.interim).slice(0, 600);
+    autoGrow();
+  }
+  function stopVoice(){ if (VOICE.rec && VOICE.listening) { try { VOICE.rec.stop(); } catch (e) {} } }
+  function cancelVoice(){
+    var r = VOICE.rec;
+    VOICE.rec = null; VOICE.listening = false; VOICE.err = '';
+    voiceUI(false);
+    try {
+      if (r) {
+        r.onstart = r.onresult = r.onerror = r.onend = null;
+        if (typeof r.abort === 'function') r.abort();
+        else if (typeof r.stop === 'function') r.stop();
+      }
+    } catch (e) {}
+  }
+  function voiceStart(){
+    if (busy) return;
+    if (VOICE.listening || VOICE.rec) { stopVoice(); return; }
+    var SR = voicePick();
+    if (!SR) {
+      vModal('🎤 语音输入暂不可用', '当前浏览器不支持网页语音识别（微信内置浏览器、旧浏览器等）。\n手机上可以直接点输入框，用输入法键盘上的 🎤 语音键说话；微信里也可点右上角「…」选「在浏览器打开」；电脑建议用 Edge 或 Chrome。');
+      return;
+    }
+    if (window.isSecureContext === false) {
+      vModal('🎤 语音输入暂不可用', '语音输入要在 https 页面才能用麦克风；请用正式网址打开本页。');
+      return;
+    }
+    var ta = $('#qaInput'); if (!ta) return;
+    VOICE.base = String(ta.value || '');
+    VOICE.finalText = ''; VOICE.interim = ''; VOICE.err = '';
+    var rec = null;
+    try {
+      rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+    } catch (e) {
+      vModal('🎤 语音输入没启动', '浏览器没有创建语音识别：' + ((e && e.message) || '可能正在被其他功能占用，稍后再试'));
+      return;
+    }
+    VOICE.rec = rec;
+    rec.onstart = function(){ if (VOICE.rec !== rec) return; VOICE.listening = true; voiceUI(true); };
+    rec.onresult = function(ev){
+      if (VOICE.rec !== rec) return;
+      var res = (ev && ev.results) || [], fin = '', inter = '';
+      for (var i = 0; i < res.length; i++) {
+        var r = res[i]; if (!r || !r[0]) continue;
+        var t = r[0].transcript || '';
+        if (r.isFinal) fin += t; else inter += t;
+      }
+      VOICE.finalText = fin; VOICE.interim = inter;
+      voicePaint();
+    };
+    rec.onerror = function(ev){
+      if (VOICE.rec !== rec) return;
+      VOICE.err = (ev && ev.error) ? String(ev.error) : 'error';
+    };
+    rec.onend = function(){
+      if (VOICE.rec !== rec) return;
+      if (VOICE.interim) { VOICE.finalText += VOICE.interim; VOICE.interim = ''; voicePaint(); }
+      var spoken = (VOICE.finalText || '').trim();
+      var err = VOICE.err || '';
+      VOICE.rec = null; VOICE.listening = false; VOICE.err = '';
+      voiceUI(false);
+      if (err) {
+        var map = {
+          'not-allowed': '麦克风权限被拒绝了：请在地址栏 / 浏览器设置里允许本页使用麦克风，再点「🎤 语音」。',
+          'service-not-allowed': '浏览器不允许使用语音识别服务，请检查麦克风权限，或换用 Edge / 手机 Safari。',
+          'audio-capture': '没有找到麦克风，请检查设备，或直接用输入法键盘的语音键。',
+          'no-speech': '没听到声音，再点「🎤 语音」说一次试试。',
+          'network': '语音识别需要联网（浏览器自带的识别服务连不上，Chrome 在国内常见）。\n请换 Edge 或手机 Safari 打开本页，或直接用输入法键盘上的 🎤 语音键说话。',
+          'language-not-supported': '浏览器语音识别暂不支持中文，请用输入法键盘的语音键。',
+          'aborted': ''
+        };
+        var msg = Object.prototype.hasOwnProperty.call(map, err) ? map[err] : ('语音输入出错了（' + err + '），请再试一次或改用输入法语音键。');
+        if (msg) vModal('🎤 语音输入没有成功', msg);
+      } else if (!spoken) {
+        vToast('没听清，再点「🎤 语音」说一次');
+      }
+    };
+    VOICE.listening = true;
+    voiceUI(true);
+    try {
+      rec.start();
+    } catch (e2) {
+      VOICE.rec = null; VOICE.listening = false; voiceUI(false);
+      vModal('🎤 语音输入没启动', '语音识别启动失败：' + ((e2 && e2.message) || '可能正在被其他功能占用，稍后再试'));
+    }
+  }
+
+  function doSend(){
+    if (busy) return;
+    if (VOICE.listening || VOICE.rec) cancelVoice();
+    var ta = $('#qaInput'); if (!ta) return;
+    var t = String(ta.value || '').trim();
+    var img = ATT;
+    if (!t && !img) { ta.focus(); return; }
+    var cfg = TijianAI.loadCfg();
+    if (cfg.provider === 'byok') {
+      if (!AI_OK) { openApiSheet(false); sheetErr('⚠️ 自己的 API 还没配好：把地址、Key、模型填完整再保存。'); return; }
+    } else if (QUOTA_HIT || TijianAI.cloudQuota().left <= 0) {
+      QUOTA_HIT = true; refreshCfg(); showFreeExhausted(); return;
+    }
+    ta.value = ''; autoGrow();
+    ATT = null; paintAttach();
+    ask(t, img);
+  }
+
+  /* ---------------- 数据来源（折叠区） ---------------- */
   function loadSnap(){
     try {
       var raw = sessionStorage.getItem(SNAP_KEY);
@@ -413,9 +1186,9 @@
       return o;
     } catch (e) { return null; }
   }
-
   function paintSrc(){
     var bar = $('#srcBar');
+    if (!bar) return;
     if (SNAP) {
       var n = (SNAP.items || []).length;
       bar.className = 'srcbar';
@@ -437,226 +1210,6 @@
     }
   }
 
-  /* ---------------- 设置 ---------------- */
-  function fillPresets(){
-    var sel = $('#aiPreset');
-    if (sel.options.length) return;
-    TijianAI.presets.forEach(function(p){
-      var o = document.createElement('option');
-      o.value = p.id; o.textContent = p.name;
-      sel.appendChild(o);
-    });
-  }
-
-  function cfgFromForm(){
-    return {
-      provider: ($('#provCloud') && $('#provCloud').checked) ? 'cloud' : 'byok',
-      preset: $('#aiPreset').value,
-      base: $('#aiBase').value.trim(),
-      model: $('#aiModel').value.trim(),
-      viaProxy: $('#aiProxy').checked,
-      remember: $('#aiRemember').checked
-    };
-  }
-
-  function persist(){
-    var c = cfgFromForm();
-    TijianAI.saveCfg(c);
-    if ($('#aiKey').value) TijianAI.setKey($('#aiKey').value, c.remember);
-    refreshCfg();
-  }
-
-  var CLOUD_SESSION = null;   /* 登录态（云模型用） */
-  function refreshCfg(){
-    CFG = cfgFromForm();
-    var p = TijianAI.presetOf(CFG.preset);
-    var isCloud = CFG.provider === 'cloud';
-    var q = TijianAI.cloudQuota();
-    var out = isCloud && (q.left <= 0 || QUOTA_HIT);   /* 免费次数用完（本机记账或服务端限流） */
-    if (isCloud) {
-      AI_OK = !out;
-      $('#cfgSummary').textContent = out
-        ? ('AI 设置 · 今日免费 ' + q.limit + ' 次已用完（切「自带 Key」用自己的 API 可继续）')
-        : ('AI 设置 · 云模型（平台提供 · 免登录 · 今日已用 ' + q.used + '/' + q.limit + '）');
-      $('#aiStat').className = 'stat' + (!out ? ' ok' : ' bad');
-      $('#aiStat').textContent = !out
-        ? ('云模型已就绪：免 Key、免登录，今日还剩 ' + q.left + ' 次（每天 ' + q.limit + ' 次，明天 0 点恢复）。')
-        : ('今日云模型 ' + q.limit + ' 次免费次数已用完（明天 0 点自动恢复）：点上方「去配置我自己的 API」，或在上面切到「自带 Key」填自己的 API 继续用；下面的「三步配好」照着做即可。');
-    } else {
-      var g = TijianAI.canUseFor(CFG);
-      AI_OK = !!g.ok;
-      $('#cfgSummary').textContent = AI_OK
-        ? ('AI 设置 · 已配 ' + p.name + '（' + (CFG.model || p.model || '') + '）· 用你自己的 API')
-        : 'AI 设置 · 用你自己的 API key（未配好时不发任何请求）';
-      $('#aiStat').className = 'stat' + (AI_OK ? ' ok' : '');
-      $('#aiStat').textContent = AI_OK
-        ? ('已配置：' + p.name + ' · ' + (CFG.model || p.model || '') + ' · ' + TijianAI.keyWhere())
-        : '未配置。按上面「三步配好」填服务商、地址、模型、Key，再点「测试连接」。';
-    }
-    /* 云模型模式下藏起只和「自带 Key」有关的表单，避免免 Key 用户被“API Key”字段绕晕；切到自带 Key 原样出现 */
-    $('#byokBox').style.display = isCloud ? 'none' : '';
-    if ($('#byokGuide')) $('#byokGuide').style.display = isCloud ? 'none' : '';
-    if ($('#cloudNote')) $('#cloudNote').style.display = isCloud ? '' : 'none';
-    if ($('#byokForm')) $('#byokForm').style.display = isCloud ? 'none' : '';
-    if ($('#lbRemember')) $('#lbRemember').style.display = isCloud ? 'none' : '';
-    if ($('#lbProxy')) $('#lbProxy').style.display = isCloud ? 'none' : '';
-    if ($('#aiClearKey')) $('#aiClearKey').style.display = isCloud ? 'none' : '';
-    if ($('#proxyTip')) $('#proxyTip').style.display = isCloud ? 'none' : '';
-
-    /* 免费次数用完：顶部提示条（「明天再说」当天收起）+ 问法卡片内的小提示（一直留着，免得不明白按钮为啥灰） */
-    if ($('#quotaBar')) $('#quotaBar').hidden = !(out && !quotaDismissed());
-    if ($('#qaQuotaHint')) $('#qaQuotaHint').hidden = !out;
-
-    /* 卡片**不按 key 隐藏**：藏起来使用者不知道配好之后有什么。
-       改为常显、按钮禁用、给一句「先填 key / 次数用完去配 API」，配好了自然点亮。 */
-    $('#cardSum').hidden = !(TEXT.length > 40);
-    $('#cardHits').hidden = !(SNAP && (SNAP.items || []).length);
-    $('#cardSem').hidden = !(TEXT.length > 40);
-    var blockTip = out ? '今日免费次数已用完：点「去配置我自己的 API」填自己的 Key 继续'
-                       : (isCloud ? '' : '先填好自己的 API Key 并测试连接');
-    ['#btnSum', '#btnSem', '#btnAsk'].forEach(function(sel){
-      var el = $(sel); if (!el) return;
-      el.disabled = !AI_OK;
-      el.title = AI_OK ? '' : blockTip;
-    });
-    document.querySelectorAll('#hitsBody button').forEach(function(el){
-      el.disabled = !AI_OK;
-      el.title = AI_OK ? '' : blockTip;
-    });
-    if (!AI_OK && !(out && quotaDismissed())) $('#cfgCard').open = true;
-    var tip = !AI_OK ? (out ? '（今日免费次数已用完，点「去配置我自己的 API」继续）' : (isCloud ? '' : '（先在上面填好模型 key）')) : '';
-    $('#sumMeta').textContent = tip;
-    $('#semMeta').textContent = tip;
-    $('#hitsMeta').textContent = (SNAP ? '· 命中 ' + (SNAP.items || []).length + ' 项' : '') + (tip ? ' ' + tip : '');
-    var qm = $('#qaMeta');
-    if (qm) {
-      if (!isCloud) qm.textContent = '· 自带 Key';
-      else if (out) qm.textContent = '· 今日 ' + q.limit + ' 次免费次数已用完 · 明天 0 点恢复';
-      else qm.textContent = '· 云模型 · 今日已用 ' + q.used + '/' + TijianAI.CLOUD_DAILY + ' 次';
-    }
-    if ($('#qaCtxBox')) $('#qaCtxBox').style.display = (TEXT.length >= 40) ? '' : 'none';
-    if (!TEXT.length || TEXT.length < 40) { if ($('#qaUseCtx')) $('#qaUseCtx').checked = false; }
-  }
-
-  function initCfg(){
-    fillPresets();
-    var c = TijianAI.loadCfg();
-    /* 按已保存的 provider 回选：原来只处理 cloud，保存过「自带 Key」的再打开会被默认的 cloud 顶掉 */
-    if (c && c.provider === 'byok') {
-      if ($('#provByok')) $('#provByok').checked = true;
-      if ($('#provCloud')) $('#provCloud').checked = false;
-    } else {
-      if ($('#provCloud')) $('#provCloud').checked = true;
-      if ($('#provByok')) $('#provByok').checked = false;
-    }
-    $('#aiPreset').value = c.preset;
-    $('#aiBase').value = c.base || '';
-    $('#aiModel').value = c.model || '';
-    $('#aiProxy').checked = !!c.viaProxy;
-    $('#aiRemember').checked = !!c.remember;
-    TijianAI.presets.forEach(function(p){
-      if (p.id === c.preset) {
-        if (!c.base) $('#aiBase').value = p.base || '';
-        if (!c.model) $('#aiModel').value = p.model || '';
-      }
-    });
-    var k = TijianAI.getKey(!!c.remember);
-    if (k) $('#aiKey').value = k;
-    refreshCfg();
-  }
-
-  $('#aiPreset').addEventListener('change', function(){
-    var p = TijianAI.presetOf($('#aiPreset').value);
-    if (p && p.id !== 'custom') {
-      if (p.base) $('#aiBase').value = p.base;
-      if (p.model) $('#aiModel').value = p.model;
-    } else {
-      $('#aiBase').value = ''; $('#aiModel').value = '';
-    }
-    persist();
-  });
-  ['#aiBase','#aiModel'].forEach(function(sel){
-    $(sel).addEventListener('change', persist);
-  });
-  $('#aiKey').addEventListener('change', persist);
-  $('#aiRemember').addEventListener('change', function(){
-    var c = cfgFromForm();
-    TijianAI.saveCfg(c);
-    if ($('#aiKey').value) TijianAI.setKey($('#aiKey').value, c.remember);
-    refreshCfg();
-  });
-  $('#aiProxy').addEventListener('change', persist);
-  $('#aiClearKey').addEventListener('click', function(){
-    TijianAI.clearKey();
-    $('#aiKey').value = '';
-    refreshCfg();
-    $('#aiStat').textContent = 'Key 已清除（已保存到本机的那份也删了）。';
-  });
-  /* ---------- 模型来源切换 + 登录 ---------- */
-  function refreshLoginBar(){
-    var txt=$('#loginText'), b=$('#btnLogin'), o=$('#btnLogout');
-    if (!txt) return;
-    if (CLOUD_SESSION) {
-      var nm = (CLOUD_SESSION.user && CLOUD_SESSION.user.name) || '已登录';
-      txt.textContent = '已登录：' + nm + '（问AI 不登录也能用；登录用于云存档等）';
-      b.style.display='none'; o.style.display='inline-block';
-    } else {
-      txt.textContent = '未登录（问AI 的云模型与自带 Key 都不用登录；登录只用于云存档等）';
-      b.style.display='inline-block'; o.style.display='none';
-    }
-  }
-  function bootAuth(){
-    if (!window.WDCloud) return;
-    window.WDCloud.bootstrap().then(function(s){ CLOUD_SESSION=s||null; refreshLoginBar(); refreshCfg(); });
-    window.WDCloud.onAuth(function(s){ CLOUD_SESSION=s||null; refreshLoginBar(); refreshCfg(); });
-  }
-  if ($('#btnLogin')) $('#btnLogin').addEventListener('click', function(){ if(window.WDCloud) window.WDCloud.signIn(); });
-  if ($('#btnLogout')) $('#btnLogout').addEventListener('click', function(){ if(window.WDCloud) window.WDCloud.signOut(); });
-  if ($('#provCloud')) $('#provCloud').addEventListener('change', function(){ if(this.checked){ $('#provByok').checked=false; persist(); } });
-  if ($('#provByok')) $('#provByok').addEventListener('change', function(){ if(this.checked){ $('#provCloud').checked=false; persist(); } });
-  /* 所有「去配置我自己的 API」按钮（顶部提示条、问法卡片、报错里）走同一条路：切到自带 Key + 展开设置 + 焦点到 Key 框 */
-  document.addEventListener('click', function(ev){
-    var t = ev.target;
-    if (t && t.closest && t.closest('.go-byok')) { ev.preventDefault(); goByok(); }
-  });
-  if ($('#qbDismiss')) $('#qbDismiss').addEventListener('click', function(){
-    try { localStorage.setItem(K_QDISMISS, todayKey()); } catch (e) {}
-    if ($('#quotaBar')) $('#quotaBar').hidden = true;
-  });
-
-  $('#aiTest').addEventListener('click', function(){
-    var btn = this;
-    btn.disabled = true;
-    $('#aiStat').className = 'stat';
-    $('#aiStat').textContent = '正在测试…';
-    var c = cfgFromForm();
-    if (c.provider === 'cloud') {
-      TijianAI.cloudProbe().then(function(r){
-        btn.disabled=false; $('#aiStat').className='stat ok';
-        $('#aiStat').textContent='云模型连接正常：' + (r.name || r.model) + '（' + r.model + '）· 用时短、不扣每日次数。';
-      }, function(e){
-        btn.disabled=false; $('#aiStat').className='stat bad';
-        $('#aiStat').textContent='云模型连接失败：'+((e&&e.message)||e);
-      });
-      return;
-    }
-    if ($('#aiKey').value) c.key = $('#aiKey').value;
-    TijianAI.testConnect(c).then(function(r){
-      btn.disabled = false;
-      $('#aiStat').className = 'stat ok';
-      $('#aiStat').textContent = '连接成功：' + (r.model || c.model) + '，用时 ' + r.ms + ' 毫秒。';
-      persist();
-    }, function(e){
-      btn.disabled = false;
-      $('#aiStat').className = 'stat bad';
-      var hint = '';
-      if (e && e.code === 'cors') hint = ' → 多为浏览器跨域限制，勾「经本机转发」并启动 ai-proxy 再试。';
-      else if (e && e.code === 'auth') hint = ' → key 无效或额度不足。';
-      else if (e && e.code === 'nokey') hint = ' → 还没填 key。';
-      $('#aiStat').textContent = '连接失败：' + ((e && e.message) || e) + hint;
-    });
-  });
-
   /* ---------------- 1 摘要 ---------------- */
   var sumBusyEl = null;
   function sumBusy(done, total){
@@ -671,7 +1224,6 @@
       ? ('正在分块摘要 ' + done + ' / ' + total + '…（长文会分块，费用按实际用量）')
       : '正在生成摘要…';
   }
-
   function paintSum(r){
     var box = $('#sumBody');
     sumBusyEl = null;
@@ -682,7 +1234,6 @@
     });
     box.innerHTML = h;
   }
-
   function doSum(){
     if (!TEXT || TEXT.length < 40) { $('#sumBody').innerHTML = '<div class="err">文本太短，至少 40 字。</div>'; return; }
     var btn = $('#btnSum');
@@ -697,19 +1248,18 @@
     }, function(e){
       btn.disabled = false;
       var extra = '';
-      if (e && e.code === 'cors') extra = ' → 勾「经本机转发」并启动 ai-proxy 再试。';
+      if (e && e.code === 'cors') extra = ' → 接口不允许浏览器直连，换一家或换接口地址。';
       else if (e && e.code === 'auth') extra = ' → 检查 key 与额度。';
       else if (e && e.code === 'nokey') extra = ' → 先填 key。';
       $('#sumBody').innerHTML = errHtml('摘要未生成：', e, extra);
     });
   }
-  $('#btnSum').addEventListener('click', doSum);
+  if ($('#btnSum')) $('#btnSum').addEventListener('click', doSum);
 
   /* ---------------- 2/3 逐条解释与改法 ---------------- */
   function lvName(l){
     return { high:'高风险', mid:'中风险', low:'低风险', info:'提示' }[l] || '提示';
   }
-
   function paintHits(){
     var items = (SNAP && SNAP.items) || [];
     $('#hitsMeta').textContent = '· 命中 ' + items.length + ' 项';
@@ -733,17 +1283,14 @@
     });
     $('#hitsBody').innerHTML = h;
   }
-
   function findItem(k){
     var items = (SNAP && SNAP.items) || [];
     for (var i = 0; i < items.length; i++) if (items[i].key === k) return items[i];
     return null;
   }
-
   function slotOf(k){
     return document.querySelector('.slot[data-slot="' + k.replace(/"/g, '\\"') + '"]');
   }
-
   function doWhy(btn, k){
     var it = findItem(k); if (!it) return;
     var slot = slotOf(k);
@@ -763,7 +1310,6 @@
       slot.innerHTML = errHtml('解释失败：', e);
     });
   }
-
   function doSug(btn, k){
     var it = findItem(k); if (!it || !it.quote) return;
     var slot = slotOf(k);
@@ -787,8 +1333,7 @@
       slot.innerHTML = errHtml('改法失败：', e);
     });
   }
-
-  $('#hitsBody').addEventListener('click', function(ev){
+  if ($('#hitsBody')) $('#hitsBody').addEventListener('click', function(ev){
     var t = ev.target;
     if (!t || !t.classList) return;
     var k = t.getAttribute('data-k');
@@ -826,179 +1371,136 @@
       $('#semBody').innerHTML = errHtml('疑点审查失败：', e);
     });
   }
-  $('#btnSem').addEventListener('click', doSem);
+  if ($('#btnSem')) $('#btnSem').addEventListener('click', doSem);
 
-  /* ---------------- 无快照：自己粘 ---------------- */
-  $('#btnPasteSum').addEventListener('click', function(){
+  /* ---------------- 折叠区：无快照时自己粘 ---------------- */
+  function gateMore(){
+    if (AI_OK) return true;
+    var own = TijianAI.loadCfg().provider === 'byok';
+    if (own) { openApiSheet(false); vToast('自己的 API 还没配好：填完地址、Key、模型再保存'); }
+    else { openApiSheet(true); vToast('今日免费次数已用完：填自己的 API Key 即可继续'); }
+    return false;
+  }
+  if ($('#btnPasteSum')) $('#btnPasteSum').addEventListener('click', function(){
     TEXT = $('#ta').value.trim();
     if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
-    if (!AI_OK) {
-      $('#pasteStat').textContent = isQuotaOut() ? '今日免费次数已用完，点「去配置我自己的 API」填自己的 Key 即可继续。' : '先在下面填好自己的 API Key。';
-      $('#cfgCard').open = true;
-      return;
-    }
+    if (!gateMore()) return;
     $('#cardSum').hidden = false;
     doSum();
   });
-  $('#btnPasteSem').addEventListener('click', function(){
+  if ($('#btnPasteSem')) $('#btnPasteSem').addEventListener('click', function(){
     TEXT = $('#ta').value.trim();
     if (TEXT.length < 40) { $('#pasteStat').textContent = '至少 40 字。'; return; }
-    if (!AI_OK) {
-      $('#pasteStat').textContent = isQuotaOut() ? '今日免费次数已用完，点「去配置我自己的 API」填自己的 Key 即可继续。' : '先在下面填好自己的 API Key。';
-      $('#cfgCard').open = true;
-      return;
-    }
+    if (!gateMore()) return;
     $('#cardSem').hidden = false;
     doSem();
   });
-  $('#ta').addEventListener('input', function(){
+  if ($('#ta')) $('#ta').addEventListener('input', function(){
     TEXT = this.value.trim();
     refreshCfg();
   });
 
-  /* ---------------- 0 问法律 / 合同问题 ---------------- */
-  var QA_SYS = '你是合同与法律事务助手，面向不懂法的普通人回答中国法下的合同、交易与法律问题。要求：'
-    + '1) 中文、说人话：先给结论，再给理由；较复杂时用 1. 2. 3. 简短分点，不要长篇大论。'
-    + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理并提醒以现行有效规定为准。'
-    + '3) 区分「法律规定」与「实务建议」，不编造事实、案例或数据；不确定就直说不确定。'
-    + '4) 涉及诉讼时效、期限、金额、管辖等关键点，提醒用户核对具体数字与当地裁判口径。'
-    + '5) 最后固定加一句提醒：以上为辅助参考，不构成正式法律意见；重大事项请咨询执业律师。';
-  var QA_HISTORY = [];   /* [{q, a}] 对话轮次，最多保留 6 轮并随页面关闭消失 */
-
-  function qaRender(){
-    var box = $('#qaBody');
-    if (!box) return;
-    var h = '';
-    QA_HISTORY.forEach(function(t, i){
-      h += '<div class="qa-item"><div class="qa-q">' + esc(t.q) + '</div><div class="qa-a">'
-        + (t.a ? esc(t.a).replace(/\n/g, '<br>')
-               : '<span class="busy">' + (i === QA_HISTORY.length - 1 ? '正在思考…' : '') + '</span>')
-        + (t.bad === 'quota' ? '<div class="qa-guide"><button class="mini primary go-byok" type="button">去配置我自己的 API →</button></div>' : '')
-        + '</div></div>';
-    });
-    box.innerHTML = h;
-    box.scrollTop = box.scrollHeight;   /* 新问答落在对话区底部，自动滚到最新一条 */
+  /* ---------------- 登录状态（折叠区） ---------------- */
+  var CLOUD_SESSION = null;
+  function refreshLoginBar(){
+    var txt = $('#loginText'), b = $('#btnLogin'), o = $('#btnLogout');
+    if (!txt) return;
+    if (CLOUD_SESSION) {
+      var nm = (CLOUD_SESSION.user && CLOUD_SESSION.user.name) || '已登录';
+      txt.textContent = '已登录：' + nm + '（问AI 不登录也能用；登录用于云存档等）';
+      b.style.display = 'none'; o.style.display = 'inline-block';
+    } else {
+      txt.textContent = '未登录（问AI 的云模型与自带 Key 都不用登录；登录只用于云存档等）';
+      b.style.display = 'inline-block'; o.style.display = 'none';
+    }
   }
-  function qaGrow(){                    /* 输入框随文字长高，最多 220px，再多内部滚动 */
-    var t = $('#qaInput');
-    if (!t) return;
-    t.style.height = 'auto';
-    t.style.height = Math.min(t.scrollHeight, 220) + 'px';
+  function bootAuth(){
+    if (!window.WDCloud) return;
+    window.WDCloud.bootstrap().then(function(s){ CLOUD_SESSION = s || null; refreshLoginBar(); }, function(){});
+    window.WDCloud.onAuth(function(s){ CLOUD_SESSION = s || null; refreshLoginBar(); });
   }
+  if ($('#btnLogin')) $('#btnLogin').addEventListener('click', function(){ if (window.WDCloud) window.WDCloud.signIn(); });
+  if ($('#btnLogout')) $('#btnLogout').addEventListener('click', function(){ if (window.WDCloud) window.WDCloud.signOut(); });
 
-  function qaAsk(){
-    var input = $('#qaInput');
-    var q = String(input.value || '').trim();
-    if (q.length < 2) { input.focus(); return; }
-    if (!AI_OK) {
-      if (CFG && CFG.provider === 'cloud') {
-        quotaHit();                 /* 亮出顶部提示条 + 卡片内提示，按钮保持禁用 */
-      } else {
-        $('#cfgCard').open = true;
+  /* ---------------- 绑定：输入区与全局事件 ---------------- */
+  function bindAll(){
+    if ($('#btnAsk')) $('#btnAsk').addEventListener('click', doSend);
+    var ta = $('#qaInput');
+    if (ta) {
+      ta.addEventListener('input', autoGrow);
+      ta.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); doSend(); }
+      });
+    }
+    if ($('#btnPhoto')) $('#btnPhoto').addEventListener('click', function(){ if (!busy && $('#filCam')) $('#filCam').click(); });
+    if ($('#btnPick')) $('#btnPick').addEventListener('click', function(){ if (!busy && $('#filPick')) $('#filPick').click(); });
+    if ($('#filCam')) $('#filCam').addEventListener('change', onPickFile);
+    if ($('#filPick')) $('#filPick').addEventListener('change', onPickFile);
+    if ($('#btnPaste')) $('#btnPaste').addEventListener('click', pasteFromClipboard);
+    if ($('#btnVoice')) $('#btnVoice').addEventListener('click', voiceStart);
+    if ($('#attX')) $('#attX').addEventListener('click', function(){ ATT = null; paintAttach(); });
+    if ($('#aiQuick')) $('#aiQuick').addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('.ai-qchip') : null;
+      if (!b) return;
+      var k = b.getAttribute('data-aiq');
+      if (k === 'photo') { if (!busy && $('#filCam')) $('#filCam').click(); return; }
+      if (ta && QUICK[k]) {
+        ta.value = QUICK[k]; autoGrow(); ta.focus();
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e2) {}
       }
-      return;
-    }
-    var useCtx = $('#qaUseCtx').checked && TEXT && TEXT.length >= 40;
-    var btn = $('#btnAsk');
-    btn.disabled = true;
-    input.value = '';
-    qaGrow();
-    var turn = { q: q, a: '' };
-    QA_HISTORY.push(turn);
-    if (QA_HISTORY.length > 6) QA_HISTORY.shift();
-    qaRender();
-
-    var msgs = [{ role: 'system', content: QA_SYS }];
-    QA_HISTORY.slice(-4, -1).forEach(function(t){   /* 带最近 3 轮上下文 */
-      if (!t.a) return;
-      msgs.push({ role: 'user', content: t.q });
-      msgs.push({ role: 'assistant', content: t.a });
     });
-    var u = q;
-    if (useCtx) {
-      u = '【当前合同/文档文本（只作参考；无关部分可忽略；原文截到前 12000 字）】\n'
-        + String(TEXT).slice(0, 12000) + '\n\n【用户问题】' + q;
-    }
-    msgs.push({ role: 'user', content: u });
-
-    TijianAI.chat(CFG, msgs, { maxTokens: 1400, timeout: 90000 }).then(function(txt){
-      btn.disabled = false;
-      turn.a = String(txt || '').trim() || '（模型没有给出回答，换一种问法再试。）';
-      qaRender();
-    }, function(e){
-      btn.disabled = false;
-      var m = (e && e.message) || String(e) || '未知错误';
-      var isQuota = !!(e && e.code === 'cloud_daily');
-      turn.bad = isQuota ? 'quota' : '';
-      turn.a = '【没回答出来】' + m + (isQuota ? '' : '\n请检查下方「AI 设置」，或稍后再试。');
-      if (isQuota) quotaHit();      /* 服务端说额度用完/限流：同样亮提示条与「去配置我自己的 API」按钮 */
-      qaRender();
+    document.addEventListener('paste', handlePasteEvent);
+    document.addEventListener('dragenter', onDragEnter);
+    document.addEventListener('dragover', onDragOver);
+    document.addEventListener('dragleave', onDragLeave);
+    document.addEventListener('drop', onDrop);
+    document.addEventListener('click', function(ev){
+      var t = ev.target;
+      var act = t && t.closest ? t.closest('[data-act]') : null;
+      if (act) {
+        ev.preventDefault();
+        var a = act.getAttribute('data-act');
+        if (a === 'api') openApiSheet(false);
+        else if (a === 'api-resume') openApiSheet(true);
+        else if (a === 'go-review') location.href = '../contract-checkup/index.html' + shareQuery();
+        return;
+      }
+      if (t && t.closest && t.closest('.go-byok')) { ev.preventDefault(); goByok(); }
     });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') { vModalClose(); if (apiSheetOpen()) closeApiSheet(); }
+    });
+    document.addEventListener('tijian:cloudused', function(){ setTimeout(refreshCfg, 0); });
   }
 
-  $('#btnAsk').addEventListener('click', qaAsk);
-  $('#qaInput').addEventListener('keydown', function(e){
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); qaAsk(); }
-  });
-  $('#qaInput').addEventListener('input', qaGrow);
-  $('#qaClear').addEventListener('click', function(){
-    QA_HISTORY = [];
-    qaRender();
-    $('#qaInput').focus();
-  });
-  document.querySelectorAll('.qa-eg').forEach(function(b){
-    b.addEventListener('click', function(){
-      var inp = $('#qaInput');
-      inp.value = this.textContent.trim();
-      qaGrow();
-      inp.focus();
-    });
-  });
-  document.addEventListener('tijian:cloudused', function(){ setTimeout(refreshCfg, 0); });
-
-  /* ---------------- 启动 ---------------- */
   function paintAll(){
     paintSrc();
-    $('#pasteCard').hidden = !!SNAP;
+    if ($('#pasteCard')) $('#pasteCard').hidden = !!SNAP;
     if (SNAP) {
       TEXT = SNAP.text;
       paintHits();
     }
-    refreshCfg();   /* 卡片显隐、按钮禁用、提示统一在这一处定 */
+    refreshCfg();
   }
 
+  /* ---------------- 启动 ---------------- */
+  welcome();
+  bindAll();
   SNAP = loadSnap();
   if (SNAP) TEXT = SNAP.text;
-  initCfg();
   paintAll();
   bootAuth();
+  autoGrow();
 
-  /* 从「AI 增强审」跳来：先引导配置 AI（展开配置面板 + 顶部提示） */
-  (function(){
-    try {
-      var from = new URLSearchParams(location.search).get('from');
-      if (from !== 'aiup') return;
-      var card = document.getElementById('cfgCard');
-      if (card) card.open = true;
-      var wrap = document.querySelector('.wrap');
-      if (wrap) {
-        var tip = document.createElement('div');
-        tip.style.cssText = 'border:1px solid var(--primary-line);background:var(--primary-soft);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#065f46';
-        tip.textContent = '默认用平台云模型（免登录，每天 3 次）；当天用完会有提示，按提示切「自带 Key」填自己的 API 即可继续。';
-        wrap.insertBefore(tip, wrap.firstChild);
-      }
-    } catch (e) {}
-  })();
-
-  /* 从精读等页的「去配置我自己的 API」过来：?byok=1 直接切到自带 Key 并展开设置 */
+  /* 从「AI 增强审」(?from=aiup) 或精读页「去配置我自己的 API」(?byok=1) 跳来：直接打开配置弹层 */
   (function(){
     try {
       var qs = new URLSearchParams(location.search);
-      if (qs.get('byok') === '1') setTimeout(goByok, 60);
+      if (qs.get('from') === 'aiup' || qs.get('byok') === '1') setTimeout(function(){ openApiSheet(false); }, 80);
     } catch (e) {}
   })();
 })();
 </script>
-<script src="../_shared/tabs.js?v=20270101" data-tab="ai"></script>
+<script src="../_shared/tabs.js?v=20270107" data-tab="ai"></script>
 </body>
 </html>

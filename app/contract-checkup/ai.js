@@ -250,7 +250,9 @@
       headers['X-AI-Target'] = url;
     }
 
-    var body = { model: cfg.model, messages: messages, stream: false };
+    /* 流式读取（SSE）：逐段回调 opts.onDelta(piece, all)；不传 onDelta 时行为与原来完全一致 */
+    var wantStream = typeof opts.onDelta === 'function';
+    var body = { model: cfg.model, messages: messages, stream: wantStream };
     if (opts.maxTokens) body.max_tokens = opts.maxTokens;
     if (opts.temperature != null) body.temperature = opts.temperature;
 
@@ -260,27 +262,91 @@
       timer = setTimeout(function () { ctl.abort(); }, opts.timeout || 60000);
     }
 
+    function failByStatus(st, txt) {
+      if (st === 401 || st === 403) throw aiErr('auth', MSG.auth, txt.slice(0, 200));
+      if (st === 429) throw aiErr('rate', MSG.rate, txt.slice(0, 200));
+      if (st >= 500) throw aiErr('server', MSG.server, txt.slice(0, 200));
+      throw aiErr('http', '服务商返回 ' + st, txt.slice(0, 200));
+    }
+    function parseWhole(txt, allowDelta) {
+      var j = null;
+      try { j = JSON.parse(txt); } catch (e) { throw aiErr('badjson', '返回不是 JSON', txt.slice(0, 200)); }
+      if (j && j.error) throw aiErr('http', (j.error && j.error.message) || '服务商返回错误');
+      var c = j && j.choices && j.choices[0];
+      var out = c && ((c.message && c.message.content) || (c.delta && c.delta.content));
+      if (!out) throw aiErr('empty', MSG.empty);
+      out = String(out);
+      if (allowDelta) { try { opts.onDelta(out, out); } catch (eD0) {} }
+      return out;
+    }
+    function readOwnStream(resp) {
+      var reader = resp.body.getReader();
+      var dec = new TextDecoder('utf-8');
+      var buf = '', out = '', done = false;
+      function emit(piece) { if (!piece) return; out += piece; try { opts.onDelta(piece, out); } catch (eD1) {} }
+      function finish() {
+        if (!out && buf.trim()) {
+          var tail = buf.trim();
+          if (tail.indexOf('data:') === 0) {
+            var d = tail.slice(5).trim();
+            if (d && d !== '[DONE]') {
+              try {
+                var o = JSON.parse(d), c = o && o.choices && o.choices[0];
+                var p = c && ((c.delta && c.delta.content) || (c.message && c.message.content) || '');
+                if (p) emit(String(p));
+              } catch (eT1) {}
+            }
+          } else if (tail.charAt(0) === '{') {
+            try {
+              var o2 = JSON.parse(tail), c2 = o2 && o2.choices && o2.choices[0];
+              var p2 = c2 && ((c2.message && c2.message.content) || (c2.delta && c2.delta.content) || '');
+              if (p2) emit(String(p2));
+            } catch (eT2) {}
+          }
+        }
+        try { if (reader.releaseLock) reader.releaseLock(); } catch (eT3) {}
+        if (!out) throw aiErr('empty', MSG.empty);
+        return out;
+      }
+      return (function step() {
+        return reader.read().then(function (rd) {
+          if (rd.done) return finish();
+          buf += dec.decode(rd.value, { stream: true });
+          var lines = buf.split(/\r?\n/);
+          buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line || line.charAt(0) === ':' || line.indexOf('data:') !== 0) continue;
+            var data = line.slice(5).trim();
+            if (data === '[DONE]') { done = true; break; }
+            var obj = null;
+            try { obj = JSON.parse(data); } catch (eL) { continue; }
+            if (obj && obj.error) throw aiErr('http', (obj.error && obj.error.message) || '服务商返回错误');
+            var ch = obj && obj.choices && obj.choices[0];
+            var piece = ch && ((ch.delta && ch.delta.content) || (ch.message && ch.message.content) || '');
+            if (piece) emit(String(piece));
+          }
+          if (done) return finish();
+          return step();
+        });
+      })();
+    }
+
     return fetch(send, {
       method: 'POST',
       headers: headers,
       body: JSON.stringify(body),
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
-      return r.text().then(function (txt) {
-        if (!r.ok) {
-          var st = r.status;
-          if (st === 401 || st === 403) throw aiErr('auth', MSG.auth, txt.slice(0, 200));
-          if (st === 429) throw aiErr('rate', MSG.rate, txt.slice(0, 200));
-          if (st >= 500) throw aiErr('server', MSG.server, txt.slice(0, 200));
-          throw aiErr('http', '服务商返回 ' + st, txt.slice(0, 200));
-        }
-        var j = null;
-        try { j = JSON.parse(txt); } catch (e) { throw aiErr('badjson', '返回不是 JSON', txt.slice(0, 200)); }
-        var c = j && j.choices && j.choices[0];
-        var out = c && c.message && c.message.content;
-        if (!out) throw aiErr('empty', MSG.empty);
-        return String(out);
-      });
+      if (!r.ok) {
+        return r.text().then(function (txt) { failByStatus(r.status, txt || ''); });
+      }
+      var ct = '';
+      try { ct = (r.headers && r.headers.get ? (r.headers.get('content-type') || '') : '').toLowerCase(); } catch (eH) {}
+      if (wantStream && ct.indexOf('text/event-stream') >= 0 && r.body && typeof r.body.getReader === 'function') {
+        return readOwnStream(r);
+      }
+      return r.text().then(function (txt) { return parseWhole(txt, wantStream); });
     }).catch(function (e) {
       if (e && e.code) throw e;
       if (e && e.name === 'AbortError') throw aiErr('timeout', MSG.timeout);
@@ -310,6 +376,7 @@
         if (!okList.length) throw aiErr('cloud', '当前没有可用的云端模型');
         var want = (opts.cloudModel || cfgCloudModel() || CLOUD_MODEL_PREF).trim();
         var m = okList.filter(function (x) { return x.id === want; })[0] || okList[0];
+        if (typeof opts.onModel === 'function') { try { opts.onModel(m.id, m.name || m.id); } catch (eM) {} }
         var msgs = messages.slice();
         if (!msgs.length || msgs[0].role !== 'system') {
           msgs.unshift({ role: 'system', content: 'You are a helpful assistant. Be concise and helpful.' });
@@ -338,7 +405,10 @@
                 }
                 var chunk = r.value;
                 var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
-                if (delta && delta.content) out += delta.content;
+                if (delta && delta.content) {
+                  out += delta.content;
+                  if (typeof opts.onDelta === 'function') { try { opts.onDelta(delta.content, out); } catch (eD) {} }
+                }
                 return step();
               });
             })();
