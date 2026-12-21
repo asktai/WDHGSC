@@ -1,5 +1,5 @@
 /* ============================================================
-   DnD · 拖拽上传公共小模块（文档合规审查助手）
+   DnD · 拖拽上传公共小模块（合同审查精灵）
    用法：DnDUpload.attach({ zone: 元素或元素数组, accept: '.docx,.txt,.md', onFile: function(file, info){}, onBad?: function(msg){} })
    行为：
      - 拖到 zone（或 dragenter 在 zone 上）→ 加 .dnd-hot 高亮

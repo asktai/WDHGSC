@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -27,7 +27,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF7F2">
-<title>享 · 分享 · 文档合规审查助手</title>
+<title>享 · 分享 · 合同审查精灵</title>
 <style>
   :root{
     --bg:#F7F4ED; --surface:#fff; --text:#2B333E; --text-2:#4A5563; --text-3:#6E7A88;
@@ -112,7 +112,7 @@
     .hitem .hb{width:100%}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270136">
 <script>
 /* 四套主题：尽早设 data-theme；链接带 &t=s|c|y（或 &theme=全名）时按链接主题落地并记本机 */
 (function(){
@@ -137,7 +137,7 @@
 <body>
 <div class="wrap">
   <h1>享 · 分享</h1>
-  <p class="lead">把文档合规审查助手递给下一个人。每份分享物固定装五件：<b>名</b>（文档合规审查助手AI合同）、<b>话</b>（下面的文案）、<b>链</b>、<b>码／图</b>（纯白底黑码、静区 ≥4 模块）、<b>签</b>（作者：胡皓 ｜ AI生成＋版本串）。账号、Key、审过的文档都不进分享。</p>
+  <p class="lead">把合同审查精灵递给下一个人。每份分享物固定装五件：<b>名</b>（合同审查精灵）、<b>话</b>（下面的文案）、<b>链</b>、<b>码／图</b>（纯白底黑码、静区 ≥4 模块）、<b>签</b>（作者：胡皓 ｜ AI生成＋版本串）。账号、Key、审过的文档都不进分享。</p>
 
   <!-- 一、分享的范围与内容 -->
   <div class="card">
@@ -176,7 +176,7 @@
     <p class="sub">四种规格，同一套内容；按当前主题配色现画，手机可长按保存。</p>
     <div class="chips" id="shSpecs"></div>
     <p class="hint">方图 1:1 适合九宫格／头像位；竖图 3:4 适合私聊与群发；长图 9:16 适合朋友圈满屏；A4 单按 A4 比例，可打印、可存 PDF。</p>
-    <div class="posterwrap"><img id="shPoster" alt="文档合规审查助手分享图"></div>
+    <div class="posterwrap"><img id="shPoster" alt="合同审查精灵分享图"></div>
     <div class="btn-row">
       <button class="ghost" id="shAgain" type="button">重新生成</button>
       <button class="primary" id="shDl" type="button">下载当前规格</button>
@@ -192,7 +192,7 @@
     <h2><span class="n">四</span>分享的形式 · 码</h2>
     <p class="sub">二维码卡：一码一卡，标题、码、域名、署名都在卡上。</p>
     <p class="hint" style="margin-top:0">码里就是上面「分享范围」选的那条链接；码本身纯白底黑码、四周留静区 ≥4 模块，离线生成，不联网。</p>
-    <div class="posterwrap"><img id="shQR" alt="文档合规审查助手二维码卡"></div>
+    <div class="posterwrap"><img id="shQR" alt="合同审查精灵二维码卡"></div>
     <div class="btn-row">
       <button class="primary" id="shQRDl" type="button">下载二维码卡</button>
     </div>
@@ -238,32 +238,32 @@
 </div>
 <div id="shToast" role="status" aria-live="polite"></div>
 
-<script src="../_shared/qrcode.js?v=20270115"></script>
-<script src="../_shared/share.js?v=20270115"></script>
-<script src="../_shared/tabs.js?v=20270115" data-tab="share"></script>
+<script src="../_shared/qrcode.js?v=20270136"></script>
+<script src="../_shared/share.js?v=20270136"></script>
+<script src="../_shared/tabs.js?v=20270136" data-tab="share"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
-  var APP_INFO = { web:'v2.0.9', core:'v3.70.0' };
-  var SITE_TITLE = '文档合规审查助手AI合同';
+  var APP_INFO = { web:'v2.1.20', core:'v3.71.0' };
+  var SITE_TITLE = '合同审查精灵';
 
   /* 分享范围：站一级（首页）＋ 页一级（各功能页）；txt 空＝用三条品牌文案 */
   var PAGES = [
     { id:'site',   name:'站 · 首页',   path:'',                              txt:'' },
-    { id:'review', name:'审 · 审合同', path:'app/contract-checkup/index.html', txt:'审合同先别急着签：文档合规审查助手「审合同」按 159 条通用规则＋10 个行业库逐条过，风险分三色，每条给依据和改法。' },
-    { id:'draft',  name:'写 · 写合同', path:'app/draft/index.html',           txt:'不知道合同怎么写？文档合规审查助手「写合同」按六类骨架填要素出草案，缺什么标什么，不编金额和当事人。' },
-    { id:'ai',     name:'问 · 问AI',   path:'app/ai/index.html',              txt:'合同条款拿不准？文档合规审查助手「问AI」：直接问法律、合同问题，也能把审查结果拿去逐条解释、提改法、另提疑点。' },
-    { id:'compare',name:'比 · 比对',   path:'app/compare/index.html',         txt:'两份合同改了什么？文档合规审查助手「比对」：逐条标新增、删除、修改，还能按蓝本一键校稿，报告可导 Word／PDF／Excel。' },
-    { id:'read',   name:'读 · 读文档', path:'app/read/index.html',            txt:'长文档看不完？文档合规审查助手「读文档」：分段精读，把关键条款和风险点拎出来。' },
-    { id:'desens', name:'脱 · 脱敏',   path:'app/desensitize/index.html',     txt:'文档要外发先脱敏：文档合规审查助手「脱敏」纯本地替换姓名、公司、金额、证件号等，正文不出本机。' },
-    { id:'law',    name:'法 · 查法规', path:'app/law-search/index.html',     txt:'找法条不用翻半天：文档合规审查助手「查法规」内置 27 部法 1442 条原文，本地检索，一句话问按相关度给条文。' },
-    { id:'calc',   name:'算 · 算金额', path:'app/legal-calc/index.html',      txt:'诉讼费、利息、违约金、工伤赔偿…文档合规审查助手「算金额」45 个计算项在线算，结果可组装成报告。' },
-    { id:'dl',     name:'下 · 下载页', path:'dl.html',                        txt:'想把审查助手装进 WorkBuddy？文档合规审查助手下载页：技能包 .skill／.zip 与通用版，三件同源，装好说「审查这份合同」就能用。' }
+    { id:'review', name:'审 · 审合同', path:'app/contract-checkup/index.html', txt:'审合同先别急着签：合同审查精灵「审合同」按 159 条通用规则＋10 个行业库逐条过，风险分三色，每条给依据和改法。' },
+    { id:'draft',  name:'写 · 写合同', path:'app/draft/index.html',           txt:'不知道合同怎么写？合同审查精灵「写合同」按六类骨架填要素出草案，缺什么标什么，不编金额和当事人。' },
+    { id:'ai',     name:'问 · 问AI',   path:'app/ai/index.html',              txt:'合同条款拿不准？合同审查精灵「问AI」：直接问法律、合同问题，也能把审查结果拿去逐条解释、提改法、另提疑点。' },
+    { id:'compare',name:'比 · 比对',   path:'app/compare/index.html',         txt:'两份合同改了什么？合同审查精灵「比对」：逐条标新增、删除、修改，还能按蓝本一键校稿，报告可导 Word／PDF／Excel。' },
+    { id:'read',   name:'读 · 读文档', path:'app/read/index.html',            txt:'长文档看不完？合同审查精灵「读文档」：分段精读，把关键条款和风险点拎出来。' },
+    { id:'desens', name:'脱 · 脱敏',   path:'app/desensitize/index.html',     txt:'文档要外发先脱敏：合同审查精灵「脱敏」纯本地替换姓名、公司、金额、证件号等，正文不出本机。' },
+    { id:'law',    name:'法 · 查法规', path:'app/law-search/index.html',     txt:'找法条不用翻半天：合同审查精灵「查法规」内置 27 部法 1442 条原文，本地检索，一句话问按相关度给条文。' },
+    { id:'calc',   name:'算 · 算金额', path:'app/legal-calc/index.html',      txt:'诉讼费、利息、违约金、工伤赔偿…合同审查精灵「算金额」45 个计算项在线算，结果可组装成报告。' },
+    { id:'dl',     name:'下 · 下载页', path:'dl.html',                        txt:'想把审查助手装进 WorkBuddy？合同审查精灵下载页：技能包 .skill／.zip 与通用版，三件同源，装好说「审查这份合同」就能用。' }
   ];
   var TEXTS = [
-    '合同里的坑，逐条摊开给你看。文档合规审查助手：审合同、写合同、查法规、算金额、问 AI，一个网页就能用。',
-    '不装软件，不怕正文外传。文档合规审查助手：规则在本地跑，正文不出本机；逐条给依据、给改法，签不签仍由你判断。',
-    '审合同，先看依据再谈判断。文档合规审查助手AI合同：159 条通用规则＋10 个行业库，风险三色分级，每条都告诉你为什么、怎么改。'
+    '合同里的坑，逐条摊开给你看。合同审查精灵：审合同、写合同、查法规、算金额、问 AI，一个网页就能用。',
+    '不装软件，不怕正文外传。合同审查精灵：规则在本地跑，正文不出本机；逐条给依据、给改法，签不签仍由你判断。',
+    '审合同，先看依据再谈判断。合同审查精灵：159 条通用规则＋10 个行业库，风险三色分级，每条都告诉你为什么、怎么改。'
   ];
   var SH_PAGE = 'site', SH_TXT = 0, SH_SPEC = 'card';
 

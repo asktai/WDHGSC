@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -26,7 +26,7 @@
 <!-- dcr-cache-guard:end -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>文档合规审查助手AI合同 · 逐项自查</title>
+<title>合同审查精灵 · 逐项自查</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
   :root{
@@ -295,6 +295,17 @@
   .badge.aibadge{background:#fffbeb;border-color:#fcd34d;color:#92400e;cursor:pointer;font:inherit;
                  font-size:11px;font-weight:400;padding:2px 9px;border-radius:999px;border-style:solid;border-width:1px}
   .badge.aibadge:hover{background:#fef3c7;border-color:#f59e0b}
+  /* 主 tab：审合同 / 审文档 */
+  .maintabs{display:inline-flex;gap:4px;margin:2px 0 10px;padding:3px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface)}
+  .maintabs .mt{appearance:none;border:0;background:transparent;color:var(--text-2);font-size:13px;font-weight:500;padding:5px 16px;border-radius:6px;cursor:pointer;font-family:inherit}
+  .maintabs .mt:hover{color:var(--primary)}
+  .maintabs .mt.on{background:var(--primary);color:#fff;font-weight:600}
+  /* 二级 tab：审文档下「法律文书 / 通用文档」 */
+  .subtabs{display:inline-flex;gap:3px;margin:0 0 10px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+  .subtabs .st{appearance:none;border:0;background:transparent;color:var(--text-2);font-size:12.5px;font-weight:500;padding:4px 13px;border-radius:5px;cursor:pointer;font-family:inherit}
+  .subtabs .st:hover{color:var(--primary)}
+  .subtabs .st.on{background:var(--primary-line);color:var(--primary);font-weight:600}
+  .subtabs[hidden]{display:none}
   main{margin-top:20px}
   .grid{gap:18px}
   .panel{
@@ -352,7 +363,7 @@
 .dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
 .dnd-hot textarea{background:var(--surface) !important}
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270136">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -370,26 +381,32 @@
   });
 })();
 </script>
-<script src="../_shared/dnd.js?v=20270115"></script>
+<script src="../_shared/dnd.js?v=20270136"></script>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>合同逐项审查<span class="badge" id="cloudBadge">正文不出本机</span><button type="button" class="badge aibadge" id="badgeAI" title="问AI已独立成页：摘要、逐条解释、改法、疑点都在那一页，需自备模型 key">问AI在独立页 →</button></h1>
-    <p class="sub">三层规则库共 143 条：<b>通用层</b> 71 条永远生效；<b>行业层</b> 10 个库 72 条按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）；<b>私有层</b>放你自己的内控口径。不匹配的整库不加载，行业项不占报告篇幅。<b>不开 AI 时，合同正文只在你的浏览器里处理，一个字都不上传</b>；上云的只有「审了几份、各风险各几项」这类数字。开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费，也拿不到你的 key。</p>
+    <h1>逐项审查<span class="badge" id="cloudBadge">正文不出本机</span><button type="button" class="badge aibadge" id="badgeAI" title="AI 增强版：联网并配置你自己的模型 API 后可用，摘要、逐条解释、改法、疑点都在问AI独立页">AI增强版 · 需要联网和配置API →</button></h1>
+    <div class="maintabs" id="mainTabs">
+      <button type="button" class="mt on" data-mt="contract">审合同</button>
+      <button type="button" class="mt" data-mt="legal">审法律文书</button>
+      <button type="button" class="mt" data-mt="general">审文档</button>
+    </div>
+    <p class="sub" id="pageSub">三层规则库共 143 条：<b>通用层</b> 71 条永远生效；<b>行业层</b> 10 个库 72 条按合同自动勾选（食品、医药、医疗卫生、人力资源、制造业、新能源、新零售、建筑地产、新媒体、金融借贷）；<b>私有层</b>放你自己的内控口径。不匹配的整库不加载，行业项不占报告篇幅。<b>不开 AI 时，合同正文只在你的浏览器里处理，一个字都不上传</b>；上云的只有「审了几份、各风险各几项」这类数字。开了 AI，正文只发往你自己填的那家服务商——作者不中转、不收费，也拿不到你的 key。</p>
   </div>
 </header>
 
 <main class="wrap">
   <div class="grid">
     <section class="panel">
-      <h2>① 放合同进来 <span class="n">粘贴文本，或上传 / 拖入 .docx</span></h2>
+      <h2>① 放文书进来 <span class="n" id="step1n">粘贴文本，或上传 / 拖入 .docx</span></h2>
       <textarea id="ta" placeholder="把合同正文粘贴到这里……&#10;&#10;也可以直接上传 .docx 文件，或把 .docx / .txt 拖进来（只读正文，格式不保留）。"></textarea>
       <div class="row">
         <label class="file" id="fileLabel">上传 .docx<input type="file" id="file" accept=".docx,.txt,.md"></label>
         <button id="btnRun" class="primary">快速审</button>
         <button id="btnStd">标准审</button>
         <button id="btnAIUp" title="在标准审基础上用 AI 参与（摘要/逐条解释/改法/疑点）——默认云模型免登录（每天 3 次），也可自带 Key">AI 增强审 ✦</button>
+        <button id="btnAIDeep" title="通用文档深度审：政治性、逻辑、事实、舆情、合规深度判断。正文只发往你自己配置的服务商，作者不中转" style="display:none">AI 深度审 ✦</button>
         <button id="btnSample">样例：租赁</button>
         <button id="btnSample2">样例：食品</button>
         <button id="btnClear">清空</button>
@@ -426,6 +443,11 @@
     <section class="panel" id="resultPanel">
       <h2>② 审查结果 <span class="n" id="countLabel"></span></h2>
       <div id="result"><div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div></div>
+      <div class="posteracts" id="posterActs" hidden style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btnPosterV">存竖版海报图+主页二维码图</button>
+        <button type="button" id="btnPosterH">存横版海报图+主页二维码图</button>
+        <span style="font-size:12px;color:var(--text-3);align-self:center">图含抬头标题、风险摘要与主页二维码，本地生成不上传</span>
+      </div>
       <div class="cloudsave" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px">
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button id="btnCloudSave" disabled>存到云端（需登录）</button>
@@ -472,9 +494,13 @@
   </footer>
 </main>
 
-<script src="../_shared/cloud.js?v=20270115"></script>
-<script src="rules.js?v=20270115"></script>
-<script src="ai.js?v=20270115"></script>
+<script src="../_shared/cloud.js?v=20270136"></script>
+<script src="../_shared/share.js?v=20270136"></script>
+<script src="../_shared/deliverable-poster.js?v=20270136"></script>
+<script src="rules.js?v=20270136"></script>
+<script src="doc-review-rules.js?v=20270136"></script>
+<script src="general-doc-rules.js?v=20270136"></script>
+<script src="ai.js?v=20270136"></script>
 <script>
 (function(){
   'use strict';
@@ -552,6 +578,7 @@
   /* ---------- 渲染 ---------- */
   var LV_NAME = {high:'高', mid:'中', low:'低', info:'提示'};
   var SHOW_ALL = false, LAST = null;
+  var ACTIVE_TAB = 'contract';   /* contract = 审合同（143 条三层规则）｜ legal = 审法律文书（28 条）｜ general = 审文档（30 条，6 组维度） */
 
   var MARK = {high:'★★★', mid:'★★', low:'★', info:'提示'};
   /* 让步档：按 core/04 的口径，默认一律「有条件让」；只有 A1–A5 法定强制落「不可让」 */
@@ -608,10 +635,22 @@
     qs.push('from=aiup');
     location.href = '../ai/index.html' + (qs.length ? ('?' + qs.join('&')) : '');
   }
+  /* 通用文档「AI 深度审」：跳问AI页，带 from=gendoc，让那边用文档审查提示词。
+     正文已由 render() 存进本机快照，AI 页读同一份；不额外搬运。 */
+  function goAIDeep(e){
+    if (e) e.preventDefault();
+    var sc = ''; try { sc = new URLSearchParams(location.search).get('sharecode') || ''; } catch (err) {}
+    var qs = [];
+    if (sc) qs.push('sharecode=' + encodeURIComponent(sc));
+    qs.push('from=gendoc');
+    location.href = '../ai/index.html' + (qs.length ? ('?' + qs.join('&')) : '');
+  }
   var _toAI = $('#btnToAI');
   if (_toAI) _toAI.addEventListener('click', goAI);
   var _btnAIUp = $('#btnAIUp');
   if (_btnAIUp) _btnAIUp.addEventListener('click', goAI);
+  var _btnAIDeep = $('#btnAIDeep');
+  if (_btnAIDeep) _btnAIDeep.addEventListener('click', goAIDeep);
   var _badgeAI = $('#badgeAI');
   if (_badgeAI) _badgeAI.addEventListener('click', goAI);
 
@@ -700,7 +739,8 @@
     var tail = [];
     if (naInd) tail.push('行业项 ' + naInd + ' 项未启用');
     if (naCov) tail.push(naCov + ' 项被私库覆盖');
-    if (na - naInd - naCov > 0) tail.push((na - naInd - naCov) + ' 项该合同不涉及');
+    var naWord = ACTIVE_TAB === 'general' ? '文档类型' : (ACTIVE_TAB === 'legal' ? '文书类型' : '合同');
+    if (na - naInd - naCov > 0) tail.push((na - naInd - naCov) + ' 项该' + naWord + '不涉及');
     $('#countLabel').textContent = '适用 ' + app.length + ' / ' + rs.length + ' 项 · 通用 '
       + byLayer.general + ' · 行业 ' + byLayer.industry + ' · 私有 ' + byLayer.private
       + (tail.length ? ' · ' + tail.join(' · ') : '');
@@ -751,6 +791,9 @@
      * 存快照失败不影响审查——try 包住，存储满／隐私模式都不会让结果出不来。 */
     saveSnapshot(res, ta.value.trim());
     enableCloudSave(res, ta.value.trim());
+    /* 交付成果出图：审合同页按钮区随结果出现 */
+    var pa = document.getElementById('posterActs');
+    if (pa) pa.hidden = false;
     var tgl = document.getElementById('showAll');
     if (tgl) tgl.addEventListener('change', function(){ SHOW_ALL = this.checked; if (LAST) render(LAST, true); });
     if (!noScroll && window.innerWidth < 940) $('#resultPanel').scrollIntoView({behavior:'smooth', block:'start'});
@@ -861,6 +904,30 @@
     refreshCloudSaveBtn(res);
   }
   var LAST_TXT = '';
+
+  /* 交付成果出图：审合同页把命中风险项整理成海报正文 */
+  function reportBodyForPoster(){
+    if (!LAST) return '（暂无审查结果）';
+    var hits = (LAST.results || []).filter(function(x){ return x.hit && !x.mergedAway && !x.na; });
+    if (!hits.length) return '本次审查未命中风险项。';
+    var rank = {high:0, mid:1, low:2, info:3};
+    hits.sort(function(a,b){ return (rank[a.level]==null?9:rank[a.level]) - (rank[b.level]==null?9:rank[b.level]); });
+    var L = [];
+    hits.slice(0, 12).forEach(function(x){
+      var lv = LV_NAME[x.level] || '提示';
+      L.push('【' + lv + '】' + (x.name || '检查项') + '：' + (x.why || x.advice || x.legal || '').replace(/\s+/g,' ').slice(0, 80));
+    });
+    return L.join('\n');
+  }
+  (function bindPoster(){
+    function opts(){
+      var kind = ACTIVE_TAB === 'general' ? '文档审查' : (ACTIVE_TAB === 'legal' ? '文书审查' : '合同审查');
+      return { title: (LAST_TXT || '').trim().split('\n')[0].slice(0, 40) || '审查成果', kind: kind, body: reportBodyForPoster(), subline: '' };
+    }
+    var bv = document.getElementById('btnPosterV'), bh = document.getElementById('btnPosterH');
+    if (bv) bv.addEventListener('click', function(){ if (LAST && window.DeliverablePoster) DeliverablePoster.saveVertical(opts()); });
+    if (bh) bh.addEventListener('click', function(){ if (LAST && window.DeliverablePoster) DeliverablePoster.saveHorizontal(opts()); });
+  })();
   function buildArchive(res, text){
     var c = { high:0, mid:0, low:0, info:0, soft:0 };
     (res.results || []).forEach(function(x){ if (x.hit && !x.mergedAway) { if (x.soft) c.soft++; else c[x.level] = (c[x.level]||0)+1; } });
@@ -1045,7 +1112,7 @@
   function escMd(x){ return String(x == null ? '' : x).replace(/\|/g, '\\|'); }
 
   function privToMd(){
-    var L = ['# 私有库 · 内控规则（文档合规审查助手AI合同网页版导出）', '',
+    var L = ['# 私有库 · 内控规则（合同审查精灵网页版导出）', '',
       '> 触发条件写法：含:A｜B；不含:C。评级 ★★★/★★/★ 对应高/中/低。来源列写「覆盖:<库内ID>」表示压制该库规则。', '',
       '| ID | 触发条件 | 评级 | 我方标准立场 | 标准话术 | 来源 |', '|---|---|---|---|---|---|'];
     PRIV.forEach(function(p){
@@ -1095,20 +1162,32 @@
 
   function runCheck(){
     var text = ta.value.trim();
-    if(text.length < 40){ status.textContent = '文本太短（不足 40 字），先放完整一点的合同。'; return; }
-    if(!LAWS_READY){ status.textContent = '法条库还在加载，稍等一秒再点。'; loadLaws(); return; }
+    var isDoc = ACTIVE_TAB !== 'contract';
+    if(text.length < 40){ status.textContent = '文本太短（不足 40 字），先放完整一点的' + (ACTIVE_TAB === 'general' ? '文档' : (isDoc ? '文书' : '合同')) + '。'; return; }
+    if(!isDoc && !LAWS_READY){ status.textContent = '法条库还在加载，稍等一秒再点。'; loadLaws(); return; }
     $('#btnRun').disabled = true;
     status.textContent = '正在逐项检查……';
     setTimeout(function(){
       try{
-        if (!IND_TOUCHED) ACTIVE_IND = detectInd(text);
-        paintLibPicker();
-        var t0 = performance.now();
-        var res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: PRIV });
+        var t0 = performance.now(), res;
+        if (isDoc) {
+          res = ACTIVE_TAB === 'general'
+            ? GeneralDocRules.run(text, LAWS, {})
+            : DocReviewRules.run(text, LAWS, {});
+        } else {
+          if (!IND_TOUCHED) ACTIVE_IND = detectInd(text);
+          paintLibPicker();
+          res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: PRIV });
+        }
         render(res);
         var ms = Math.max(1, Math.round(performance.now() - t0));
-        status.textContent = '检查完成：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。';
-        pushStats(res, ms);
+        status.textContent = '检查完成：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。'
+          + (isDoc ? '（识别为' + (res.kindName || '通用文书') + '）' : '');
+        if (ACTIVE_TAB === 'general') {
+          var _soft = res.results.filter(function(z){ return z.hit && z.soft; }).length;
+          if (_soft) status.textContent += ' 其中 ' + _soft + ' 项需 AI 深度审（正文只发你自己的服务商）。';
+        }
+        if (!isDoc) pushStats(res, ms);
       }catch(e){
         status.textContent = '检查出错：' + e.message;
         console.error(e);
@@ -1340,19 +1419,35 @@
   $('#btnClear').addEventListener('click', function(){
     ta.value = '';
     clearSnapshot();
-    $('#result').innerHTML = '<div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div>';
+    $('#result').innerHTML = '<div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div>'; var _pa=document.getElementById('posterActs'); if(_pa)_pa.hidden=true;
     $('#countLabel').textContent = '';
     status.textContent = '已清空。全文只在浏览器内存里，关掉页面即消失。';
   });
 
   $('#btnSample').addEventListener('click', function(){
-    ta.value = SAMPLE_RENT;
-    status.textContent = '已载入租赁样例（故意埋了十几处问题）。点「开始审查」。';
+    if (ACTIVE_TAB === 'general') {
+      ta.value = SAMPLE_GEN_NOTICE;
+      status.textContent = '已载入内部通知样例（埋了极限词、序号混用、笼统引用等）。点「快速审」。';
+    } else if (ACTIVE_TAB === 'legal') {
+      ta.value = SAMPLE_QSZ;
+      status.textContent = '已载入起诉状样例（故意缺要素、诉求空泛）。点「快速审」。';
+    } else {
+      ta.value = SAMPLE_RENT;
+      status.textContent = '已载入租赁样例（故意埋了十几处问题）。点「开始审查」。';
+    }
   });
 
   $('#btnSample2').addEventListener('click', function(){
-    ta.value = SAMPLE_FOOD;
-    status.textContent = '已载入食品采购样例（定金超限、治疗宣称、背靠背付款）。点「开始审查」。';
+    if (ACTIVE_TAB === 'general') {
+      ta.value = SAMPLE_GEN_COMM;
+      status.textContent = '已载入宣传通稿样例（极限词、绝对化承诺、无源数据）。点「快速审」。';
+    } else if (ACTIVE_TAB === 'legal') {
+      ta.value = SAMPLE_LSH;
+      status.textContent = '已载入律师函样例（缺期限、绝对化承诺）。点「快速审」。';
+    } else {
+      ta.value = SAMPLE_FOOD;
+      status.textContent = '已载入食品采购样例（定金超限、治疗宣称、背靠背付款）。点「开始审查」。';
+    }
   });
 
   /* ---------- 样例一：房屋租赁（通用项为主） ---------- */
@@ -1413,6 +1508,133 @@
 '签订日期：2026 年 3 月 1 日'
   ].join('\n');
 
+  /* ---------- 法律文书样例（审文档 tab） ---------- */
+  var SAMPLE_QSZ = [
+'民事起诉状',
+'',
+'原告：李明，男，住某市某区某路 5 号。',
+'被告：某某贸易有限公司，住所地某市某区工业园 8 号。',
+'',
+'诉讼请求：',
+'1. 请求法院依法判决被告支付拖欠的货款。',
+'2. 本案诉讼费用由被告承担。',
+'',
+'事实与理由：',
+'原、被告于 2025 年 10 月签订供货合同，原告已按约交付货物，但被告至今未付清货款。原告多次催要未果。',
+'',
+'此致',
+'某某人民法院',
+'',
+'具状人：李明',
+'2026 年 3 月 15 日'
+  ].join('\n');
+
+  var SAMPLE_LSH = [
+'律师函',
+'',
+'致：某某贸易有限公司',
+'',
+'本律师受李明委托，就贵司拖欠货款事宜致函如下：',
+'',
+'根据贵司与委托人于 2025 年 10 月签订的供货合同，贵司应于收货后 30 日内付清货款，但贵司至今未付。',
+'依据相关法律规定，贵司已构成违约。',
+'',
+'请贵司尽快支付欠款。如不支付，本律师将依法追究贵司的一切法律责任，贵司必然败诉。',
+'',
+'某某律师事务所',
+'承办律师：王律师',
+'2026 年 3 月 20 日'
+  ].join('\n');
+
+  /* ---------- 通用文档样例：内部通知 / 对外宣传稿（故意埋错） ---------- */
+  var SAMPLE_GEN_NOTICE = [
+'关于2026年春季安全生产工作的通知',
+'',
+'各部门、各分公司：',
+'为切实做好安全生产工作，现将有关事项通知如下。',
+'',
+'一、总体要求',
+'各单位要高度重视，截止3月底前完成隐患排查，100%消除所有风险。',
+'',
+'（一）加强领导。1. 明确责任，落实到人。',
+'根据相关规定的要求，请于近日上报整改方案。',
+'',
+'二、工作安排',
+'详见附件。',
+'',
+'某某公司',
+'2026年3月1日'
+  ].join('\n');
+
+  var SAMPLE_GEN_COMM = [
+'关于新品发布的宣传通稿',
+'',
+'我公司隆重推出最新产品，这是国家级顶尖技术，市场第一品牌，保证100%成功、永久有效。',
+'据统计数据显示增长迅猛，深受用户好评。',
+'近期将面向全国推广，欢迎咨询。',
+'',
+'2026年3月'
+  ].join('\n');
+
+  /* ---------- 三个并列主 tab：审合同 / 审法律文书 / 审文档 ---------- */
+  var SUB_CONTRACT = $('#pageSub').innerHTML;
+  var SUB_DOC_GENERAL = '审除合同、法律文书之外的文档：<b>政治安全</b>（涉密、隐私、导向）、<b>合规</b>（极限词、违规宣称）、'
+    + '<b>事实数据</b>（数字金额、计量单位、来源）、<b>逻辑结构</b>（标题、序号、附件）、<b>文字格式</b>（错别字、标点）、'
+    + '<b>管理信息</b>（版本、署名）。自动识别内部文书/对外传播/研究材料/其他常见四类。表层硬伤本地查，正文不出本机；'
+    + '政治性、逻辑、事实、舆情等深度项走「AI 深度审」，正文只发往你自己配置的服务商，作者不中转。';
+  var SUB_DOC_LEGAL = '按法律文书的写法逐项检查：<b>要素齐全</b>（当事人信息、诉讼请求/答辩请求、事实与理由、落款）、'
+    + '<b>诉求明确</b>（请求具体到金额与行为）、<b>法条引用</b>（具体到条号、核对现行有效）、'
+    + '<b>格式规范</b>（受诉法院、署名、期限）。支持起诉状、答辩状、律师函、法律意见书；自动识别文书类型。'
+    + '<b>全文只在你的浏览器里处理，一个字都不上传</b>。';
+
+  function applyMainTab(t){
+    ACTIVE_TAB = t;
+    var isContract = (t === 'contract');
+    var isLegal = (t === 'legal');
+    var isGeneral = (t === 'general');
+    document.querySelectorAll('#mainTabs .mt').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-mt') === t);
+    });
+    /* 合同专属控件：只有审合同显示；「AI 深度审」只有审文档显示 */
+    ['#stdPanel','.libs','#privPanel','#btnStd','#btnAIUp','#cloudBadge','#badgeAI'].forEach(function(sel){
+      var el = document.querySelector(sel); if (el) el.style.display = isContract ? '' : 'none';
+    });
+    var bd = document.getElementById('btnAIDeep'); if (bd) bd.style.display = isGeneral ? '' : 'none';
+    var rs = document.getElementById('ruleStat');
+    if (isContract) {
+      $('#pageSub').innerHTML = SUB_CONTRACT;
+      $('#step1n').textContent = '粘贴文本，或上传 / 拖入 .docx';
+      $('#ta').placeholder = '把合同正文粘贴到这里……\n\n也可以直接上传 .docx 文件，或把 .docx / .txt 拖进来（只读正文，格式不保留）。';
+      $('#btnSample').textContent = '样例：租赁';
+      $('#btnSample2').textContent = '样例：食品';
+      if (rs) rs.textContent = TijianRules.RULES.length + IND_TOTAL;
+      $('#result').innerHTML = '<div class="empty">还没有结果。放好合同，点「快速审」。</div>'; var _pa=document.getElementById('posterActs'); if(_pa)_pa.hidden=true;
+      status.textContent = '审合同模式：三层规则库共 143 条。';
+    } else if (isLegal) {
+      $('#pageSub').innerHTML = SUB_DOC_LEGAL;
+      $('#step1n').textContent = '粘贴文书，或上传 / 拖入 .docx';
+      $('#ta').placeholder = '把法律文书正文粘贴到这里……\n\n支持起诉状、答辩状、律师函、法律意见书；也可上传 .docx / .txt。';
+      $('#btnSample').textContent = '样例：起诉状';
+      $('#btnSample2').textContent = '样例：律师函';
+      if (rs) rs.textContent = DocReviewRules.RULES.length;
+      $('#result').innerHTML = '<div class="empty">还没有结果。放好文书，点「快速审」。</div>'; var _pa=document.getElementById('posterActs'); if(_pa)_pa.hidden=true;
+      status.textContent = '审法律文书模式：' + DocReviewRules.RULES.length + ' 条规则，正文不出本机。';
+    } else {
+      $('#pageSub').innerHTML = SUB_DOC_GENERAL;
+      $('#step1n').textContent = '粘贴文档，或上传 / 拖入 .docx';
+      $('#ta').placeholder = '把文档正文粘贴到这里……\n\n通知/报告/方案/总结、宣传稿/公众号、研究报告/白皮书、说明书/规程/纪要等；也可上传 .docx / .txt。自动识别类型。';
+      $('#btnSample').textContent = '样例：通知';
+      $('#btnSample2').textContent = '样例：宣传稿';
+      if (rs) rs.textContent = GeneralDocRules.RULES.length;
+      $('#result').innerHTML = '<div class="empty">还没有结果。放好文档，点「快速审」。</div>'; var _pa=document.getElementById('posterActs'); if(_pa)_pa.hidden=true;
+      status.textContent = '审文档模式：' + GeneralDocRules.RULES.length + ' 项本地规则；深度项可点「AI 深度审」。';
+    }
+    $('#countLabel').textContent = '';
+  }
+  document.querySelectorAll('#mainTabs .mt').forEach(function(b){
+    b.addEventListener('click', function(){ applyMainTab(this.getAttribute('data-mt')); });
+  });
+
   loadPriv();
   paintPriv();
   ACTIVE_IND = detectInd(ta.value);
@@ -1445,6 +1667,6 @@ document.addEventListener('click', function(e){
   }
 });
 </script>
-<script src="../_shared/tabs.js?v=20270115" data-tab="review"></script>
+<script src="../_shared/tabs.js?v=20270136" data-tab="review"></script>
 </body>
 </html>

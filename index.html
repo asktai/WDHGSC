@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='app/_shared/sitever.json?t='+Date.now();
@@ -27,7 +27,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF7F2">
-<title>文档合规审查助手AI合同 · 关于</title>
+<title>合同审查精灵 · 关于</title>
 <style>
 :root{
   --bg:#EEF7F2;      /* 月白 */
@@ -227,6 +227,9 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .ksshr-btns button.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
 .ksshr-note{margin:9px 0 0;font-size:11px;color:var(--ink-3);line-height:1.6}
 .ksshr-note b{color:var(--ink-2)}
+.ksshr-sub{margin:14px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);display:flex;align-items:baseline;gap:8px}
+.ksshr-sub b{font-size:14px;letter-spacing:.02em}
+.ksshr-sub span{font-size:12px;color:var(--ink-3)}
 .kssh-mask{position:fixed;inset:0;z-index:130;background:rgba(10,25,20,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px;padding-top:max(14px,env(safe-area-inset-top,0px));box-sizing:border-box;overflow:auto}
 .kssh-mask[hidden]{display:none}
 .kssh-sheet{width:min(560px,100%);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper);border-radius:16px;padding:14px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.3);box-sizing:border-box;color:var(--ink);font-size:14px;line-height:1.6}
@@ -275,7 +278,7 @@ html[data-theme="yelan"] .kssh-copybox{background:#0E1C30;color:#D6E4F5}
 .kssh-modal .box button{appearance:none;border:0;background:var(--pri);color:var(--on-pri);font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:9px;cursor:pointer}
 .fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
-<link rel="stylesheet" href="./app/_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="./app/_shared/theme.css?v=20270136">
 <script>
 /* 四套主题（关于页）：读本机 dcr.theme → data-theme；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -307,9 +310,9 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="seal">合</span><span>文档合规审查助手</span></div>
+  <div class="brand"><span class="seal">合</span><span>合同审查精灵</span></div>
   <div class="topright">
-    <span class="ver">v2.0.9</span>
+    <span class="ver">v2.1.20</span>
     <button class="who" id="homeShareBtn" type="button" title="分享给朋友" data-go="share">享</button>
     <div class="morewrap">
       <button class="who" id="themeBtn" type="button" title="切主题">主题</button>
@@ -333,7 +336,7 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <div class="kssh-mask" id="ksShareMask" hidden>
   <div class="kssh-sheet" role="dialog" aria-modal="true" aria-labelledby="ksShTtl">
     <div class="kssh-head">
-      <b id="ksShTtl">🌱 分享文档合规审查助手 · 物料工坊</b>
+      <b id="ksShTtl">🌱 分享合同审查精灵 · 物料工坊</b>
       <button type="button" class="kssh-x" id="ksShareX" aria-label="关闭">✕</button>
     </div>
     <div class="kssh-tabs" role="tablist">
@@ -391,26 +394,26 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
       <p class="kssh-tip">同一批事实、四种口气：<b>A 说明书式</b>给认真的人查 · <b>B 叙述式</b>首发主推 · <b>C 夸张式</b>末格自我收敛 · <b>D 短句式</b>随时群发。发布顺序：先 B → 3 天后 A → 1 周后 C，D 随时；换色区分批次，不换内容。</p>
     </div>
     <div class="kssh-pane" data-pane="pack" hidden>
-      <p class="kssh-packlead">把「文档合规审查助手AI合同」技能包装进 WorkBuddy：说「审查这份合同」「逐条解释」「批量校稿」就能用；不会用还能直接问 AI。</p>
+      <p class="kssh-packlead">把「合同审查精灵」技能包装进 WorkBuddy：说「审查这份合同」「逐条解释」「批量校稿」就能用；不会用还能直接问 AI。</p>
       <div class="kssh-acts"><button type="button" class="kssh-btn pri" id="ksShZip">⬇️ 下载技能包 zip</button></div>
       <ol class="kssh-steps">
         <li>点上面按钮下载 zip（与技能源码同版）。</li>
-        <li>解压得到「文档合规审查助手AI合同」文件夹。</li>
+        <li>解压得到「合同审查精灵」文件夹。</li>
         <li>整个文件夹放进 <code>~/.workbuddy/skills/</code>（Windows：<code>C:/Users/&lt;你&gt;/.workbuddy/skills/</code>）。</li>
         <li>在 WorkBuddy 里说「审查这份合同」就能触发。</li>
       </ol>
-      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.0.9</span>（内核 v3.70.0）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
+      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.1.20</span>（内核 v3.71.0）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
     </div>
   </div>
 </div>
 
-<script src="./app/_shared/tabs.js?v=20270115" data-tab="__config__"></script>
-<script src="./app/_shared/cloud.js?v=20270115"></script>
+<script src="./app/_shared/tabs.js?v=20270136" data-tab="__config__"></script>
+<script src="./app/_shared/cloud.js?v=20270136"></script>
 <script>
 /* ===== 数据 ===== */
 /* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
    version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
-var APP_INFO = { version: 'v2.0.9', date: '2026-12-20', name: '文档合规审查助手AI合同', core: 'v3.70.0' };
+var APP_INFO = { version: 'v2.1.20', date: '2026-12-21', name: '合同审查精灵', core: 'v3.71.0' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -458,7 +461,7 @@ function renderAbout(){
     '<div style="display:flex;gap:12px;align-items:center">' +
       '<span class="seal" style="width:40px;height:40px;border-radius:12px;font-size:17px;flex:0 0 auto">合</span>' +
       '<div style="min-width:0">' +
-        '<b style="font-size:15.5px">文档合规审查助手AI合同</b>' +
+        '<b style="font-size:15.5px">合同审查精灵</b>' +
         '<div class="hint" style="margin:1px 0 0">逐条审查 · 风险三色分级 · 批量校稿 · 写合同 · 查法规 · 算金额</div>' +
         '<div class="hint" style="margin:3px 0 0">网页版 '+esc(APP_INFO.version)+' ｜ 基于内核 '+esc(APP_INFO.core)+' ｜ '+esc(APP_INFO.date)+'</div>' +
       '</div>' +
@@ -490,7 +493,7 @@ function renderAbout(){
     '<div class="ksshr">' +
       '<div class="ksshr-qr" id="ksShareQR" aria-label="网页版二维码"></div>' +
       '<div class="ksshr-info">' +
-        '<b>文档合规审查助手AI合同 · 技能包 '+esc(APP_INFO.version)+'</b>' +
+        '<b>合同审查精灵 · 技能包 '+esc(APP_INFO.version)+'</b>' +
         '<p>把技能装进 WorkBuddy：说「审查这份合同」「逐条解释」「批量校稿」就能用；不会用还能直接问 AI（违约金、管辖、时效、条款风险，直接说人话）。</p>' +
       '</div>' +
     '</div>' +
@@ -505,12 +508,9 @@ function renderAbout(){
       '<button type="button" id="ksShSaveTall">📱 存长图卡片</button>' +
       '<button type="button" id="ksShSavePoster">🖼️ 海报+二维码</button>' +
     '</div>' +
-    '<p class="ksshr-note">学知薇推广宣传：<b>图 5 规格 × 色 6 套 × 文 4 套</b>任选（方图 / 竖图 / 九格总览 / 九图 / 竖版九图）；图上自带二维码 + 署名 + 版本串，九图第 5 张放码；文案同一批事实、四种口气（A 说明书 / B 叙述 / C 夸张 / D 短句）。「技能包 zip」下载后把「文档合规审查助手AI合同」文件夹放进 ~/.workbuddy/skills/ 就能用；二维码扫码打开网页版。</p>' +
+    '<p class="ksshr-note">学知薇推广宣传：<b>图 5 规格 × 色 6 套 × 文 4 套</b>任选（方图 / 竖图 / 九格总览 / 九图 / 竖版九图）；图上自带二维码 + 署名 + 版本串，九图第 5 张放码；文案同一批事实、四种口气（A 说明书 / B 叙述 / C 夸张 / D 短句）。「技能包 zip」下载后把「合同审查精灵」文件夹放进 ~/.workbuddy/skills/ 就能用；二维码扫码打开网页版。</p>' +
     '<p class="ksshr-note">下面四个快捷件：<b>复制文本</b>取当前文案、<b>复制分享链接</b>带当前主题短码、<b>存长图卡片</b>竖版 9:16 一张、<b>海报+二维码</b>方图一张——都按当前配色现画，直接发微信 / 朋友圈。</p>' +
-  '</div>' +
-
-  '<div class="sect"><h2>下载</h2><span class="sub">一个在线用，一个装进 WorkBuddy</span></div>' +
-  '<div class="panel">' +
+    '<div class="ksshr-sub"><b>下载</b><span>一个在线用，一个装进 WorkBuddy</span></div>' +
     '<p class="hint">网页版扫了就能用，不装东西；技能包扫码下载，装进 WorkBuddy 或支持技能的平台。</p>' +
     '<div class="qrgrid">' +
       '<div class="qrbox">' +
@@ -541,7 +541,7 @@ function renderAbout(){
   '</div>' +
 
   '<div class="panel" style="text-align:center">' +
-    '<div class="hint" style="margin:0">网页版 '+esc(APP_INFO.version)+' ｜ 基于「文档合规审查助手AI合同」内核 '+esc(APP_INFO.core)+'</div>' +
+    '<div class="hint" style="margin:0">网页版 '+esc(APP_INFO.version)+' ｜ 基于「合同审查精灵」内核 '+esc(APP_INFO.core)+'</div>' +
     '<div class="hint" style="margin:4px 0 0">本页不收集任何信息</div>' +
   '</div>');
 
@@ -571,7 +571,7 @@ var A_DOCS = [
   { c:'功能', t:'批量校稿 V6', d:'一批文档向蓝本对齐；页眉页脚选择制、封面封底默认对齐、冲突用浅绿色突出。' },
   { c:'命令', t:'提示词版', d:'一份纯文本 .md，贴进任意大模型的系统提示词就能用，不装东西。' },
   { c:'命令', t:'技能包', d:'.skill / .zip / 通用版 zip 三件同源；下载页按钮永远是最新版。' },
-  { c:'教程', t:'装法三步', d:'.skill 拖进 WorkBuddy 窗口；zip 解压后本地导入 doc-compliance-review 文件夹。' },
+  { c:'教程', t:'装法三步', d:'.skill 拖进 WorkBuddy 窗口；zip 解压后本地导入 contract-review-elf 文件夹。' },
   { c:'教程', t:'脱敏', d:'6 类／10 类占位符替换，纯本地不进模型。' },
   { c:'流程', t:'审查流程', d:'读入 → 判断依据 → 法规簇 → 产出 → 把关 → 维护（二十引擎）。' },
   { c:'解释', t:'风险三色分级', d:'★★★ 高风险 / ★★ 中风险 / ★ 提示；每条给原句、依据、可直接用的改法。' },
@@ -775,7 +775,7 @@ route();
 </script>
 
 <!-- 分享物料工坊（照竹小苗复刻）：二维码用本地 qrcode-generator，离线不联网 -->
-<script src="./app/_shared/qrcode.js?v=20270115"></script>
-<script src="./app/_shared/share-studio.js?v=20270115"></script>
+<script src="./app/_shared/qrcode.js?v=20270136"></script>
+<script src="./app/_shared/share-studio.js?v=20270136"></script>
 </body>
 </html>

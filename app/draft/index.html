@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -26,7 +26,7 @@
 <!-- dcr-cache-guard:end -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>写合同 · 文档合规审查助手AI合同</title>
+<title>写合同 · 合同审查精灵</title>
 <style>
   :root{
     --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
@@ -48,6 +48,12 @@
   h1 em{font-style:normal;color:var(--primary)}
   .lead{color:var(--text-2);font-size:13px;margin:0}
   .lead b{color:var(--text)}
+  /* 主 tab：写合同 / 写法律文书 / 写公文 / 写应用文 / 创作文学 */
+  .maintabs{display:inline-flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px;padding:3px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface)}
+  .maintabs .mt{appearance:none;border:0;background:transparent;color:var(--text-2);font-size:13px;font-weight:500;padding:5px 16px;border-radius:6px;cursor:pointer;font-family:inherit}
+  .maintabs .mt:hover{color:var(--primary)}
+  .maintabs .mt.on{background:var(--primary);color:#fff;font-weight:600}
+  @media(max-width:520px){ .maintabs{display:flex;width:100%} .maintabs .mt{flex:1 1 auto;padding:6px 8px;font-size:12px} }
 
   .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
   @media(max-width:900px){ .layout{grid-template-columns:1fr} }
@@ -77,8 +83,22 @@
   textarea{resize:vertical;min-height:64vh}
   .hint{font-size:11.5px;color:var(--text-3);margin:4px 0 0}
 
-  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  @media(max-width:520px){ .types{grid-template-columns:repeat(2,1fr)} }
+  .types{display:block}
+  .typegrp{font-size:11px;font-weight:700;color:var(--text-3);letter-spacing:.08em;
+           margin:0 0 4px;padding:0}
+  .tgrp{border-top:1px dashed var(--border);padding-top:6px;margin-top:6px}
+  .tgrp:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .tgh{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;
+       padding:5px 2px;font:inherit;font-size:12.5px;font-weight:700;color:var(--text-2);
+       cursor:pointer;text-align:left;border-radius:6px}
+  .tgh:hover{color:var(--primary)}
+  .tgh .tgh-n{font-size:10.5px;font-weight:600;color:var(--text-3);background:var(--surface-2);
+              border:1px solid var(--border);border-radius:999px;padding:0 7px;line-height:1.7}
+  .tgh .tgh-ar{margin-left:auto;font-size:10px;color:var(--text-3);transition:.15s}
+  .tgrp.open .tgh .tgh-ar{transform:rotate(180deg)}
+  .tgb{display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0 2px}
+  .tgrp.open .tgb{display:grid}
+  @media(max-width:520px){ .tgb{grid-template-columns:repeat(2,1fr)} }
   .tbtn{
     padding:9px 6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
     background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;color:var(--text-2);
@@ -145,7 +165,7 @@
     .card .hd{display:none}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270136">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -168,8 +188,15 @@
 <div class="wrap">
 
   <header class="top">
-    <h1>起草合同 <em>· 本地生成，AI 可选</em></h1>
-    <p class="lead">
+    <h1>本地起草 <em>· 本地生成，AI 可选</em></h1>
+    <div class="maintabs" id="mainTabs">
+      <button type="button" class="mt on" data-mt="contract">写合同</button>
+      <button type="button" class="mt" data-mt="legal">写法律文书</button>
+      <button type="button" class="mt" data-mt="gw">写公文</button>
+      <button type="button" class="mt" data-mt="yyw">写应用文</button>
+      <button type="button" class="mt" data-mt="lit">创作文学</button>
+    </div>
+    <p class="lead" id="pageLead">
       按要素填一遍，生成一份<b>待谈待定的草案骨架</b>：条款按合同类型展开，未填项一律标
       <b>【待定：由双方确认】</b>，不编造名称、金额、账号。默认全程在本机完成，一次请求也不发；
       要用 AI 补写条款，得填<b>你自己的模型 API</b>，正文只发你填的那一家。
@@ -181,10 +208,10 @@
     <!-- 左：表单 -->
     <div class="left">
       <div class="card">
-        <div class="hd"><span class="n">1</span><h2>合同类型</h2></div>
+        <div class="hd"><span class="n">1</span><h2 id="typeTitle">合同类型</h2></div>
         <div class="bd">
           <div class="types" id="types"></div>
-          <p class="hint">劳动、技术开发、涉外等复杂类型，建议用技能包深度起草（可出条款批注与谈判要点）。</p>
+          <p class="hint" id="typeHint">劳动、技术开发、涉外等复杂类型，建议用技能包深度起草（可出条款批注与谈判要点）。</p>
         </div>
       </div>
 
@@ -192,6 +219,7 @@
         <div class="hd"><span class="n">2</span><h2>要素</h2></div>
         <div class="bd">
 
+          <div id="contractFields">
           <div class="grp">
             <p class="grp-h">当事人</p>
             <div class="row"><label>我方全称<span class="req">*</span></label><input type="text" id="f-partyA" placeholder="须打字，例：某某科技有限公司"></div>
@@ -219,6 +247,7 @@
 
           <div class="grp">
             <p class="grp-h">交易内容</p>
+            <div class="row" id="row-cause" style="display:none"><label>纠纷类型（案由）</label><select id="f-cause"></select></div>
             <div class="row"><label id="lb-subject">标的<span class="req">*</span></label><input type="text" id="f-subject" placeholder="名称，例：预包装食品（坚果炒货类）"></div>
             <div class="row"><label>规格／数量</label><input type="text" id="f-spec" placeholder="例：见附件一清单，共 3 批"></div>
             <div class="row"><label id="lb-price">价款</label><input type="text" id="f-price" placeholder="例：人民币叁拾万元整（¥300,000.00）"></div>
@@ -282,7 +311,29 @@
                 <option value="仲裁">提交仲裁（机构待定）</option>
               </select>
             </div>
-            <div class="row"><label>审查人</label><input type="text" id="f-reviewer" placeholder="署名，例：胡皓"></div>
+            <div class="row"><label id="lb-reviewer">审查人</label><input type="text" id="f-reviewer" placeholder="署名，例：胡皓"></div>
+          </div>
+          </div><!-- /contractFields -->
+
+          <div id="creativeFields" style="display:none">
+            <div class="grp">
+              <p class="grp-h">创作要素</p>
+              <div class="row"><label id="lb-c-title">主题/标题<span class="req">*</span></label><input type="text" id="f-c-title" placeholder="一句话说清写什么"></div>
+              <div class="row"><label id="lb-c-sub">文种/体裁</label><input type="text" id="f-c-sub" placeholder="例：通知、现代诗、随笔"></div>
+              <div class="row"><label id="lb-c-style">风格基调</label><input type="text" id="f-c-style" placeholder="例：庄重、抒情、冷峻幽默"></div>
+              <div class="row" id="row-dzstyle" style="display:none"><label>段子风格</label>
+                <div><select id="f-c-dzstyle"></select><div class="hint" id="dzstyle-desc" style="margin-top:4px"></div></div>
+              </div>
+              <div class="row"><label id="lb-c-len">篇幅</label><input type="text" id="f-c-len" placeholder="例：800 字、4 节"></div>
+              <div class="row"><label id="lb-c-aud">对象/读者</label><input type="text" id="f-c-aud" placeholder="写给谁看"></div>
+              <div class="row"><label id="lb-c-role">人物/机关</label><input type="text" id="f-c-role" placeholder="主要人物或发文机关"></div>
+              <div class="row"><label id="lb-c-key">核心内容</label><textarea id="f-c-key" rows="4" style="min-height:0;height:96px" placeholder="事由、要点、情节梗概、立意……"></textarea></div>
+              <div class="row"><label id="lb-c-sign">署名</label><input type="text" id="f-c-sign" placeholder="落款署名（可选）"></div>
+              <div class="row"><label id="lb-c-x1">专用一</label><input type="text" id="f-c-x1" placeholder="按文体自动改名"></div>
+              <div class="row"><label id="lb-c-x2">专用二</label><input type="text" id="f-c-x2" placeholder="按文体自动改名"></div>
+              <div class="row"><label id="lb-c-x3">专用三</label><input type="text" id="f-c-x3" placeholder="按文体自动改名"></div>
+              <div class="row"><label id="lb-c-x4">专用四</label><input type="text" id="f-c-x4" placeholder="按文体自动改名"></div>
+            </div>
           </div>
 
         </div>
@@ -336,7 +387,7 @@
               <p class="hint">
                 <a href="../contract-checkup/ai-proxy/ai-proxy.bat" download>ai-proxy.bat</a> ·
                 <a href="../contract-checkup/ai-proxy/ai-proxy.py" download>ai-proxy.py</a> ·
-                <a href="../contract-checkup/ai-proxy/ai-proxy.js?v=20270115" download>ai-proxy.js（Node）</a> ·
+                <a href="../contract-checkup/ai-proxy/ai-proxy.js?v=20270136" download>ai-proxy.js（Node）</a> ·
                 <a href="../contract-checkup/ai-proxy/说明.txt" download>说明.txt</a>
               </p>
             </details>
@@ -344,7 +395,7 @@
           </div>
           <div class="preview" id="out"><div class="empty">填好左边的要素，点「生成草案」。</div></div>
           <p class="meta" id="meta"></p>
-          <div class="warnbox">
+          <div class="warnbox" id="warnbox">
             草案仅作起草辅助，<b>不构成法律意见</b>，须经执业律师复核后使用。涉资质、特许经营、涉外、
             劳动、个人信息出境的，须先做专项合规确认。生成后建议另起一次任务走「合同审查」再自查一遍。
           </div>
@@ -359,6 +410,8 @@
           <button class="btn" id="btn-txt" disabled>下载 .txt</button>
           <button class="btn" id="btn-html" disabled>下载 .html</button>
           <button class="btn" id="btn-print" disabled>打印 / 存 PDF</button>
+          <button class="btn" id="btn-poster-v" disabled>存竖版海报图+主页二维码图</button>
+          <button class="btn" id="btn-poster-h" disabled>存横版海报图+主页二维码图</button>
         </div>
         <p style="font-size:12px;margin:8px 0 0"><a data-keep-sc href="../share/index.html">去「享 · 分享」生成分享图、二维码卡 →</a></p>
       </div>
@@ -367,7 +420,9 @@
   </div>
 </div>
 
-<script src="../contract-checkup/ai.js?v=20270115"></script>
+<script src="../contract-checkup/ai.js?v=20270136"></script>
+<script src="doc-draft.js?v=20270136"></script>
+<script src="creative-draft.js?v=20270136"></script>
 <script>
 (function(){
   "use strict";
@@ -379,9 +434,50 @@
     {k:"pur",   n:"采购",   cls:"采购合同"},
     {k:"lease", n:"租赁",   cls:"租赁合同"},
     {k:"work",  n:"承揽",   cls:"承揽合同"},
-    {k:"nda",   n:"保密 NDA", cls:"保密协议"}
+    {k:"nda",   n:"保密 NDA", cls:"保密协议"},
+    {k:"loan", n:"借款", cls:"借款合同"},
+    {k:"build", n:"建设工程", cls:"建设工程施工合同"},
+    {k:"trans", n:"运输", cls:"运输合同"},
+    {k:"tech", n:"技术服务", cls:"技术服务合同"},
+    {k:"entrust", n:"委托", cls:"委托合同"},
+    {k:"agency", n:"居间", cls:"居间合同"},
+    {k:"gift", n:"赠与", cls:"赠与合同"},
+    {k:"labor", n:"劳动", cls:"劳动合同"},
+    {k:"laborout", n:"劳务", cls:"劳务合同"},
+    {k:"partner", n:"合伙", cls:"合伙协议"},
+    {k:"equity", n:"股权转让", cls:"股权转让协议"},
+    {k:"house", n:"房屋买卖", cls:"房屋买卖合同"},
+    {k:"finlease", n:"融资租赁", cls:"融资租赁合同"},
+    {k:"guarantee", n:"保证", cls:"保证合同"},
+    {k:"mortgage", n:"抵押", cls:"抵押合同"},
+    {k:"pledge", n:"质押", cls:"质押合同"},
+    {k:"custody", n:"保管", cls:"保管合同"},
+    {k:"storage", n:"仓储", cls:"仓储合同"},
+    {k:"processing", n:"加工", cls:"加工合同"},
+    {k:"franchise", n:"特许经营", cls:"特许经营（加盟）合同"},
+    {k:"ad", n:"广告", cls:"广告合同"},
+    {k:"training", n:"培训", cls:"培训合同"},
+    {k:"software", n:"软件开发", cls:"软件开发合同"},
+    {k:"license", n:"技术许可", cls:"技术许可合同"},
+    {k:"supply", n:"供用电水气", cls:"供用电（水、气、热力）合同"},
+    {k:"agency2", n:"行纪", cls:"行纪合同"},
+    {k:"settlement", n:"和解", cls:"和解协议"},
+    {k:"noncompete", n:"竞业限制", cls:"竞业限制协议"},
+    {k:"property", n:"物业服务", cls:"物业服务合同"},
+    {k:"framework", n:"框架", cls:"框架协议"}
   ];
   var curType = "buy";
+  var ACTIVE_TAB = "contract";   /* contract 写合同 ｜ legal 写法律文书 ｜ gw 写公文 ｜ yyw 写应用文 ｜ lit 创作文学 */
+  var CREATIVE_TABS = { gw:1, yyw:1, lit:1 };
+  function isCreative(){ return !!CREATIVE_TABS[ACTIVE_TAB]; }
+  function isLegal(){ return ACTIVE_TAB === "legal"; }
+  function curTabTypes(){
+    if (isLegal()) return window.DocDraft.TYPES;
+    if (ACTIVE_TAB === "gw")  return window.CreativeDraft.TYPES.filter(function(x){ return x.grp === "gw"; });
+    if (ACTIVE_TAB === "yyw") return window.CreativeDraft.TYPES.filter(function(x){ return x.grp === "yyw"; });
+    if (ACTIVE_TAB === "lit") return window.CreativeDraft.TYPES.filter(function(x){ return x.grp === "lit"; });
+    return TYPES;
+  }
 
   // ---------- 工具 ----------
   function $(id){ return document.getElementById(id); }
@@ -397,22 +493,214 @@
 
   // ---------- 类型按钮 ----------
   var box = $("types");
-  TYPES.forEach(function(t){
+  /* 创作类（公文/应用文/文学）归 isCreative；是否属于创作类由所在主 tab 决定，见上方 CREATIVE_TABS/isCreative */
+  function typeBtn(t){
     var b = document.createElement("button");
     b.className = "tbtn"; b.type = "button";
     b.textContent = t.n;
     b.setAttribute("aria-pressed", t.k === curType ? "true" : "false");
     b.onclick = function(){
       curType = t.k;
-      [].slice.call(box.children).forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      [].slice.call(box.querySelectorAll(".tbtn")).forEach(function(x){ x.setAttribute("aria-pressed","false"); });
       b.setAttribute("aria-pressed","true");
       syncLabels();
     };
-    box.appendChild(b);
-  });
+    return b;
+  }
+  function groupLabel(txt){
+    var d = document.createElement("div");
+    d.className = "typegrp"; d.textContent = txt;
+    return d;
+  }
+  /* 类型分组：按业务子类聚合，每组可折叠；默认只展开当前选中类型所在组 */
+  var TYPE_GROUPS = {
+    contract: [
+      { n: "买卖与租赁", ks: ["buy","pur","house","lease","finlease","supply","gift","framework"] },
+      { n: "服务与委托", ks: ["svc","tech","entrust","agency","agency2","property","ad","training"] },
+      { n: "工程与技术", ks: ["build","work","processing","software","license","franchise"] },
+      { n: "资金与担保", ks: ["loan","guarantee","mortgage","pledge","equity"] },
+      { n: "劳动与合伙", ks: ["labor","laborout","partner","noncompete"] },
+      { n: "运输仓储与其他", ks: ["trans","custody","storage","nda","settlement"] }
+    ],
+    legal: [
+      { n: "诉讼文书", ks: ["qsz","ysqsz","dbs","ydbs","ssz","shen","cross","arbs","arbans","adminlit"] },
+      { n: "申请类", ks: ["exec","pres","juris","payorder","invest","appraisal","withdraw","execobj","bankrupt","creditor","notary","adminre"] },
+      { n: "函件与协议", ks: ["lsh","demand","mediation","settle","poa"] },
+      { n: "报告与意见", ks: ["yjsh","dd","memo","witness","complaint","statement"] }
+    ],
+    gw: [
+      { n: "法定公文（15种）", ks: ["jueyi","jueding","mingling","gongbao","gonggao","tonggao","yijian","tongzhi","tongbao","baogao","qingshi","pifu","yian","han","jiyao"] },
+      { n: "事务文书", ks: ["jihua","zongjie","jianbao","jianghua","fangan","diaocha","shuzhi","huiyijilu","dashiji"] },
+      { n: "书信礼仪", ks: ["gongkaixin","weiwenxin","ganxiexin","hexin","fugao","daoci","yindian","qishi","shengming","jieshaoxin","zhengmingxin"] },
+      { n: "凭证与规范", ks: ["pinshu","qingjian","tiaoju","shouju","qingjia","haibao","biaoyu","xuzhi","zhangcheng","zhidu"] },
+      { n: "通用兜底", ks: ["gw"] }
+    ],
+    yyw: [
+      { n: "书信与启事", ks: ["yaoqinghan","qingjian2","ganxie2","weiwen2","biaoyang","jianyishu","jieshao2","zhengming2","qishi2","shengming2"] },
+      { n: "申请与求职", ks: ["shenqingshu","changyishu","qiuzhi","cizhi","jianli","zizhuo","qingjia2"] },
+      { n: "条据凭证", ks: ["jietiao","qiantiao","shoutiao","liuyantiao"] },
+      { n: "演讲与礼仪", ks: ["yanjiang","zhuchi","kaimuci","bimuci","heci","daoci2"] },
+      { n: "其他随笔", ks: ["riji","dushubiji","duilian"] },
+      { n: "通用兜底", ks: ["yyw"] }
+    ],
+    lit: [
+      { n: "诗词文赋", ks: ["shi","ci","ge","fu","wyw"] },
+      { n: "叙事写人", ks: ["jz","xz","xj","sw","xs"] },
+      { n: "祝福与短文", ks: ["zf","dw"] },
+      { n: "文案与段子", ks: ["gg","wa","duan","dz"] }
+    ]
+  };
+
+  function renderTypes(){
+    box.innerHTML = "";
+    var types = curTabTypes();
+    var byKey = {};
+    types.forEach(function(t){ byKey[t.k] = t; });
+    var groups = TYPE_GROUPS[ACTIVE_TAB] || [];
+    var used = {}, finalGroups = [];
+    groups.forEach(function(g){
+      var items = g.ks.map(function(k){ return byKey[k]; }).filter(Boolean);
+      if (items.length) { items.forEach(function(t){ used[t.k] = 1; }); finalGroups.push({ n: g.n, items: items }); }
+    });
+    var rest = types.filter(function(t){ return !used[t.k]; });
+    if (rest.length) finalGroups.push({ n: "其他", items: rest });
+    var gn = { contract:"合同类型", legal:"法律文书", gw:"公文", yyw:"应用文", lit:"文学体裁" }[ACTIVE_TAB] || "类型";
+    var lab = document.createElement("div");
+    lab.className = "typegrp";
+    lab.textContent = gn + " · 共 " + types.length + " 类（点分组标题折叠／展开）";
+    box.appendChild(lab);
+    finalGroups.forEach(function(g){
+      var sec = document.createElement("div");
+      sec.className = "tgrp";
+      if (g.items.some(function(t){ return t.k === curType; })) sec.classList.add("open");
+      var head = document.createElement("button");
+      head.type = "button"; head.className = "tgh";
+      var nm = document.createElement("span"); nm.textContent = g.n;
+      var ct = document.createElement("span"); ct.className = "tgh-n"; ct.textContent = g.items.length + " 类";
+      var ar = document.createElement("span"); ar.className = "tgh-ar"; ar.textContent = "▾";
+      head.appendChild(nm); head.appendChild(ct); head.appendChild(ar);
+      head.setAttribute("aria-expanded", sec.classList.contains("open") ? "true" : "false");
+      head.onclick = function(){
+        sec.classList.toggle("open");
+        head.setAttribute("aria-expanded", sec.classList.contains("open") ? "true" : "false");
+      };
+      sec.appendChild(head);
+      var body = document.createElement("div");
+      body.className = "tgb";
+      g.items.forEach(function(t){ body.appendChild(typeBtn(t)); });
+      sec.appendChild(body);
+      box.appendChild(sec);
+    });
+  }
+  renderTypes();
+
+  // 要素式两状的案由下拉：按9大领域分组，67类（法〔2025〕82号）
+  (function initCauseSelect(){
+    var sel = $("f-cause");
+    if (!sel || !window.DocDraft || !window.DocDraft.CAUSES) return;
+    var ph = document.createElement("option"); ph.value = ""; ph.textContent = "— 请选择纠纷类型（综治/立案标准案由）—";
+    sel.appendChild(ph);
+    window.DocDraft.CAUSE_GROUPS.forEach(function(g){
+      var og = document.createElement("optgroup"); og.label = g;
+      (window.DocDraft.CAUSES[g] || []).forEach(function(it){
+        var o = document.createElement("option"); o.value = it.k; o.textContent = it.n;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+    sel.onchange = function(){
+      var it = window.DocDraft.causeOf(sel.value);
+      if (it) $("f-subject").value = it.n;
+    };
+  })();
+
+  // 段子风格下拉：12 种风格（CreativeDraft.DZ_STYLES 数据驱动）
+  function dzStyleOfSel(){
+    var sel = $("f-c-dzstyle");
+    var arr = (window.CreativeDraft && window.CreativeDraft.DZ_STYLES) || [];
+    var val = sel && sel.value;
+    for (var i = 0; i < arr.length; i++) if (arr[i].k === val) return arr[i];
+    return arr[0] || null;
+  }
+  function syncDzStyleDesc(){
+    var st = dzStyleOfSel();
+    var el = $("dzstyle-desc");
+    if (el && st) el.textContent = st.desc + '。要点：' + st.tips;
+  }
+  (function initDzStyle(){
+    var sel = $("f-c-dzstyle");
+    if (!sel || !window.CreativeDraft || !window.CreativeDraft.DZ_STYLES) return;
+    window.CreativeDraft.DZ_STYLES.forEach(function(s){
+      var o = document.createElement("option"); o.value = s.k; o.textContent = s.n; sel.appendChild(o);
+    });
+    sel.onchange = syncDzStyleDesc;
+    syncDzStyleDesc();
+  })();
 
   // 不同类型下标签措辞不同，避免"价款"用在租赁上别扭
   function syncLabels(){
+    var cr = window.CreativeDraft.TYPES.filter(function(x){ return x.k === curType; })[0];
+    if (isCreative() && cr) {
+      /* 创作类型：显示创作字段、隐藏合同字段 */
+      $("contractFields").style.display = "none";
+      $("creativeFields").style.display = "";
+      var lm = window.CreativeDraft.labelMap[curType] || {};
+      var unused = window.CreativeDraft.unused[curType] || [];
+      [["lb-c-title","title"],["lb-c-sub","sub"],["lb-c-style","style"],
+       ["lb-c-len","len"],["lb-c-aud","aud"],["lb-c-role","role"],
+       ["lb-c-key","key"],["lb-c-sign","sign"],
+       ["lb-c-x1","x1"],["lb-c-x2","x2"],["lb-c-x3","x3"],["lb-c-x4","x4"]].forEach(function(p){
+        var lab = $(p[0]), fid = "f-c-" + p[1];
+        var txt = lm[p[1]] || p[1];
+        lab.textContent = txt;
+        var off = txt.indexOf("不适用") >= 0 || unused.indexOf(fid) >= 0;
+        $(fid).disabled = off;
+        $(fid).style.opacity = off ? .45 : 1;
+        lab.style.opacity = off ? .45 : 1;
+      });
+      var isDz = curType === "dz";
+      $("row-dzstyle").style.display = isDz ? "" : "none";
+      if (isDz) {
+        var sd = $("f-c-dzstyle");
+        if (sd && !sd.value && sd.options.length) sd.selectedIndex = 0;
+        syncDzStyleDesc();
+      }
+      $("typeTitle").textContent = "内容类型";
+      $("typeHint").textContent = "先填创作要素点「生成草案」，再点「AI 扩写成稿」补成完整作品；不联网也能拿到带结构的骨架。";
+      $("pageLead").innerHTML = '按要素填一遍，先出一份<b>带结构的创作骨架</b>（公文格式、诗歌分节、小说四段式等），'
+        + '未填项标<b>【待定】</b>；再点「AI 扩写成稿」用<b>你自己的模型 API</b>补成完整作品。不联网也能拿骨架。';
+      $("warnbox").innerHTML = WARN_CREATIVE;
+      if ($("btn-ai")) $("btn-ai").textContent = "AI 扩写成稿（需联网）";
+      return;
+    }
+    /* 合同 / 法律文书：显示合同字段、隐藏创作字段 */
+    $("contractFields").style.display = "";
+    $("creativeFields").style.display = "none";
+    if (ACTIVE_TAB === "contract") $("typeHint").textContent = "劳动、技术开发、涉外等复杂类型，建议用技能包深度起草（可出条款批注与谈判要点）。";
+    if (isLegal()) {
+      var fm = window.DocDraft.fieldMap[curType] || window.DocDraft.fieldMap.qsz;
+      var isElem = (curType === "ysqsz" || curType === "ydbs");
+      $("row-cause").style.display = isElem ? "" : "none";
+      $("lb-subject").innerHTML = fm.subject + '<span class="req">*</span>';
+      $("lb-price").textContent = fm.price;
+      $("lb-delivery").textContent = fm.delivery;
+      $("lb-warranty").textContent = "（不适用）";
+      $("lb-term").textContent = "（不适用）";
+      $("f-price").disabled = false; $("f-price").style.opacity = 1;
+      $("f-delivery").disabled = false; $("f-delivery").style.opacity = 1;
+      $("f-warranty").disabled = true; $("f-warranty").style.opacity = .45;
+      $("lb-reviewer").textContent = fm.reviewer;
+      $("typeTitle").textContent = "文书类型";
+      $("pageLead").innerHTML = isElem
+        ? '按要素填一遍，生成一份<b>要素式两状清单</b>（勾选□＋填空____）：案由下拉选 67 类标准案由，自动带出该类诉讼请求、事实要素、证据指引；未填项标<b>【待定】</b>。依据最高法等法〔2025〕82号示范文本体例。'
+        : window.DocDraft.lead;
+      $("typeHint").textContent = isElem
+        ? "选案由后自动生成该类专属要素清单；要素式文书适合当事人自行填写，生成后须经执业律师复核。"
+        : "劳动、技术开发、涉外等复杂类型，建议用技能包深度起草。";
+      $("warnbox").innerHTML = WARN_CONTRACT;
+      if ($("btn-ai")) $("btn-ai").textContent = isElem ? "AI 扩写成稿（需联网）" : "AI 润色草案（需联网）";
+      return;
+    }
     var m = {
       buy:   {subject:"标的", price:"价款", delivery:"交付", warranty:"质保期", term:"合同期限"},
       svc:   {subject:"服务内容", price:"服务费", delivery:"服务地点", warranty:"服务保证期", term:"服务期限"},
@@ -420,12 +708,13 @@
       lease: {subject:"租赁物", price:"租金", delivery:"交付地点", warranty:"", term:"租期"},
       work:  {subject:"工作内容", price:"报酬", delivery:"交付地点", warranty:"质量保证期", term:"工期"},
       nda:   {subject:"合作背景", price:"", delivery:"", warranty:"", term:"保密期限"}
-    }[curType];
+    }[curType] || CONTRACT_LABELS[curType] || {subject:"事项／标的", price:"价款", delivery:"履行方式", warranty:"", term:"期限"};
     $("lb-subject").innerHTML = m.subject + '<span class="req">*</span>';
     $("lb-price").textContent = m.price || "（不适用）";
     $("lb-delivery").textContent = m.delivery || "（不适用）";
     $("lb-warranty").textContent = m.warranty || "（不适用）";
     $("lb-term").textContent = m.term;
+    $("lb-reviewer").textContent = "审查人";
     // 不适用项置灰，减少干扰
     ["f-price","f-delivery","f-warranty"].forEach(function(id){
       var lab = { "f-price":"lb-price", "f-delivery":"lb-delivery", "f-warranty":"lb-warranty" }[id];
@@ -433,7 +722,72 @@
       $(id).disabled = na;
       $(id).style.opacity = na ? .45 : 1;
     });
+    $("typeTitle").textContent = "合同类型";
+    $("pageLead").innerHTML = LEAD_CONTRACT;
+    $("warnbox").innerHTML = WARN_CONTRACT;
+    if ($("btn-ai")) $("btn-ai").textContent = "AI 润色草案（需联网）";
   }
+
+var CONTRACT_LABELS = {
+    loan: {subject:"借款金额", price:"借款利息", delivery:"放款方式", warranty:"", term:"借款期限"},
+    build: {subject:"工程内容", price:"工程价款", delivery:"开工与竣工", warranty:"质量保修", term:"工期"},
+    trans: {subject:"运输货物／对象", price:"运费", delivery:"起运与到达", warranty:"", term:"运输期限"},
+    tech: {subject:"服务／开发内容", price:"服务费", delivery:"履行地点", warranty:"服务保证期", term:"服务期限"},
+    entrust: {subject:"委托事务", price:"委托报酬", delivery:"处理地点", warranty:"", term:"委托期限"},
+    agency: {subject:"居间事项", price:"居间报酬", delivery:"服务地点", warranty:"", term:"委托期限"},
+    gift: {subject:"赠与财产", price:"", delivery:"交付方式", warranty:"", term:"履行期限"},
+    labor: {subject:"岗位／工作内容", price:"劳动报酬", delivery:"工作地点", warranty:"试用期", term:"合同期限"},
+    laborout: {subject:"劳务内容", price:"劳务报酬", delivery:"提供地点", warranty:"", term:"服务期限"},
+    partner: {subject:"合伙项目", price:"出资／收益", delivery:"经营地点", warranty:"", term:"合伙期限"},
+    equity: {subject:"转让标的", price:"转让价款", delivery:"交割安排", warranty:"", term:"履行期限"},
+    house: {subject:"房屋标的", price:"房屋价款", delivery:"交付与过户", warranty:"质量保修", term:"履行期限"},
+    finlease: {subject:"租赁物", price:"租金", delivery:"交付与租期", warranty:"质保", term:"租赁期限"},
+    guarantee: {subject:"被担保债权", price:"担保范围", delivery:"", warranty:"", term:"保证期间"},
+    mortgage: {subject:"抵押财产", price:"担保债权", delivery:"抵押登记", warranty:"", term:"抵押期限"},
+    pledge: {subject:"质押财产", price:"担保债权", delivery:"交付占有", warranty:"", term:"质押期限"},
+    custody: {subject:"保管物", price:"保管费", delivery:"保管场所", warranty:"", term:"保管期限"},
+    storage: {subject:"仓储物", price:"仓储费", delivery:"仓储地点", warranty:"", term:"储存期限"},
+    processing: {subject:"加工标的", price:"加工费", delivery:"交付与取材", warranty:"质量保修", term:"加工期限"},
+    franchise: {subject:"经营资源", price:"加盟费用", delivery:"经营地点", warranty:"运营支持", term:"合同期限"},
+    ad: {subject:"广告内容／服务", price:"广告费用", delivery:"投放渠道", warranty:"", term:"投放期限"},
+    training: {subject:"培训课程", price:"培训费用", delivery:"培训地点", warranty:"培训质量", term:"培训期限"},
+    software: {subject:"开发项目", price:"开发费用", delivery:"交付部署", warranty:"质保期", term:"开发期限"},
+    license: {subject:"许可技术", price:"许可使用费", delivery:"实施地点", warranty:"技术支持", term:"许可期限"},
+    supply: {subject:"供应标的", price:"费用", delivery:"供应地点／方式", warranty:"", term:"供应期限"},
+    agency2: {subject:"委托事务", price:"行纪报酬", delivery:"交易地点", warranty:"", term:"委托期限"},
+    settlement: {subject:"争议事项", price:"给付金额", delivery:"履行方式", warranty:"", term:"履行期限"},
+    noncompete: {subject:"限制范围", price:"补偿金", delivery:"限制地域", warranty:"", term:"限制期限"},
+    property: {subject:"服务项目", price:"物业费", delivery:"服务地点", warranty:"服务质量", term:"服务期限"},
+    framework: {subject:"合作事项", price:"交易金额", delivery:"合作方式", warranty:"", term:"合作期限"}
+  };
+
+  // ---------- 主 tab：写合同 / 写法律文书 / 写公文 / 写应用文 / 创作文学 ----------
+  var LEAD_CONTRACT = $("pageLead").innerHTML;
+  var WARN_CONTRACT = $("warnbox").innerHTML;
+  var WARN_CREATIVE = '作品由本机骨架＋AI 扩写生成，<b>请自行审校、核实事实与原创性</b>后再使用；'
+    + '用于公文、正式文书前，须按本单位发文规范与审批流程核定。';
+  /* 每个主 tab 的默认类型；切换 tab 时落到该 tab 的第一个类型 */
+  var TAB_DEFAULT = { contract:"buy", legal:"qsz", gw:"gw", yyw:"yyw", lit:"shi" };
+  function applyMainTab(t){
+    ACTIVE_TAB = t;
+    document.querySelectorAll("#mainTabs .mt").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-mt") === t);
+    });
+    curType = TAB_DEFAULT[t] || "buy";
+    renderTypes();
+    syncLabels();   /* 按 tab 统一刷新 lead/typeTitle/typeHint/字段显隐/按钮文案 */
+    /* 结果区重置 */
+    $("out").innerHTML = '<div class="empty">填好左边的要素，点「生成草案」。</div>';
+    $("out").classList.add("empty");
+    $("meta").textContent = "";
+    lastText = "";
+    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print","btn-poster-v","btn-poster-h"].forEach(function(id){
+      var el = $(id); if (el) el.disabled = true;
+    });
+  }
+  document.querySelectorAll("#mainTabs .mt").forEach(function(b){
+    b.addEventListener("click", function(){ applyMainTab(this.getAttribute("data-mt")); });
+  });
 
   // ---------- 公共条款片段 ----------
   function headLines(t){
@@ -575,9 +929,9 @@
         + (v("f-dispute") ? "" : "争议解决未选，默认我方所在地法院；") + "其余未填项均标注待定。",
       "· 必须人工确认：主体全称与统一社会信用代码、金额、收款账户、管辖、签署日期。",
       "",
-      "本草案由「文档合规审查助手AI合同」网页版起草模块在本机生成，未联网、未上传任何正文。",
+      "本草案由「合同审查精灵」网页版起草模块在本机生成，未联网、未上传任何正文。",
       "草案不构成法律意见，须经执业律师复核后使用。",
-      "起草：文档合规审查助手AI合同 · 网页版" + (v("f-reviewer") ? "　｜　审查人：" + v("f-reviewer") : "")
+      "起草：合同审查精灵 · 网页版" + (v("f-reviewer") ? "　｜　审查人：" + v("f-reviewer") : "")
     ];
   }
 
@@ -783,12 +1137,235 @@
     }
   };
 
+  var CN_SPEC = {
+    loan: { recital:'鉴于{my}因资金需要向{ot}借款，双方经协商一致，订立本合同。', art:[
+      ['第一条 借款金额与用途', ['1. 借款金额：{price}。', '2. 借款用途：{subject}。借款人不得改变约定用途，贷款人有权监督使用。', '3. 借款用途不得用于违法犯罪活动，否则贷款人有权立即收回全部借款。']],
+      ['第二条 利息与还款', ['1. 借款利息（如有）：{subject}约定之外的利率按【待定：年利率】计算，且不得超过合同成立时一年期贷款市场报价利率（LPR）的四倍。', '2. 还款方式：【待定：到期一次性还本付息／等额本息／按月付息到期还本】。', '3. 还款账户：{todo}（户名须与贷款人一致）。']],
+      ['第三条 放款与凭证', ['1. 放款方式：{delivery}。', '2. 贷款人放款后，借款人应出具借据／收据；转账凭证与借据同为履行凭证。', '3. 放款条件：{todo}。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    build: { recital:'鉴于{my}将{subject}发包给{ot}施工，双方依据《民法典》《建筑法》订立本合同。', art:[
+      ['第一条 工程概况与承包范围', ['1. 工程名称／内容：{subject}。', '2. 承包范围：{spec}；包工包料／包工不包料以【待定】为准。', '3. 未经发包人书面同意，承包人不得将工程转包或违法分包。']],
+      ['第二条 工期与竣工', ['1. 工期：{term}；开工日期{when}。', '2. 因发包人原因、不可抗力或设计变更导致的工期延误，承包人应及时书面报请顺延。', '3. 逾期竣工的，每逾期一日按合同价款的万分之【待定】支付违约金。']],
+      ['第三条 工程质量与验收', ['1. 工程质量须符合{spec}及国家现行施工验收规范，达到【待定：合格】标准。', '2. 隐蔽工程覆盖前须经发包人验收签字；竣工验收以{when}为准。', '3. 质量保修期：{warranty}；保修期内因施工原因出现质量缺陷，承包人无偿修复。']],
+      ['第四条 价款结算', ['1. 合同价款：{price}（{tax}）。', '2. 结算方式：【待定：固定总价／按实结算】，变更与签证须书面确认后计价。', '3. 进度款与竣工结算、质保金比例：{todo}。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    trans: { recital:'鉴于{my}委托{ot}将{subject}由起运地运至目的地，双方订立本合同。', art:[
+      ['第一条 运输标的与运输要求', ['1. 运输货物：{subject}；数量、包装：{spec}。', '2. 运输方式／路线：{todo}；起运地【待定】，到达地【待定】。', '3. 承运人应按约定时间、路线安全运输，途中妥善保管货物。']],
+      ['第二条 运费与结算', ['1. 运费：{price}（{tax}），含／不含装卸费以【待定】为准。', '2. 运费结算：{todo}；承运人交付货物并签收后结算。', '3. 因承运人原因造成的逾期、绕行，费用自理。']],
+      ['第三条 交付、验收与货损', ['1. 交付：{delivery}；收货人验收无误后签收。', '2. 运输途中货物毁损、灭失的风险由承运人承担（不可抗力、货物自然性质或托运人过错除外）。', '3. 货损应在收货时提出书面异议，并保留现场与证据。']],
+      ['第四条 保险', ['1. 是否投保货物运输险：{todo}；投保方、险种与金额另行约定。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    tech: { recital:'鉴于{my}委托{ot}提供{subject}技术服务，双方订立本合同。', art:[
+      ['第一条 服务内容与交付', ['1. 服务项目：{subject}；技术范围与目标：{spec}。', '2. 交付物：【待定：技术方案／报告／软件／培训】，交付标准见附件。', '3. 服务方式：{todo}（现场／远程／驻场）。']],
+      ['第二条 服务费用与支付', ['1. 服务费：{price}（{tax}）。', '2. 支付节点：{todo}（验收合格后支付／分期支付）。']],
+      ['第三条 验收与技术支持', ['1. 验收：{delivery}完成后{accept}日内，按约定技术标准验收。', '2. 服务保证期：{warranty}，期内对交付物缺陷免费修正。', '3. 技术支持与培训：{todo}。']],
+      ['第四条 技术成果归属', ['1. 服务成果的知识产权归属按知识产权条款执行。', '2. 双方对履行中知悉的技术秘密负保密义务。']]
+      ], common:["ip", "secret", "breach", "dispute", "term"] },
+    entrust: { recital:'鉴于{my}委托{ot}处理{subject}事务，双方依据《民法典》委托合同相关规定订立本合同。', art:[
+      ['第一条 委托事务与权限', ['1. 委托事务：{subject}；具体要求：{spec}。', '2. 受托人应在委托权限内处理事务；超越权限须事先取得书面授权。', '3. 受托人应亲自处理，确需转委托的须经委托人同意。']],
+      ['第二条 委托报酬与费用', ['1. 委托报酬：{price}（{tax}）。', '2. 处理委托事务的必要费用由委托人承担，凭票据实报销：{todo}。', '3. 无偿委托中，受托人因故意或重大过失造成损失才承担赔偿责任。']],
+      ['第三条 报告与交还', ['1. 受托人应按委托人要求报告事务处理情况。', '2. 委托事务完成后，受托人应将处理结果及取得的财产移交委托人：{delivery}。']],
+      ['第四条 任意解除', ['1. 委托人或者受托人可以随时解除本合同；因解除造成对方损失的，无偿委托中仅赔偿不可归责事由以外的直接损失。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    agency: { recital:'鉴于{my}委托{ot}报告交易机会或提供订立合同的媒介服务，双方订立本合同。', art:[
+      ['第一条 居间事项', ['1. 居间事项：{subject}；交易对象与条件：{spec}。', '2. 居间人应如实报告交易机会及相关信息，不得隐瞒重要事实或提供虚假情况。']],
+      ['第二条 居间报酬与费用', ['1. 居间报酬：{price}（{tax}）。', '2. 居间人促成合同成立的，委托人应支付报酬；未促成的，居间人可请求偿付必要费用：{todo}。', '3. 居间人未促成合同成立的，不得请求支付报酬。']],
+      ['第三条 合同成立与跳单', ['1. 交易合同成立以{delivery}为准。', '2. 委托人利用居间人提供的信息绕过居间人直接与第三方成交的，仍应支付约定报酬。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    gift: { recital:'鉴于{my}自愿将{subject}无偿赠与{ot}，双方依据《民法典》赠与合同相关规定订立本合同。', art:[
+      ['第一条 赠与财产', ['1. 赠与财产：{subject}；规格、价值：{spec}。', '2. 赠与财产的权利瑕疵与瑕疵担保：{todo}。']],
+      ['第二条 交付与登记', ['1. 交付方式：{delivery}；需要登记的，由【待定】方负责办理登记手续。', '2. 赠与财产毁损、灭失的风险在交付前由赠与人承担，交付后由受赠人承担（赠与人故意或重大过失除外）。']],
+      ['第三条 撤销与附义务', ['1. 赠与人在赠与财产权利转移前可撤销赠与；经过公证或具有公益、道德义务性质的赠与不适用任意撤销。', '2. 附义务的赠与：{todo}；受赠人不履行约定义务的，赠与人可撤销赠与。', '3. 受赠人严重侵害赠与人或其近亲属、对赠与人有扶养义务而不履行的，赠与人可撤销赠与。']]
+      ], common:["dispute", "term"] },
+    labor: { recital:'鉴于{my}招用{ot}建立劳动关系，双方依据《劳动合同法》订立本合同。', art:[
+      ['第一条 合同期限与试用期', ['1. 合同期限：{term}；试用期：{warranty}（试用期包含在合同期限内，且不得超过法定上限）。', '2. 合同类型：【待定：固定期限／无固定期限／以完成一定工作任务为期限】。']],
+      ['第二条 工作内容与地点', ['1. 工作岗位：{subject}；职责与考核标准：{spec}。', '2. 工作地点：{delivery}；用人单位调整岗位或地点应协商一致。', '3. 工作时间与休息休假：【待定：标准工时／综合计算工时／不定时工时】，依法执行。']],
+      ['第三条 劳动报酬与社会保险', ['1. 劳动报酬：{price}；支付日期：【待定】，不得低于当地最低工资标准。', '2. 用人单位依法为劳动者缴纳社会保险和住房公积金。', '3. 加班工资按法定标准支付。']],
+      ['第四条 劳动保护与解除', ['1. 用人单位提供符合安全卫生标准的劳动条件并进行岗前培训。', '2. 合同解除与终止按《劳动合同法》规定执行；经济补偿按法定标准支付。', '3. 竞业限制与保密：{todo}。']]
+      ], common:["secret", "dispute", "term"] },
+    laborout: { recital:'鉴于{my}将{subject}劳务事项交由{ot}完成，双方依据《民法典》订立本合同（本合同的履行不产生劳动关系）。', art:[
+      ['第一条 劳务内容与方式', ['1. 劳务内容：{subject}；工作标准：{spec}。', '2. 劳务提供方以自身技能、工具独立完成工作，不受接受方规章制度管理，双方非劳动关系。', '3. 工作地点：{delivery}。']],
+      ['第二条 劳务报酬与结算', ['1. 劳务报酬：{price}（{tax}），按【待定：工作量／工时／成果】结算。', '2. 支付节点：{todo}；接受方按约定验收后支付。']],
+      ['第三条 责任与风险', ['1. 劳务提供方在履行中造成自身或第三人损害的，责任承担：{todo}。', '2. 劳务成果质量不符合约定的，提供方应无偿返工或赔偿损失。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    partner: { recital:'鉴于各合伙人自愿共同经营{subject}，依据《民法典》合伙合同相关规定订立本协议。', art:[
+      ['第一条 合伙事项与出资', ['1. 合伙目的与经营范围：{subject}。', '2. 各合伙人出资方式、数额与缴付期限：{spec}／{todo}。', '3. 合伙财产由全体合伙人共同管理和使用。']],
+      ['第二条 利润分配与亏损分担', ['1. 利润分配与亏损分担比例：{todo}；未约定的按实缴出资比例分配、分担。', '2. 不得约定将全部利润分配给部分合伙人或由部分合伙人承担全部亏损。']],
+      ['第三条 合伙事务执行', ['1. 合伙事务由【待定】执行，执行人定期报告事务与财务状况。', '2. 重大事项（处分合伙财产、对外担保、聘任管理人员等）须经全体合伙人一致同意。', '3. 合伙人对合伙债务承担连带责任。']],
+      ['第四条 入伙、退伙与解散', ['1. 入伙、退伙与财产份额转让：{todo}。', '2. 合伙解散与清算按法律规定和本协议约定办理。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    equity: { recital:'鉴于{my}持有{subject}的股权，拟将其转让给{ot}，双方依据《公司法》《民法典》订立本协议。', art:[
+      ['第一条 转让标的', ['1. 转让标的：{subject}（目标公司名称、股权比例、对应出资额）。', '2. 标的股权权属状况：{spec}；是否存在质押、查封、代持等权利负担：{todo}。', '3. 其他股东优先购买权的放弃文件：{todo}。']],
+      ['第二条 转让价款与支付', ['1. 转让价款：{price}（{tax}）。', '2. 支付安排：{todo}（分期支付的，须明确各期条件与金额）。']],
+      ['第三条 交割与变更登记', ['1. 交割日：{delivery}；交割内容包括股权、股东权利、公司证照与资料。', '2. 工商变更登记由【待定】方负责办理，费用【待定】。', '3. 交割日前后的债权债务与损益归属：{todo}。']],
+      ['第四条 陈述保证与税费', ['1. 转让方保证标的股权无权利瑕疵，已如实披露目标公司状况。', '2. 本次转让涉及税费由各方依法各自承担：{todo}。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    house: { recital:'鉴于{my}购买{ot}名下{subject}，双方依据《民法典》订立本合同。', art:[
+      ['第一条 房屋基本情况', ['1. 房屋坐落、面积、产权证号：{subject}。', '2. 房屋权属、抵押、查封、租赁状况：{spec}；出卖人应如实披露。', '3. 房屋附属设施与装修：{todo}。']],
+      ['第二条 价款与支付', ['1. 房屋总价款：{price}（{tax}）。', '2. 付款方式与节点：{todo}（含定金、首付款、贷款、尾款）。']],
+      ['第三条 交付与过户', ['1. 交付时间与标准：{delivery}；交付时查验房屋并签署交接单。', '2. 不动产转移登记由【待定】方办理，须在【待定】日内完成。', '3. 户口迁移、物业与水电欠费结清：{todo}。']],
+      ['第四条 质量与瑕疵责任', ['1. 房屋主体结构与质量保修：{warranty}；出卖人隐瞒重大瑕疵的，买受人可请求赔偿或解除合同。', '2. 因出卖人原因导致无法过户或交付的，承担违约责任。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    finlease: { recital:'鉴于{my}根据{ot}对租赁物与出卖人的选择，向出卖人购买租赁物并出租给{ot}使用，双方依据《民法典》订立本合同。', art:[
+      ['第一条 租赁物与购买', ['1. 租赁物：{subject}；规格、数量、价款：{spec}。', '2. 出租人根据承租人选择向出卖人购买租赁物，购买合同与本合同相互关联。', '3. 租赁物所有权归出租人，承租人仅享有使用权。']],
+      ['第二条 租金与支付', ['1. 租金总额及构成：{price}；支付周期与方式：{todo}。', '2. 租金计算与调整：{todo}；逾期支付按约定计收违约金。']],
+      ['第三条 交付、使用与维修', ['1. 交付：{delivery}，由承租人验收并签收。', '2. 承租人应妥善使用、保管租赁物并承担维修义务；不得擅自转租、抵押或处分。', '3. 租赁物毁损灭失的风险：{todo}。']],
+      ['第四条 租期届满与留购', ['1. 租期：{term}；期满后租赁物归属：【待定：留购／退还／续租】，留购价{todo}。', '2. 承租人严重违约的，出租人可解除合同、收回租赁物并请求赔偿。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    guarantee: { recital:'鉴于{my}与债务人之间的{subject}债权，{ot}自愿提供保证，双方依据《民法典》订立本合同。', art:[
+      ['第一条 被担保的主债权', ['1. 主债权：{subject}；债务人：【待定】；债权数额：{price}。', '2. 主合同履行期限：{todo}。']],
+      ['第二条 保证方式与范围', ['1. 保证方式：【待定：一般保证／连带责任保证】；未约定或约定不明的，按一般保证承担。', '2. 保证范围：主债权及其利息、违约金、损害赔偿金和实现债权的费用：{todo}。']],
+      ['第三条 保证期间', ['1. 保证期间：{term}；未约定的为主债务履行期限届满之日起六个月。', '2. 一般保证的保证人享有先诉抗辩权（法定情形除外）。']],
+      ['第四条 追偿与抗辩', ['1. 保证人承担保证责任后，有权在其承担范围内向债务人追偿。', '2. 保证人可主张债务人的抗辩权；债务人放弃抗辩的，保证人仍可主张。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    mortgage: { recital:'鉴于{my}对{ot}享有{subject}债权，{ot}自愿以财产提供抵押担保，双方依据《民法典》订立本合同。', art:[
+      ['第一条 抵押财产', ['1. 抵押财产：{subject}；坐落／权属／价值：{spec}。', '2. 抵押财产上是否存在共有人、在先抵押或查封：{todo}。', '3. 抵押期间抵押人不得转让抵押财产（另有约定除外）。']],
+      ['第二条 被担保债权与范围', ['1. 被担保债权：{subject}；数额：{price}。', '2. 担保范围：主债权及利息、违约金、损害赔偿金、保管和实现抵押权的费用：{todo}。']],
+      ['第三条 抵押登记', ['1. 抵押登记由【待定】方办理，登记费用【待定】；抵押权自登记时设立（不动产）。', '2. 抵押财产毁损、灭失或被征收的，所得价款优先用于清偿债权。']],
+      ['第四条 抵押权实现', ['1. 债务人不履行到期债务时，抵押权人可协议折价、拍卖、变卖抵押财产并优先受偿。', '2. 实现方式协商不成的，可请求人民法院拍卖、变卖。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    pledge: { recital:'鉴于{my}对{ot}享有{subject}债权，{ot}自愿以财产／权利提供质押担保，双方依据《民法典》订立本合同。', art:[
+      ['第一条 质押财产', ['1. 质押标的：{subject}（动产／汇票／存单／股权／知识产权等）。', '2. 质押财产状况与价值：{spec}；权利凭证：【待定】。', '3. 质押标的权属清晰，无在先权利负担：{todo}。']],
+      ['第二条 被担保债权与范围', ['1. 被担保债权：{subject}；数额：{price}。', '2. 担保范围：主债权及利息、违约金、损害赔偿金、保管和实现质权的费用：{todo}。']],
+      ['第三条 交付与登记', ['1. 动产质权自出质人交付质押财产时设立，交付方式：{delivery}。', '2. 权利质权依权利性质办理出质登记或交付凭证。', '3. 质权人负有妥善保管质押财产的义务。']],
+      ['第四条 质权实现', ['1. 债务人不履行到期债务时，质权人可协议以质押财产折价或拍卖、变卖并优先受偿。', '2. 质押财产毁损灭失的，赔偿金优先用于清偿债权。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    custody: { recital:'鉴于{my}将{subject}交由{ot}保管，双方依据《民法典》保管合同相关规定订立本合同。', art:[
+      ['第一条 保管物', ['1. 保管物：{subject}；数量、特征、价值：{spec}。', '2. 保管物是否需要特殊保管条件：{todo}。', '3. 寄存人交付时应如实说明保管物状况及特殊注意事项。']],
+      ['第二条 保管义务', ['1. 保管人应妥善保管保管物，不得擅自使用或转交第三人保管。', '2. 保管场所：{delivery}；保管方法：【待定】。', '3. 保管人发现保管物有毁损风险应及时通知寄存人。']],
+      ['第三条 保管费与返还', ['1. 保管费：{price}（有偿保管适用；无偿保管另有约定除外）。', '2. 寄存人可随时领取保管物；保管人返还时保管物应保持原状。', '3. 保管人故意或重大过失造成保管物毁损灭失的，应赔偿（无偿保管中仅重大过失才赔偿）。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    storage: { recital:'鉴于{my}将{subject}交由{ot}仓储保管，双方依据《民法典》仓储合同相关规定订立本合同。', art:[
+      ['第一条 仓储物与入库', ['1. 仓储物：{subject}；品种、数量、包装：{spec}。', '2. 入库验收：保管人按约定验收，发现不符应立即通知存货人：{todo}。', '3. 仓储地点：{delivery}；储存条件：【待定】。']],
+      ['第二条 仓储费与仓单', ['1. 仓储费：{price}（{tax}），结算方式：{todo}。', '2. 保管人应出具仓单；仓单是提取仓储物的凭证，可依法转让。', '3. 存货人或者仓单持有人有权检查仓储物。']],
+      ['第三条 保管与出库', ['1. 保管人应按约定条件和保管要求储存，定期检查。', '2. 仓储物临近失效或变质时，保管人应及时通知存货人。', '3. 出库：{todo}；逾期提取的加收仓储费。']],
+      ['第四条 责任', ['1. 保管人保管不善造成仓储物毁损灭失的，承担赔偿责任。', '2. 因仓储物本身性质、包装瑕疵或存货人过错造成的损失，保管人不承担赔偿责任。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    processing: { recital:'鉴于{my}提供材料／样品委托{ot}按特定要求加工{subject}，双方订立本合同。', art:[
+      ['第一条 加工标的与要求', ['1. 加工成果：{subject}；数量、规格、技术要求：{spec}。', '2. 加工人应以自己的设备、技术和劳力完成主要工作。', '3. 未经定作人书面同意，加工人不得将主要工作交由第三人完成。']],
+      ['第二条 材料提供', ['1. 材料由【待定：定作人／加工人】提供，提供方对材料质量负责：{todo}。', '2. 定作人提供的材料，加工人应及时检验，发现不符应立即通知。']],
+      ['第三条 加工费与交付', ['1. 加工费：{price}（{tax}）；结算方式：{todo}。', '2. 交付：{delivery}；加工人不得留置成果（定作人未支付报酬的除外）。']],
+      ['第四条 验收与质量', ['1. 验收：完成后{accept}日内按技术要求验收；不合格的加工人应无偿修理或重作。', '2. 质量保修：{warranty}。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    franchise: { recital:'鉴于{my}拥有{subject}等经营资源，{ot}自愿加盟经营，双方依据《商业特许经营管理条例》订立本合同。', art:[
+      ['第一条 特许经营资源', ['1. 特许人拥有的经营资源：{subject}（注册商标、企业标志、专利、专有技术、经营模式等）。', '2. 特许人应依法享有上述资源的所有权或使用权，并已完成特许经营备案：{todo}。']],
+      ['第二条 加盟费用与保证金', ['1. 加盟费／特许权使用费：{price}（{tax}）；支付方式：{todo}。', '2. 保证金：{todo}；合同终止且无违约时无息退还。', '3. 特许人不得收取与提供经营资源无关的不合理费用。']],
+      ['第三条 经营指导与培训', ['1. 特许人提供的培训与运营支持：{spec}／{warranty}。', '2. 加盟店经营地点：{delivery}；未经特许人同意不得变更。', '3. 加盟人应遵守统一的经营规范与服务质量标准。']],
+      ['第四条 信息披露与解除', ['1. 特许人应按规定披露相关信息，不得隐瞒或提供虚假信息。', '2. 加盟人在合同订立后一定期限内可单方解除：{todo}。', '3. 合同终止后加盟人不得继续使用特许经营资源。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    ad: { recital:'鉴于{my}委托{ot}发布／制作{subject}广告，双方依据《广告法》订立本合同。', art:[
+      ['第一条 广告内容与要求', ['1. 广告内容／服务：{subject}；形式、规格：{spec}。', '2. 广告内容须真实合法，不得含有虚假或引人误解的内容；涉及特殊商品或服务的，须具备相应证明：{todo}。']],
+      ['第二条 费用与支付', ['1. 广告费用：{price}（{tax}）；支付节点：{todo}。', '2. 投放渠道与排期：{delivery}；实际投放与约定不符的按比例退款或补投。']],
+      ['第三条 审查与责任', ['1. 广告发布前由【待定】方依法履行审查义务。', '2. 因广告内容违法造成行政处罚或第三方索赔的，责任承担：{todo}。', '3. 广告效果不作保证，除非另有明确书面约定。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    training: { recital:'鉴于{my}委托{ot}为{subject}提供培训服务，双方订立本合同。', art:[
+      ['第一条 培训内容', ['1. 培训课程与目标：{subject}；课时、师资、教材：{spec}。', '2. 培训方式：{todo}（面授／线上／混合）。']],
+      ['第二条 培训费用与支付', ['1. 培训费用：{price}（{tax}）；支付节点：{todo}。', '2. 因培训方原因取消课程的，应退还相应费用。']],
+      ['第三条 培训实施与效果', ['1. 培训地点：{delivery}；培训时间安排：{todo}。', '2. 培训质量：{warranty}；考核方式与结业证书：{todo}。', '3. 培训方应保证师资资质与教学内容质量。']]
+      ], common:["ip", "secret", "breach", "dispute", "term"] },
+    software: { recital:'鉴于{my}委托{ot}开发{subject}软件系统，双方依据《民法典》订立本合同。', art:[
+      ['第一条 开发需求与范围', ['1. 开发项目：{subject}；功能需求与技术指标：{spec}（见需求说明书附件）。', '2. 需求变更须书面提出，经双方确认工期与费用调整后实施。']],
+      ['第二条 开发费用与里程碑', ['1. 开发费用：{price}（{tax}）。', '2. 里程碑与付款节点：{todo}（需求确认／原型／测试／上线／验收分阶段）。']],
+      ['第三条 交付、测试与验收', ['1. 交付物：{delivery}（源代码／可执行程序／部署包／文档）。', '2. 测试与验收：{accept}日内按需求说明书验收，缺陷分级与修复期限：{todo}。', '3. 质保期：{warranty}；期内免费修复缺陷。']],
+      ['第四条 知识产权与运维', ['1. 开发成果的著作权归属按知识产权条款执行；开源组件的使用与合规：{todo}。', '2. 运维服务与技术支持：{todo}。']]
+      ], common:["ip", "secret", "breach", "dispute", "term"] },
+    license: { recital:'鉴于{my}拥有{subject}技术，{ot}希望获得实施许可，双方依据《民法典》订立本合同。', art:[
+      ['第一条 许可标的与方式', ['1. 许可技术：{subject}（专利／技术秘密／软件著作权等），权属证明：{todo}。', '2. 许可方式：【待定：独占／排他／普通许可】；许可范围与地域：{spec}。', '3. 被许可人不得超越许可范围使用，不得擅自转许可。']],
+      ['第二条 许可使用费与支付', ['1. 许可使用费：{price}（{tax}）；计费方式：【待定：固定费／按产量或销售额提成】。', '2. 支付节点与结算：{todo}；被许可人应提供真实的生产销售数据。']],
+      ['第三条 技术支持与改进', ['1. 许可人提供的技术资料与培训：{warranty}／{todo}。', '2. 技术改进成果的归属与回授：{todo}。', '3. 实施地点：{delivery}。']],
+      ['第四条 权属保证与侵权', ['1. 许可人保证对许可技术享有合法权利；因权属争议造成被许可人损失的，由许可人赔偿。', '2. 发生第三方侵权时，维权主体与费用：{todo}。']]
+      ], common:["ip", "secret", "breach", "dispute", "term"] },
+    supply: { recital:'鉴于{my}向{ot}供应{subject}，双方依据《民法典》供用电、水、气、热力合同相关规定订立本合同。', art:[
+      ['第一条 供应方式与质量', ['1. 供应标的：{subject}（电／水／气／热力）；质量与压力、电压等标准：{spec}。', '2. 供应方式、计量装置与抄表周期：{todo}。', '3. 供应人应按国家规定和约定安全、连续供应。']],
+      ['第二条 费用与结算', ['1. 费用标准：{price}；计价依据：{todo}（按计量／按容量）。', '2. 结算与缴费方式：{todo}；逾期缴费的处理：{todo}。']],
+      ['第三条 设施维护与安全', ['1. 供用设施产权分界与维护责任：{spec}／{todo}。', '2. 使用人应安全使用，不得擅自改动设施或窃用；发现故障及时通知。', '3. 因供应人原因中断供应造成损失的，依法承担赔偿责任（不可抗力除外）。']]
+      ], common:["breach", "dispute", "term"] },
+    agency2: { recital:'鉴于{my}委托{ot}以自己名义为{subject}从事贸易活动，双方依据《民法典》行纪合同相关规定订立本合同。', art:[
+      ['第一条 行纪事务', ['1. 行纪事项：{subject}（代销／代购／证券交易等）；具体要求：{spec}。', '2. 行纪人以自己名义与第三人订立合同，委托人与第三人一般不直接发生权利义务关系。']],
+      ['第二条 报酬与费用', ['1. 行纪报酬：{price}（{tax}）；支付条件：{todo}。', '2. 行纪人处理事务的费用承担：{todo}。']],
+      ['第三条 交易与交付', ['1. 行纪人应按委托人指定的价格交易；低于指定价格卖出的须经委托人同意。', '2. 交易结果与所得财产移交：{delivery}；行纪人不得挪用。', '3. 行纪人对委托物妥善保管，因保管不善造成损失应赔偿。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    settlement: { recital:'鉴于双方就{subject}存在争议，为妥善解决纠纷，依据《民法典》经平等协商达成如下和解协议。', art:[
+      ['第一条 争议事项与确认', ['1. 争议事项：{subject}；涉及的合同／案号：{spec}／{todo}。', '2. 双方确认：本协议为一次性最终解决方案，除本协议约定外无其他未了结权利义务（另有列明除外）。']],
+      ['第二条 给付与履行', ['1. 一方向另一方支付／给付：{price}；给付内容：{todo}。', '2. 履行方式与时间：{delivery}；收款账户：{todo}。', '3. 履行完毕后，双方就争议事项互不追究。']],
+      ['第三条 撤回与保密', ['1. 如争议已进入诉讼／仲裁，撤回申请的时间与方式：{todo}。', '2. 双方对本协议内容及履行情况负保密义务：{todo}。']],
+      ['第四条 违约与效力', ['1. 一方不履行本协议的，另一方可请求履行原争议权利或按本协议约定追究违约责任：{todo}。', '2. 本协议经双方签字盖章后生效。']]
+      ], common:["secret", "dispute", "term"] },
+    noncompete: { recital:'鉴于{ot}知悉{my}的商业秘密，双方就离职后的竞业限制依据《劳动合同法》订立本协议。', art:[
+      ['第一条 竞业限制范围', ['1. 竞业限制的人员、地域与业务范围：{subject}／{spec}。', '2. 限制期内的行为：不得入职竞争企业、不得自营同类业务、不得兼职或提供帮助：{todo}。', '3. 竞业限制期限：{term}，不得超过二年。']],
+      ['第二条 经济补偿', ['1. 补偿金标准：{price}（按月支付，不低于法定标准），支付至限制期满。', '2. 支付时间与方式：{todo}；未支付补偿金的，劳动者可请求解除竞业限制。']],
+      ['第三条 违约与解除', ['1. 劳动者违反竞业限制约定的，应支付违约金：{todo}（数额应合理），并继续履行。', '2. 用人单位可书面通知解除竞业限制，但应依法支付额外补偿：{todo}。']],
+      ['第四条 保密与声明', ['1. 竞业限制不妨碍劳动者依法享有的其他权利。', '2. 本协议作为劳动合同的组成部分，与劳动合同具有同等效力。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    property: { recital:'鉴于{my}委托{ot}为{subject}提供物业服务，双方依据《民法典》物业服务合同相关规定订立本合同。', art:[
+      ['第一条 服务内容与标准', ['1. 物业服务项目：{subject}；共用部位与设施设备维护、环境卫生、秩序维护等具体标准：{spec}。', '2. 服务质量等级：{warranty}；服务地点：{delivery}。']],
+      ['第二条 物业费与结算', ['1. 物业费标准：{price}；计费方式与收费周期：{todo}。', '2. 业主按约定缴费，逾期缴费的处理：{todo}；公共收益的归属与使用：{todo}。']],
+      ['第三条 双方权利义务', ['1. 物业服务人应定期公开服务事项、收费与公共收益情况。', '2. 业主应配合物业管理，不得擅自改变共用部位用途。', '3. 物业服务人不得擅自停止供电、供水、供热、供燃气等方式催缴费用。']],
+      ['第四条 合同终止与交接', ['1. 合同终止时物业服务人应移交资料、设施与剩余费用：{todo}。', '2. 服务期限：{term}。']]
+      ], common:["secret", "breach", "dispute", "term"] },
+    framework: { recital:'鉴于双方拟就{subject}建立长期合作关系，先行订立本框架协议，具体交易以单项合同／订单为准。', art:[
+      ['第一条 合作范围与机制', ['1. 合作事项：{subject}；合作方式：{spec}。', '2. 本协议为原则性约定，具体权利义务以双方另行签署的单项合同／订单为准；冲突时以单项合同为准：{todo}。']],
+      ['第二条 价格与交易安排', ['1. 交易价格或定价机制：{price}；预计交易规模：{todo}。', '2. 下单、确认与结算流程：{delivery}／{todo}。', '3. 本框架协议不构成最低采购量或排他性承诺（另有约定除外）。']],
+      ['第三条 合作期限与终止', ['1. 合作期限：{term}；期满后可协商续签。', '2. 任一方可提前【待定】日书面通知终止本框架协议，但不影响已生效单项合同的履行。']],
+      ['第四条 一般条款', ['1. 双方应保持诚实信用，就重大事项及时协商。', '2. 本协议未尽事宜由双方另行书面约定。']]
+      ], common:["secret", "breach", "dispute", "term"] }
+  };
+
+
+  // ---------- 扩展合同类型：差异条款由 CN_SPEC 提供，公共条款复用 ----------
+  function cnGeneric(t, spec){
+    var L = headLines(t);
+    L.push(spec.recital.replace('{my}', partyRole().mine).replace('{ot}', partyRole().other), '');
+    var fill = function(s){
+      return s.replace(/\{price\}/g, or(v('f-price')))
+              .replace(/\{tax\}/g, v('f-tax'))
+              .replace(/\{subject\}/g, or(v('f-subject')))
+              .replace(/\{spec\}/g, or(v('f-spec')))
+              .replace(/\{delivery\}/g, or(v('f-delivery')))
+              .replace(/\{accept\}/g, v('f-accept'))
+              .replace(/\{warranty\}/g, or(v('f-warranty')))
+              .replace(/\{term\}/g, or(v('f-term')))
+              .replace(/\{when\}/g, TODO)
+              .replace(/\{todo\}/g, TODO);
+    };
+    var num = 0;
+    var cn = ['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
+    spec.art.forEach(function(a){ L.push(a[0]); L.push(''); a[1].forEach(function(x){ L.push(fill(x)); }); L.push(''); num++; });
+    var commonMap = {
+      payment: function(n){ var p = paymentClause(); return p.join('\n').replace('第X条', '第'+cn[n]+'条'); },
+      ip:      function(n){ return ipClause().join('\n').replace('第X条', '第'+cn[n]+'条'); },
+      secret:  function(n){ return secretClause().join('\n').replace('第X条', '第'+cn[n]+'条'); },
+      breach:  function(n){ return breachClause().join('\n').replace('第X条', '第'+cn[n]+'条'); },
+      dispute: function(n){ return disputeClause().join('\n').replace('第X条', '第'+cn[n]+'条'); },
+      term:    function(n){ return termClause().join('\n').replace('第X条', '第'+cn[n]+'条'); }
+    };
+    spec.common.forEach(function(c){ if(commonMap[c]){ L.push(commonMap[c](num)); L.push(''); num++; } });
+    L.push('第' + cn[num] + '条 其他'); L.push('');
+    L.push('1. 本合同未尽事宜，双方另行签订补充协议，补充协议与本合同具有同等效力。');
+    L.push('2. 本合同一式两份，双方各持一份，自双方签字盖章之日起生效。');
+    L.push('');
+    L.push(signBlock().join('\n'));
+    return L;
+  }
+  Object.keys(CN_SPEC).forEach(function(k){
+    BUILD[k] = function(t){ return cnGeneric(t, CN_SPEC[k]); };
+  });
+
   // ---------- 生成 ----------
   var lastText = "";
 
   function generate(){
-    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
-    var lines = (BUILD[curType] || BUILD.buy)(t);
+    var t = curTabTypes().filter(function(x){ return x.k === curType; })[0];
+    var lines;
+    if (isCreative()) {
+      var gc = function(id){ return v(id); };
+      lines = (window.CreativeDraft.BUILD[curType] || window.CreativeDraft.BUILD.gw)(gc);
+    } else if (isLegal()) {
+      var g = function(id){ return v(id); };
+      lines = (window.DocDraft.BUILD[curType] || window.DocDraft.BUILD.qsz)(g);
+    } else {
+      lines = (BUILD[curType] || BUILD.buy)(t);
+    }
 
     // 清理：连续空行压成一个，去掉空串
     var out = [], prevBlank = false;
@@ -814,30 +1391,41 @@
     $("out").textContent = text;
     $("out").classList.remove("empty");
 
-    var miss = [];
-    if (!v("f-partyA")) miss.push("我方全称");
-    if (!v("f-partyB")) miss.push("对方全称");
-    if (!v("f-subject")) miss.push("标的");
-    if (!v("f-price") && curType !== "nda") miss.push("价款");
-    if (!v("f-reviewer")) miss.push("审查人");
-    $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字"
-      + (miss.length ? " · 未填：" + miss.join("、") + "（草稿中已标【待定】）" : " · 要素已齐");
+    var miss = [], isDoc = isLegal();
+    if (isCreative()) {
+      if (!v("f-c-title")) miss.push("主题/标题");
+      if (!v("f-c-key")) miss.push("核心内容");
+      $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字"
+        + (miss.length ? " · 未填：" + miss.join("、") + "（骨架中已标注，AI 可补全）" : " · 要素已齐");
+    } else {
+      if (!v("f-partyA")) miss.push(isDoc ? "委托方／原告" : "我方全称");
+      if (!v("f-partyB")) miss.push(isDoc ? "对方当事人" : "对方全称");
+      if (!v("f-subject")) miss.push(isDoc ? "事项／案由" : "标的");
+      if (!isDoc && !v("f-price") && curType !== "nda") miss.push("价款");
+      if (!v("f-reviewer")) miss.push(isDoc ? "署名" : "审查人");
+      if (isDoc && (curType === "ysqsz" || curType === "ydbs") && !v("f-cause")) miss.push("纠纷类型（案由）");
+      $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字"
+        + (miss.length ? " · 未填：" + miss.join("、") + "（草稿中已标【待定】）" : " · 要素已齐");
+    }
 
-    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = false; });
+    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print","btn-poster-v","btn-poster-h"].forEach(function(id){ $(id).disabled = false; });
   }
 
   // ---------- 操作 ----------
   $("btn-gen").onclick = generate;
 
   $("btn-clear").onclick = function(){
-    ["f-partyA","f-partyB","f-subject","f-spec","f-price","f-delivery","f-term","f-reviewer"].forEach(function(id){ $(id).value = ""; });
-    ["f-role","f-stance","f-tax","f-prepay","f-accept","f-warranty","f-ip","f-cap","f-secret","f-dispute"].forEach(function(id){
+    ["f-partyA","f-partyB","f-subject","f-spec","f-price","f-delivery","f-term","f-reviewer",
+     "f-c-title","f-c-sub","f-c-style","f-c-len","f-c-aud","f-c-role","f-c-key","f-c-sign",
+     "f-c-x1","f-c-x2","f-c-x3","f-c-x4"].forEach(function(id){ $(id).value = ""; });
+    ["f-role","f-stance","f-tax","f-prepay","f-accept","f-warranty","f-ip","f-cap","f-secret","f-dispute","f-cause","f-c-dzstyle"].forEach(function(id){
       $(id).selectedIndex = 0;
     });
+    if (typeof syncDzStyleDesc === "function") syncDzStyleDesc();
     $("out").innerHTML = '<div class="empty">填好左边的要素，点「生成草案」。</div>';
     $("meta").textContent = "";
     lastText = "";
-    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print"].forEach(function(id){ $(id).disabled = true; });
+    ["btn-copy","btn-copy-rich","btn-share","btn-md","btn-docx","btn-xlsx","btn-txt","btn-html","btn-print","btn-poster-v","btn-poster-h"].forEach(function(id){ $(id).disabled = true; });
   };
 
   $("btn-copy").onclick = function(){
@@ -858,8 +1446,7 @@
 
   $("btn-md").onclick = function(){
     if (!lastText) return;
-    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
-    var name = t.cls + "_草案_" + new Date().toISOString().slice(0,10).replace(/-/g,"") + ".md";
+    var name = draftBase() + ".md";
     var blob = new Blob([lastText], {type: "text/markdown;charset=utf-8"});
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
@@ -868,6 +1455,14 @@
   };
 
   $("btn-print").onclick = function(){ window.print(); };
+
+  /* 交付成果出图：竖版海报 / 横版海报 / 本网二维码卡 */
+  function posterOpts(){
+    var t = (curTabTypes().filter(function(x){ return x.k === curType; })[0] || {}).n || '草案';
+    return { title: draftBase(), kind: t, body: lastText, subline: '' };
+  }
+  $("btn-poster-v").onclick = function(){ if (lastText && window.DeliverablePoster) DeliverablePoster.saveVertical(posterOpts()); };
+  $("btn-poster-h").onclick = function(){ if (lastText && window.DeliverablePoster) DeliverablePoster.saveHorizontal(posterOpts()); };
 
   /* 复制富文本（微信/飞书/钉钉/邮件可直接粘）/ 生成分享链接（内容压进 URL） */
   $("btn-copy-rich").onclick = function(){
@@ -902,8 +1497,11 @@
   /* ---------- 新增导出：.txt / .html / .docx / .xlsx（纯前端，零上传） ---------- */
   var CDN_ZIP='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
   function draftBase(){
+    var d = new Date().toISOString().slice(0,10).replace(/-/g,"");
+    if (isCreative()) return window.CreativeDraft.base(curType, d);
+    if (isLegal()) return window.DocDraft.base(curType, d);
     var t = TYPES.filter(function(x){ return x.k === curType; })[0] || {cls:"草案"};
-    return t.cls + "_草案_" + new Date().toISOString().slice(0,10).replace(/-/g,"");
+    return t.cls + "_草案_" + d;
   }
   function dlBlob(blob, name){
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
@@ -944,7 +1542,7 @@
         if (!s) return '';
         return '<p' + (/^第[一二三四五六七八九十]+条/.test(s) ? ' class="clause"' : '') + '>' + dEsc(s) + '</p>';
       }).join('') +
-      '<div class="foot">本草案由「文档合规审查助手」写合同页本地生成，未上传；仅作起草辅助，不构成法律意见。</div></div></body></html>';
+      '<div class="foot">本草案由「合同审查精灵」写合同页本地生成，未上传；仅作起草辅助，不构成法律意见。</div></div></body></html>';
     dlBlob(new Blob([html], {type:"text/html;charset=utf-8"}), draftBase()+".html");
   };
 
@@ -984,7 +1582,7 @@
     /* 两个 sheet：1）草案（逐行）；2）要素（表单填写值） */
     var rows1 = [["#","草案正文"]].concat(lines.map(function(l,i){ return [i+1, l.trim()]; }));
     var flds = [["要素","填写值"],
-      ["合同类型", (TYPES.filter(function(x){ return x.k===curType; })[0]||{}).cls||curType],
+      [isCreative() ? "创作类型" : (isLegal() ? "文书类型" : "合同类型"), (curTabTypes().filter(function(x){ return x.k===curType; })[0]||{}).cls||curType],
       ["我方（角色）", $("f-role") ? $("f-role").value : ""],
       ["我方全称", $("f-partyA") ? $("f-partyA").value : ""],
       ["对方全称", $("f-partyB") ? $("f-partyB").value : ""],
@@ -1089,9 +1687,15 @@
   function aiSetConfirmed(){ try { sessionStorage.setItem("draft.ai.ok", "1"); } catch(e){} }
 
   function aiFacts(){
-    var t = TYPES.filter(function(x){ return x.k === curType; })[0];
+    if (isCreative()) {
+      var gc = function(id){ return v(id); };
+      return window.CreativeDraft.aiFactsText(curType, gc);
+    }
+    var t = curTabTypes().filter(function(x){ return x.k === curType; })[0] || {cls: curType};
+    var isElemNow = isLegal() && (curType === "ysqsz" || curType === "ydbs");
     var rows = [
-      ["合同类型", t.cls],
+      [isLegal() ? "文书类型" : "合同类型", t.cls],
+      (isElemNow ? ["纠纷类型（案由）", (window.DocDraft.causeOf($("f-cause").value) || {}).n || "（未选）"] : null),
       ["我方全称", v("f-partyA")],
       ["对方全称", v("f-partyB")],
       ["我方身份", v("f-role")],
@@ -1111,7 +1715,7 @@
       ["争议解决", v("f-dispute")],
       ["审查人", v("f-reviewer")]
     ];
-    return rows.map(function(r){ return "· " + r[0] + "：" + (r[1] || "（未填）"); }).join("\n");
+    return rows.filter(Boolean).map(function(r){ return "· " + r[0] + "：" + (r[1] || "（未填）"); }).join("\n");
   }
 
   var AI_SYS = [
@@ -1123,12 +1727,22 @@
     "3. 不替任何一方改变谈判地位：骨架按强势／弱势／均衡写的倾向，只可写得更明确，不可反向。",
     "4. 引用法律必须写准法律名称与条号；不确定就不引，禁止编造法条。",
     "5. 只输出合同正文纯文本：不加 Markdown 标记（#、*、```、表格），不加开场白、不加结尾点评、不加解释。",
-    "6. 全中文；条号用「第一条」式中文数字；保留签署栏。"
+    "6. 全中文；条号用「第一条」式中文数字；保留签署栏。",
+    "7. 按《民法典》第470条核对要素完备：当事人名称住所、标的、数量、质量、价款或报酬、履行期限地点方式、违约责任、争议解决方法；骨架已不给的相关条款在合理处补全，不确定的数值仍标【待定：由双方确认】。",
+    "8. 提供格式条款的一方须遵循公平原则，对免除或减轻其责任、加重对方责任、限制对方主要权利的条款，写明提示与说明义务；不得设置不合理地免除自身责任、加重对方责任的条款。"
   ].join("\n");
 
   function aiBuildMessages(text){
+    if (isCreative()) {
+      return [
+        { role: "system", content: window.CreativeDraft.aiSystem(curType, v("f-c-dzstyle")) },
+        { role: "user", content: "【要素】\n" + aiFacts()
+            + "\n\n【创作骨架】\n" + text
+            + "\n\n请按硬规则扩写成完整作品，直接输出正文。" }
+      ];
+    }
     return [
-      { role: "system", content: AI_SYS },
+      { role: "system", content: isLegal() && window.DocDraft.aiSystemFor ? window.DocDraft.aiSystemFor(curType) : (isLegal() && window.DocDraft.aiSystem ? window.DocDraft.aiSystem : AI_SYS) },
       { role: "user", content: "【要素】\n" + aiFacts()
           + "\n\n【草案骨架】\n" + text
           + "\n\n请按硬规则补写，直接输出完整合同正文。" }
@@ -1143,10 +1757,16 @@
     s = s.split("\n").filter(function(l){
       return !(/未联网|未上传任何正文|不出本机/.test(l) && /草案|生成|起草|本页/.test(l));
     }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-    s += "\n\n" + "—".repeat(28) + "\n\n"
-       + "本草案的条款骨架由「文档合规审查助手AI合同」网页版在本机生成；AI 补写部分由使用者自备的模型服务（"
-       + (cfg.model || "未记录模型") + "）处理，正文只发往使用者填写的地址，作者不参与、不中转、不收取任何费用。\n"
-       + "草案不构成法律意见，须经执业律师复核后使用。\n";
+    s += "\n\n" + "—".repeat(28) + "\n\n";
+    if (isCreative()) {
+      s += "本作品骨架由「合同审查精灵」网页版在本机生成；AI 扩写部分由使用者自备的模型服务（"
+         + (cfg.model || "未记录模型") + "）处理，正文只发往使用者填写的地址，作者不参与、不中转、不收取任何费用。\n"
+         + "作品为机器生成，请自行审校、核实事实与原创性后再使用。\n";
+    } else {
+      s += "本草案的条款骨架由「合同审查精灵」网页版在本机生成；AI 补写部分由使用者自备的模型服务（"
+         + (cfg.model || "未记录模型") + "）处理，正文只发往使用者填写的地址，作者不参与、不中转、不收取任何费用。\n"
+         + "草案不构成法律意见，须经执业律师复核后使用。\n";
+    }
     return s;
   }
 
@@ -1221,9 +1841,10 @@
     var target = "";
     try { target = AIAPI.targetUrl(c.cfg); } catch(e){ aiStat(e.message, "bad"); return; }
 
+    var cr = isCreative(), verb = cr ? "AI 扩写" : "AI 润色";
     if (!aiConfirmed()){
       var ok = window.confirm(
-        "AI 润色会把当前草案正文发送到：\n" + target + "\n\n"
+        verb + "会把当前正文发送到：\n" + target + "\n\n"
         + "请求由你的浏览器直接发出，费用由你与服务商结算。\n"
         + "作者不经手、不中转、不收费，也不对生成内容负责。\n\n继续？"
       );
@@ -1233,7 +1854,7 @@
 
     aiBusy = true;
     $("btn-ai").disabled = true;
-    $("btn-ai").textContent = "AI 润色中…";
+    $("btn-ai").textContent = verb + "中…";
     aiStat("已发出，等 " + (c.cfg.model || "模型") + " 返回（最长等 2 分钟）…");
 
     var t0 = Date.now();
@@ -1248,20 +1869,20 @@
         $("out").textContent = text;
         $("out").classList.remove("empty");
         var sec = (Date.now() - t0) / 1000;
-        $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字 · AI 润色（"
+        $("meta").textContent = "共 " + text.split("\n").length + " 行 · " + text.length + " 字 · " + verb + "（"
           + (c.cfg.model || "未记录模型") + "）· " + (sec < 0.1 ? "<0.1" : sec.toFixed(1)) + " 秒";
-        ["btn-copy","btn-md","btn-print"].forEach(function(id){ $(id).disabled = false; });
-        aiStat("完成。请逐条核对主体、金额、管辖与【待定】项。", "ok");
+        ["btn-copy","btn-md","btn-print","btn-poster-v","btn-poster-h"].forEach(function(id){ $(id).disabled = false; });
+        aiStat(cr ? "完成。请自行审校、核实事实与原创性。" : "完成。请逐条核对主体、金额、管辖与【待定】项。", "ok");
       })
       .catch(function(e){
         var m = (e && e.message) || String(e);
         if (e && e.code === "cors") m += " → 勾「经本机转发」并按下面说明启动脚本";
-        aiStat(m + "（草案未改动）", "bad");
+        aiStat(m + "（正文未改动）", "bad");
       })
       .then(function(){
         aiBusy = false;
         $("btn-ai").disabled = false;
-        $("btn-ai").textContent = "AI 润色草案（需联网）";
+        $("btn-ai").textContent = isCreative() ? "AI 扩写成稿（需联网）" : "AI 润色草案（需联网）";
       });
   }
 
@@ -1288,7 +1909,8 @@
   aiInit();
 })();
 </script>
-<script src="../_shared/share.js?v=20270115"></script>
-<script src="../_shared/tabs.js?v=20270115" data-tab="draft"></script>
+<script src="../_shared/share.js?v=20270136"></script>
+<script src="../_shared/deliverable-poster.js?v=20270136"></script>
+<script src="../_shared/tabs.js?v=20270136" data-tab="draft"></script>
 </body>
 </html>

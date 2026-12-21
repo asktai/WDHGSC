@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -26,7 +26,7 @@
 <!-- dcr-cache-guard:end -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>文档比对 · 文档合规审查助手</title>
+<title>合同比对 · 合同审查精灵</title>
 <style>
 :root{
   --bg:#EEF7F2; --surface:#ffffff; --text:#314A43; --text-2:#4E6B60; --text-3:#7C9A8E;
@@ -42,6 +42,12 @@ body{background:var(--bg);color:var(--text);font:14.5px/1.75 -apple-system,Blink
 .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 h1{font-size:18px;margin:0 0 4px}
 .sub{color:var(--text-3);font-size:12.5px;margin-bottom:14px}
+/* 双 tab：合同比对 / 文档比对 */
+.maintab{display:flex;gap:6px;margin:0 0 12px;border-bottom:1px solid var(--border)}
+.maintab button{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-3);
+  font:inherit;font-size:14px;font-weight:600;padding:9px 16px;cursor:pointer;border-radius:0;margin-bottom:-1px}
+.maintab button.on{color:var(--primary);border-bottom-color:var(--primary)}
+html[data-theme="yelan"] .maintab button.on{color:#1D4E89;border-bottom-color:#1D4E89}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
@@ -63,6 +69,18 @@ html[data-theme="yelan"] button.ghost{color:var(--text) !important}
 button:active{transform:scale(.99)}
 .hint{color:var(--text-3);font-size:12px;margin-top:8px}
 .panel{margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
+/* MD5 哈希校验：原文件字节 + 归一化正文 */
+.hashpanel{margin-top:14px;border-left:3px solid var(--primary)}
+.hashhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--text-2);margin-bottom:9px}
+.hashhead .muted{font-weight:400}
+.hashgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hashcol{border:1px solid var(--border);border-radius:8px;padding:9px 10px;min-width:0}
+.hashcol .side{font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:3px}
+.hashcol .nm{font-size:12px;color:var(--text-3);margin-bottom:5px;word-break:break-all}
+.hashline{font-size:12px;line-height:1.7;color:var(--text-2);word-break:break-all}
+.hashline code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:1px 4px}
+.hashverdict{margin-top:9px;padding:8px 10px;border-radius:8px;background:var(--primary-soft);font-size:12.5px;line-height:1.7}
+@media(max-width:760px){.hashgrid{grid-template-columns:1fr}}
 .stat{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:10px}
 .stat b{font-size:15px}
 .add{color:var(--success)} .del{color:var(--danger)} .mod{color:var(--warn)}
@@ -153,7 +171,7 @@ button.x:hover{border-color:var(--primary)}
   .ptrow .side.a{border-right:0;border-bottom:1px dashed var(--border)}
 }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270136">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -172,15 +190,19 @@ button.x:hover{border-color:var(--primary)}
 </head>
 <body>
 <div class="wrap">
-  <h1>文档比对</h1>
-  <div class="sub">两份合同放一起（可直接拖 .docx 到左右栏），**按合同结构比对**：先拆出各条款（第X条 · 标题），同一结构/同一位置的条款配成一对再比内容——不是纯字符行比对。纯本地，不上传。</div>
+  <div class="maintab" id="mainTab" role="tablist">
+    <button type="button" id="tabContract" class="on" role="tab" aria-selected="true">合同比对</button>
+    <button type="button" id="tabDoc" role="tab" aria-selected="false">文档比对</button>
+  </div>
+  <h1 id="pageTitle">合同比对</h1>
+  <div class="sub" id="pageSub"></div>
 
   <div class="cols">
     <div class="card">
       <h2>① 原文 / 上一版 · <b style="color:var(--primary)">A 蓝本</b></h2>
       <textarea id="ta" placeholder="把原文（或上一版）粘到这里……（也可上传 .docx，或把 .docx / .txt 拖进来）"></textarea>
       <div class="row">
-        <label class="file">上传 .docx<input type="file" id="fa" accept=".docx,.txt,.md"></label>
+        <label class="file" id="labelA">上传 .docx<input type="file" id="fa" accept=".docx,.txt,.md"></label>
         <button class="ghost" type="button" id="clrA">清空</button>
       </div>
     </div>
@@ -188,7 +210,7 @@ button.x:hover{border-color:var(--primary)}
       <h2>② 新版 / 对方回稿 · <b style="color:var(--primary)">B 目标</b></h2>
       <textarea id="tb" placeholder="把新版（或对方回稿）粘到这里……（也可上传 .docx，或把 .docx / .txt 拖进来）"></textarea>
       <div class="row">
-        <label class="file">上传 .docx<input type="file" id="fb" accept=".docx,.txt,.md"></label>
+        <label class="file" id="labelB">上传 .docx<input type="file" id="fb" accept=".docx,.txt,.md"></label>
         <button class="ghost" type="button" id="clrB">清空</button>
       </div>
     </div>
@@ -196,9 +218,9 @@ button.x:hover{border-color:var(--primary)}
 
   <div class="row" style="margin-top:12px">
     <button type="button" id="btnRun">开始比对</button>
-    <span class="seg" id="cmpMode" style="display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12.5px">
-      <button type="button" id="modeStruct" class="on" style="border:0;border-radius:0;background:var(--primary);color:#fff;padding:6px 10px;font-size:12.5px;font-weight:600">合同结构比对</button>
-      <button type="button" id="modeLine" class="ghost" style="border:0;border-radius:0;padding:6px 10px;font-size:12.5px;font-weight:400">逐行文本比对</button>
+    <span class="seg" id="cmpMode" style="display:none">
+      <button type="button" id="modeStruct" class="on">合同结构比对</button>
+      <button type="button" id="modeLine" class="ghost">逐行文本比对</button>
     </span>
     <button class="ghost" type="button" id="btnSample">填入样例</button>
     <button class="ghost" type="button" id="btnSwap" title="把左右两份文档对调：A 蓝本 ⇄ B 目标">⇄ 交换左右</button>
@@ -206,6 +228,25 @@ button.x:hover{border-color:var(--primary)}
     <button class="ghost" type="button" id="btnAIUp" title="带着比对结果去问AI页：AI 解释差异、摘要、疑点（默认云模型免登录，每天 3 次；也可自带 Key）">AI 增强审 ✦</button>
   </div>
   <div class="hint" id="status">支持 .docx（Word 2007+，读正文，不保留格式）。.</div>
+
+  <div class="panel hashpanel" id="hashPanel" hidden>
+    <div class="hashhead">MD5 哈希校验 <span class="muted">原文件字节 MD5 ＋ 正文 MD5（正文按去空白/统一换行计算）</span></div>
+    <div class="hashgrid">
+      <div class="hashcol">
+        <div class="side">① A 蓝本</div>
+        <div class="nm" id="hashAName">—</div>
+        <div class="hashline">原文件：<code id="hashARaw">—</code> <span id="hashARawTag"></span></div>
+        <div class="hashline">正文：<code id="hashAText">—</code> <span id="hashATextTag"></span></div>
+      </div>
+      <div class="hashcol">
+        <div class="side">② B 目标</div>
+        <div class="nm" id="hashBName">—</div>
+        <div class="hashline">原文件：<code id="hashBRaw">—</code> <span id="hashBRawTag"></span></div>
+        <div class="hashline">正文：<code id="hashBText">—</code> <span id="hashBTextTag"></span></div>
+      </div>
+    </div>
+    <div class="hashverdict" id="hashVerdict">—</div>
+  </div>
 
   <div class="panel" id="result" hidden>
     <div class="stat">
@@ -242,6 +283,8 @@ button.x:hover{border-color:var(--primary)}
         <button class="x" type="button" id="expMd">Markdown（.md）</button>
         <button class="x" type="button" id="expImg">图片（PNG）</button>
         <button class="x" type="button" id="expHtml">HTML（方便分享）</button>
+        <button class="x" type="button" id="expPosterV">存竖版海报图+主页二维码图</button>
+        <button class="x" type="button" id="expPosterH">存横版海报图+主页二维码图</button>
       </div>
       <div class="exportrow" style="margin-top:6px">
         <button class="x" type="button" id="shCopyRich">复制（富文本·粘微信/飞书）</button>
@@ -254,14 +297,136 @@ button.x:hover{border-color:var(--primary)}
   </div>
 </div>
 <div id="reportWrap" aria-hidden="true"></div>
-<script src="../_shared/cloud.js?v=20270115"></script>
-<script src="../_shared/share.js?v=20270115"></script>
-<script src="../_shared/tabs.js?v=20270115" data-tab="compare"></script>
-<script src="../_shared/dnd.js?v=20270115"></script>
+<script src="../_shared/cloud.js?v=20270136"></script>
+<script src="../_shared/share.js?v=20270136"></script>
+<script src="../_shared/deliverable-poster.js?v=20270136"></script>
+<script src="../_shared/tabs.js?v=20270136" data-tab="compare"></script>
+<script src="../_shared/dnd.js?v=20270136"></script>
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   var ta = $('#ta'), tb = $('#tb'), statusEl = $('#status');
+
+  /* ================= MD5 本地校验：原文件字节 + 归一化正文 =================
+     原文件 MD5：上传/拖入文件的原始字节；粘贴文本没有原文件，显示“不适用”。
+     正文 MD5：去掉空白字符（空格/制表/换行等）与零宽字符后计算，避免排版差异误判。
+     仅本机计算，不上传。 */
+  var MD5_K = [
+    0xd76aa478,0xe8c7b756,0x242070db,0xc1bdceee,0xf57c0faf,0x4787c62a,0xa8304613,0xfd469501,
+    0x698098d8,0x8b44f7af,0xffff5bb1,0x895cd7be,0x6b901122,0xfd987193,0xa679438e,0x49b40821,
+    0xf61e2562,0xc040b340,0x265e5a51,0xe9b6c7aa,0xd62f105d,0x02441453,0xd8a1e681,0xe7d3fbc8,
+    0x21e1cde6,0xc33707d6,0xf4d50d87,0x455a14ed,0xa9e3e905,0xfcefa3f8,0x676f02d9,0x8d2a4c8a,
+    0xfffa3942,0x8771f681,0x6d9d6122,0xfde5380c,0xa4beea44,0x4bdecfa9,0xf6bb4b60,0xbebfbc70,
+    0x289b7ec6,0xeaa127fa,0xd4ef3085,0x04881d05,0xd9d4d039,0xe6db99e5,0x1fa27cf8,0xc4ac5665,
+    0xf4292244,0x432aff97,0xab9423a7,0xfc93a039,0x655b59c3,0x8f0ccc92,0xffeff47d,0x85845dd1,
+    0x6fa87e4f,0xfe2ce6e0,0xa3014314,0x4e0811a1,0xf7537e82,0xbd3af235,0x2ad7d2bb,0xeb86d391
+  ];
+  var MD5_S = [
+    7,12,17,22, 7,12,17,22, 7,12,17,22, 7,12,17,22,
+    5, 9,14,20, 5, 9,14,20, 5, 9,14,20, 5, 9,14,20,
+    4,11,16,23, 4,11,16,23, 4,11,16,23, 4,11,16,23,
+    6,10,15,21, 6,10,15,21, 6,10,15,21, 6,10,15,21
+  ];
+  function md5Hex(bytes){
+    var input = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+    var len = input.length;
+    var n = (((len + 8) >> 6) + 1) << 6;
+    var buf = new Uint8Array(n);
+    buf.set(input);
+    buf[len] = 0x80;
+    var bitLen = len * 8;
+    var lo = bitLen >>> 0, hi = Math.floor(bitLen / 4294967296) >>> 0;
+    buf[n-8]=lo&0xff; buf[n-7]=(lo>>>8)&0xff; buf[n-6]=(lo>>>16)&0xff; buf[n-5]=(lo>>>24)&0xff;
+    buf[n-4]=hi&0xff; buf[n-3]=(hi>>>8)&0xff; buf[n-2]=(hi>>>16)&0xff; buf[n-1]=(hi>>>24)&0xff;
+    var a0=0x67452301, b0=0xefcdab89, c0=0x98badcfe, d0=0x10325476;
+    var M = new Array(16), i, j, off;
+    for(off=0; off<n; off+=64){
+      for(i=0;i<16;i++){ j=off+i*4; M[i]=(buf[j]|(buf[j+1]<<8)|(buf[j+2]<<16)|(buf[j+3]<<24)); }
+      var A=a0, B=b0, C=c0, D=d0;
+      for(i=0;i<64;i++){
+        var F, g;
+        if(i<16){ F=(B&C)|(~B&D); g=i; }
+        else if(i<32){ F=(D&B)|(~D&C); g=(5*i+1)%16; }
+        else if(i<48){ F=B^C^D; g=(3*i+5)%16; }
+        else { F=C^(B|~D); g=(7*i)%16; }
+        var T=(A+F+MD5_K[i]+M[g])|0;
+        var s=MD5_S[i];
+        var R=((T<<s)|(T>>>(32-s)))|0;
+        A=D; D=C; C=B; B=(B+R)|0;
+      }
+      a0=(a0+A)|0; b0=(b0+B)|0; c0=(c0+C)|0; d0=(d0+D)|0;
+    }
+    var words=[a0,b0,c0,d0], hex='';
+    for(var w=0;w<4;w++){ for(var b=0;b<4;b++){ hex += ((words[w]>>>(b*8))&0xff).toString(16).padStart(2,'0'); } }
+    return hex;
+  }
+  function normalizeHashText(s){
+    return String(s||'').replace(/^\uFEFF/,'').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'');
+  }
+  function hashTextMD5(s){
+    var str = normalizeHashText(s);
+    if(typeof TextEncoder !== 'undefined') return md5Hex(new TextEncoder().encode(str));
+    /* 极老浏览器兜底：仅按 UTF-16 低字节，现代浏览器不会走这里 */
+    var out=[]; for(var i=0;i<str.length;i++){ out.push(str.charCodeAt(i)&0xff); } return md5Hex(out);
+  }
+  var FILE_META = { A:null, B:null };
+  function setRawMeta(side, file, ab){
+    FILE_META[side] = { name:file.name || ('未命名文件·'+side), size:file.size || ab.byteLength, raw: md5Hex(new Uint8Array(ab)) };
+    renderHashPanel();
+  }
+  function clearRawMeta(side){ FILE_META[side] = null; renderHashPanel(); }
+  function hashSnapshot(side){
+    var meta = FILE_META[side];
+    var text = (side==='A' ? ta.value : tb.value) || '';
+    return { name: meta ? meta.name : '粘贴/手动输入', size: meta ? meta.size : null, raw: meta ? meta.raw : '', text: hashTextMD5(text) };
+  }
+  function hashInfo(){
+    var A=hashSnapshot('A'), B=hashSnapshot('B');
+    var rawKnown = !!(A.raw && B.raw);
+    var rawSame = rawKnown ? (A.raw === B.raw) : null;
+    var textSame = (A.text === B.text);
+    var bothFilled = !!(ta.value || tb.value);
+    var verdict;
+    if(!bothFilled) verdict = '等待另一侧内容：当前只显示已输入一侧的哈希。';
+    else if(!rawKnown) verdict = '原文件校验不可用（存在粘贴/手动输入）；正文' + (textSame?'一致':'不一致') + '。';
+    else if(rawSame) verdict = '原文件字节一致；正文' + (textSame?'一致':'不一致') + '。';
+    else if(textSame) verdict = '原文件不同，但正文一致（可能是格式/元数据/排版差异）。';
+    else verdict = '原文件与正文均不一致。';
+    return { A:A, B:B, rawKnown:rawKnown, rawSame:rawSame, textSame:textSame, verdict:verdict };
+  }
+  function hashBadge(same, known){
+    if(!known) return '<span class="tag eq">不可比</span>';
+    return same ? '<span class="tag eq">一致</span>' : '<span class="tag mod">不一致</span>';
+  }
+  function renderHashPanel(){
+    var el = $('#hashPanel'); if(!el) return;
+    var hasContent = !!(ta.value || tb.value || FILE_META.A || FILE_META.B);
+    el.hidden = !hasContent;
+    if(!hasContent) return;
+    var h = hashInfo();
+    function put(id, val){ var n=document.getElementById(id); if(n) n.textContent=val; }
+    function putHtml(id, val){ var n=document.getElementById(id); if(n) n.innerHTML=val; }
+    put('hashAName', h.A.name + (h.A.size!=null ? ' · '+h.A.size+' 字节' : ''));
+    put('hashBName', h.B.name + (h.B.size!=null ? ' · '+h.B.size+' 字节' : ''));
+    put('hashARaw', h.A.raw || '不适用'); put('hashBRaw', h.B.raw || '不适用');
+    put('hashAText', h.A.text); put('hashBText', h.B.text);
+    putHtml('hashARawTag', hashBadge(h.rawSame, h.rawKnown));
+    putHtml('hashBRawTag', hashBadge(h.rawSame, h.rawKnown));
+    putHtml('hashATextTag', hashBadge(h.textSame, true));
+    putHtml('hashBTextTag', hashBadge(h.textSame, true));
+    put('hashVerdict', h.verdict);
+  }
+  function hashReportLines(){
+    var h = hashInfo();
+    var rawLine = 'MD5 原文件：A ' + (h.A.raw || '不适用（粘贴/手动输入）') + ' ｜ B ' + (h.B.raw || '不适用（粘贴/手动输入）') + ' ｜ ' + (h.rawKnown ? (h.rawSame?'一致':'不一致') : '不可比');
+    var textLine = 'MD5 正文（去空白/统一换行）：A ' + h.A.text + ' ｜ B ' + h.B.text + ' ｜ ' + (h.textSame?'一致':'不一致');
+    return [rawLine, textLine, '校验结论：' + h.verdict];
+  }
+  function hashReportHtml(){
+    return '<div style="margin:8px 0 12px;padding:8px 10px;border:1px solid #D6E6DE;border-radius:6px;background:#F8FAFB;font-size:12px;line-height:1.7;word-break:break-all">' +
+      '<b>MD5 哈希校验</b><br>' + hashReportLines().map(esc).join('<br>') + '</div>';
+  }
+  window.__dcrHash = { md5:md5Hex, norm:normalizeHashText, text:hashTextMD5, info:hashInfo, render:renderHashPanel };
 
   /* ---------- 极简 unzip：只取 word/document.xml（同审合同页） ---------- */
   function unzipDocx(buf){
@@ -309,28 +474,36 @@ button.x:hover{border-color:var(--primary)}
              .replace(/&amp;/g, '&');
     return xml.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
   }
-  function readDocx(file, target){
+  function readDocx(file, target, side){
     var fr = new FileReader();
     fr.onload = function(){
       try {
+        setRawMeta(side, file, fr.result);
         unzipDocx(fr.result).then(function(u8){
           target.value = xmlToText(u8);
           statusEl.textContent = '已读取 ' + file.name;
-        }).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; });
-      } catch (e) { statusEl.textContent = '读取失败：' + e.message; }
+          renderHashPanel();
+        }).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; renderHashPanel(); });
+      } catch (e) { statusEl.textContent = '读取失败：' + e.message; renderHashPanel(); }
     };
+    fr.onerror = function(){ statusEl.textContent = '读取失败：无法读取文件'; renderHashPanel(); };
     fr.readAsArrayBuffer(file);
   }
-  /* 粘贴提示：paste 后给一句反馈（哪个栏、多少字） */
-  ta.addEventListener('paste', function(){ setTimeout(function(){ var n=(ta.value||'').length; if(n) statusEl.textContent = '① A 蓝本 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
-  tb.addEventListener('paste', function(){ setTimeout(function(){ var n=(tb.value||'').length; if(n) statusEl.textContent = '② B 目标 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
+  /* 粘贴/手动输入后，原文件 MD5 不再代表当前正文，清掉原文件口径 */
+  ta.addEventListener('input', function(){ clearRawMeta('A'); });
+  tb.addEventListener('input', function(){ clearRawMeta('B'); });
+  ta.addEventListener('paste', function(){ clearRawMeta('A'); setTimeout(function(){ var n=(ta.value||'').length; if(n) statusEl.textContent = '① A 蓝本 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
+  tb.addEventListener('paste', function(){ clearRawMeta('B'); setTimeout(function(){ var n=(tb.value||'').length; if(n) statusEl.textContent = '② B 目标 已粘贴 ' + n + ' 字，点「开始比对」。'; }, 30); });
 
-  function readAnyFile(f, target){
-    if(/\.docx$/i.test(f.name||'')) return readDocx(f, target);
-    f.text().then(function(txt){ target.value = txt || ''; statusEl.textContent = '已读取 ' + f.name; }).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; });
+  function readAnyFile(f, target, side){
+    if(/\.docx$/i.test(f.name||'')) return readDocx(f, target, side);
+    f.arrayBuffer().then(function(ab){
+      setRawMeta(side, f, ab);
+      return f.text().then(function(txt){ target.value = txt || ''; statusEl.textContent = '已读取 ' + f.name; renderHashPanel(); });
+    }).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; renderHashPanel(); });
   }
-  $('#fa').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], ta); });
-  $('#fb').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], tb); });
+  $('#fa').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], ta, 'A'); });
+  $('#fb').addEventListener('change', function(e){ if(e.target.files[0]) readAnyFile(e.target.files[0], tb, 'B'); });
 
   /* ---------- 拖拽上传：左栏=① A 蓝本，右栏=② B 目标；空白处先左后右 ---------- */
   (function(){
@@ -339,17 +512,21 @@ button.x:hover{border-color:var(--primary)}
     var tip = document.createElement('div'); tip.className='dnd-tip'; tip.id='dndTip'; tip.textContent='松手即可读入文件'; document.body.appendChild(tip);
     function showTip(m){ tip.textContent = m; tip.classList.add('on'); }
     function hideTip(){ tip.classList.remove('on'); }
-    function readText(f, target){
-      return f.text().then(function(txt){ target.value = txt; statusEl.textContent = '已拖入 ' + f.name; });
+    function readText(f, target, side){
+      return f.arrayBuffer().then(function(ab){
+        setRawMeta(side, f, ab);
+        return f.text().then(function(txt){ target.value = txt; statusEl.textContent = '已拖入 ' + f.name; renderHashPanel(); });
+      });
     }
     window.DnDUpload.attach({
       zone: [cardA, cardB],
       accept: '.docx,.txt,.md',
       onFile: function(f, info){
         var target = info.zone === cardA ? ta : tb;
+        var side = target === ta ? 'A' : 'B';
         hideTip();
-        if (info.ext === '.docx') readDocx(f, target);
-        else readText(f, target).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; });
+        if (info.ext === '.docx') readDocx(f, target, side);
+        else readText(f, target, side).catch(function(e){ statusEl.textContent = '读取失败：' + e.message; renderHashPanel(); });
       },
       onBad: function(m){ statusEl.textContent = m; hideTip(); },
       /* 落在空白处：A 空→A，否则→B；都满→再选 A */
@@ -360,8 +537,9 @@ button.x:hover{border-color:var(--primary)}
         var slot = !ta.value.trim() ? ta : (!tb.value.trim() ? tb : ta);
         files.forEach(function(f, i){
           if (i > 0) slot = tb;
+          var side = slot === ta ? 'A' : 'B';
           var ex = window.DnDUpload.extOf(f.name);
-          if (ex === '.docx') readDocx(f, slot); else readText(f, slot);
+          if (ex === '.docx') readDocx(f, slot, side); else readText(f, slot, side);
         });
         statusEl.textContent = '已拖入 ' + files.length + ' 个文件（' + (slot === ta ? 'A 蓝本' : 'B 目标') + '）';
       }
@@ -372,8 +550,8 @@ button.x:hover{border-color:var(--primary)}
       c.addEventListener('drop', hideTip);
     });
   })();
-  $('#clrA').addEventListener('click', function(){ ta.value = ''; });
-  $('#clrB').addEventListener('click', function(){ tb.value = ''; });
+  $('#clrA').addEventListener('click', function(){ ta.value = ''; clearRawMeta('A'); });
+  $('#clrB').addEventListener('click', function(){ tb.value = ''; clearRawMeta('B'); });
 
   /* ---------- 比对：按段落 + 行，LCS diff ---------- */
   function splitLines(s){
@@ -812,6 +990,42 @@ button.x:hover{border-color:var(--primary)}
 
   var LAST_DIFF = null;   /* 导出用：最近一次比对的数据 */
   var CMP_MODE = 'struct';   /* struct = 合同结构比对（默认）｜ line = 逐行文本比对 */
+  var ACTIVE_TAB = 'contract';   /* contract = 合同比对（默认）｜ doc = 文档比对 */
+  var TAB_TEXT = {
+    contract: {
+      title: '合同比对',
+      sub: '两份合同放一起（可直接拖 .docx 到左右栏），按合同结构比对：先拆出各条款（第X条 · 标题），同一结构/同一位置的条款配成一对再比内容——不是纯字符行比对。纯本地，不上传。',
+      label: '上传 .docx',
+      hint: '支持 .docx（Word 2007+，读正文，不保留格式）。按条款结构对齐比对。',
+      report: '合同比对报告'
+    },
+    doc: {
+      title: '文档比对',
+      sub: '两份普通文档放一起（.docx / .txt / .md，或直接拖进来），按段落逐行比对：不拆合同条款，按自然段/行对齐比内容——适合周报、制度、说明、稿件等非合同文本。纯本地，不上传。',
+      label: '上传 .docx/.txt/.md',
+      hint: '支持 .docx / .txt / .md（Word 2007+，读正文，不保留格式）。按段落逐行比对。',
+      report: '文档比对报告'
+    }
+  };
+  function reportTitle(){ return TAB_TEXT[ACTIVE_TAB].report; }
+  function applyTab(t){
+    ACTIVE_TAB = t;
+    var cfg = TAB_TEXT[t];
+    var tc = document.getElementById('tabContract'), td = document.getElementById('tabDoc');
+    if(tc){ tc.classList.toggle('on', t === 'contract'); tc.setAttribute('aria-selected', t === 'contract' ? 'true' : 'false'); }
+    if(td){ td.classList.toggle('on', t === 'doc'); td.setAttribute('aria-selected', t === 'doc' ? 'true' : 'false'); }
+    if(document.getElementById('pageTitle')) document.getElementById('pageTitle').textContent = cfg.title;
+    if(document.getElementById('pageSub')) document.getElementById('pageSub').textContent = cfg.sub;
+    if(document.getElementById('labelA')) document.getElementById('labelA').firstChild.nodeValue = cfg.label;
+    if(document.getElementById('labelB')) document.getElementById('labelB').firstChild.nodeValue = cfg.label;
+    if(statusEl) statusEl.textContent = cfg.hint;
+    /* tab 决定比对模式：合同=结构，文档=逐行 */
+    setCmpMode(t === 'contract' ? 'struct' : 'line');
+    document.title = cfg.title + ' · 合同审查精灵';
+    /* MD5 面板跟随 tab 刷新；已有结果则按新模式重绘 */
+    renderHashPanel();
+    if(!document.getElementById('result').hidden) paint();
+  }
   function setCmpMode(m){
     CMP_MODE = m;
     var ms = document.getElementById('modeStruct'), ml = document.getElementById('modeLine');
@@ -819,6 +1033,7 @@ button.x:hover{border-color:var(--primary)}
     if(ml){ ml.style.background = (m==='line') ? 'var(--primary)' : 'var(--surface)'; ml.style.color = (m==='line') ? '#fff' : 'var(--text)'; }
   }
   function paint(){
+    renderHashPanel();
     var a = splitLines(ta.value), b = splitLines(tb.value);
     var ops = diffLines(a, b);
     var nAdd = 0, nDel = 0, nMod = 0, nEq = 0;
@@ -847,7 +1062,7 @@ button.x:hover{border-color:var(--primary)}
       structResult = renderStructureDiff(pa, pb);
       var sHtml = '<div style="font-size:12px;color:var(--text-3);margin-bottom:8px">A 蓝本拆出 <b>' + pa.items.length + '</b> 条 · B 目标拆出 <b>' + pb.items.length + '</b> 条 → 对齐后：' +
         '修改 <b class="mod">' + structResult.nMod + '</b> · 新增 <b class="add">' + structResult.nAdd + '</b> · 删除 <b class="del">' + structResult.nDel + '</b> · 未变 <b>' + structResult.nEq + '</b></div>' +
-        (structResult.html || '<div class="muted">未拆出条款（可能是非合同文本）——可切「逐行文本比对」。</div>');
+        (structResult.html || '<div class="muted">未拆出条款（可能是非合同文本）——可切「文档比对」按段落逐行比。</div>');
       document.getElementById('structBody').innerHTML = sHtml;
     } catch(e){ paintErr = e.message; document.getElementById('structBody').innerHTML = '<div class="muted">结构比对出错：' + esc(e.message) + '</div>'; }
 
@@ -878,10 +1093,10 @@ button.x:hover{border-color:var(--primary)}
   }
 
   (function(){
-    var ms = document.getElementById('modeStruct'), ml = document.getElementById('modeLine');
-    if(ms) ms.addEventListener('click', function(){ setCmpMode('struct'); setCmpMode('struct'); paint(); });
-    if(ml) ml.addEventListener('click', function(){ setCmpMode('line'); paint(); });
-    if(ms) setCmpMode('struct');
+    var tc = document.getElementById('tabContract'), td = document.getElementById('tabDoc');
+    if(tc) tc.addEventListener('click', function(){ applyTab('contract'); });
+    if(td) td.addEventListener('click', function(){ applyTab('doc'); });
+    applyTab('contract');
   })();
 
   /* 只写数字（差异计数＋用时），不带任何正文 */
@@ -905,13 +1120,22 @@ button.x:hover{border-color:var(--primary)}
   });
   $('#btnSwap').addEventListener('click', function(){
     var x = ta.value; ta.value = tb.value; tb.value = x;
+    var m = FILE_META.A; FILE_META.A = FILE_META.B; FILE_META.B = m;
+    renderHashPanel();
     /* 交换后：若已有结果就按新的左右重算，并把 A/B 文案对调后的视角提示给使用者 */
     if (!document.getElementById('result').hidden) { paint(); }
     statusEl.textContent = '已交换左右：现在 A 蓝本 = 原 ② 新版，B 目标 = 原 ① 原文' + (document.getElementById('result').hidden ? '' : '，已重新比对。');
   });
   $('#btnSample').addEventListener('click', function(){
-    ta.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 30 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 5% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交甲方所在地人民法院诉讼解决。';
-    tb.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 15 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 10% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交乙方所在地人民法院诉讼解决。\n第六条 保密\n双方应对本合同内容予以保密。';
+    FILE_META.A = null; FILE_META.B = null; renderHashPanel();
+    if (ACTIVE_TAB === 'contract') {
+      ta.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 30 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 5% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交甲方所在地人民法院诉讼解决。';
+      tb.value = '第一章 总则\n第一条 合同标的\n甲方向乙方采购办公设备一批。\n第二条 付款方式\n甲方应在合同签订后 15 日内支付货款。\n第二章 履行与违约\n第三条 交货期限\n乙方应在收到定金后 15 日内交付货物。\n第四条 违约责任\n任何一方违约的，应按合同总额的 10% 支付违约金。\n第五条 争议解决\n因本合同发生争议，双方应协商解决；协商不成的，提交乙方所在地人民法院诉讼解决。\n第六条 保密\n双方应对本合同内容予以保密。';
+    } else {
+      ta.value = '项目周报（第 3 周）\n本周完成用户注册模块开发与自测。\n接口联调完成 8 个，剩余 2 个待下周。\n下周计划：补齐支付回调、压测。\n备注：测试环境已部署，等待验收。';
+      tb.value = '项目周报（第 3 周）\n本周完成用户注册模块开发与自测，已提测。\n接口联调完成 10 个，全部通过。\n下周计划：补齐支付回调、压测、写接口文档。\n备注：测试环境已部署，验收推迟到下周一。\n新增：补充了异常重试逻辑。';
+    }
+    statusEl.textContent = '已填入' + (ACTIVE_TAB === 'contract' ? '合同' : '文档') + '样例，点「开始比对」。';
   });
 
 
@@ -1112,7 +1336,7 @@ button.x:hover{border-color:var(--primary)}
   }
   function stampName(ext){
     var d = new Date(); function z(n){return n<10?'0'+n:''+n;}
-    return '比对报告_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.'+ext;
+    return reportTitle()+'_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.'+ext;
   }
   function needDiff(){
     if (!LAST_DIFF){ expMsg('请先点「开始比对」生成差异，再导出报告。'); return false; }
@@ -1142,8 +1366,9 @@ button.x:hover{border-color:var(--primary)}
       else body = esc(r.t==='del' ? r.la : (r.t==='add' ? r.lb : r.la));
       return '<tr class="'+r.t+'"><td style="width:30px;color:#888;text-align:right">'+r.no+'</td><td><span class="rtag '+r.t+'">'+r.tag+'</span>'+body+'</td></tr>';
     }).join('');
-    return '<h2>文档比对报告</h2>' +
+    return '<h2>'+reportTitle()+'</h2>' +
       '<div class="rmeta">比对时间：'+esc(nowStr())+' ｜ 差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）｜ 本地生成，未上传</div>' +
+      hashReportHtml() +
       '<div class="rstat"><span>原文行数 '+LAST_DIFF.a.length+'</span><span>新文行数 '+LAST_DIFF.b.length+'</span></div>' +
       '<table><colgroup><col style="width:34px"><col></colgroup><tbody>'+rows+'</tbody></table>';
   }
@@ -1201,9 +1426,11 @@ button.x:hover{border-color:var(--primary)}
     var COLORS = {add:'2F6B47', del:'B4452F', mod:'8A6418', eq:'64748B'};
     var SHADES = {add:'E9F2EC', del:'FBEEE9', mod:'FBF3E2', eq:null};
     var body = '';
-    body += wPara('文档比对报告', {bold:true, spacing:120});
+    body += wPara(reportTitle(), {bold:true, spacing:120});
     body += wPara('比对时间：'+nowStr()+'　差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）', {color:'666666', spacing:60});
     body += wPara('原文行数 '+LAST_DIFF.a.length+'　新文行数 '+LAST_DIFF.b.length+'　本地生成，未上传', {color:'666666', spacing:120});
+    body += wPara('MD5 哈希校验', {bold:true, spacing:40});
+    hashReportLines().forEach(function(line){ body += wPara(line, {color:'666666', spacing:20}); });
     /* 表头 */
     var rows = [{cells:[{text:'#',bold:true},{text:'类型',bold:true},{text:'原文行',bold:true},{text:'新文行',bold:true},{text:'内容',bold:true}]}];
     rs.forEach(function(r){
@@ -1266,11 +1493,12 @@ button.x:hover{border-color:var(--primary)}
     if(!needDiff()) return;
     var rs = allRows();
     var lines = [];
-    lines.push('# 文档比对报告');
+    lines.push('# ' + reportTitle());
     lines.push('');
     lines.push('- 比对时间：'+nowStr());
     lines.push('- 差异总数：'+(LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod)+' 处（新增 '+LAST_DIFF.nAdd+' / 删除 '+LAST_DIFF.nDel+' / 修改 '+LAST_DIFF.nMod+' / 未变 '+LAST_DIFF.nEq+'）');
     lines.push('- 原文行数：'+LAST_DIFF.a.length+' ｜ 新文行数：'+LAST_DIFF.b.length);
+    hashReportLines().forEach(function(line){ lines.push('- '+line); });
     lines.push('');
     lines.push('| # | 类型 | 原文行 | 新文行 | 内容 |');
     lines.push('|---|---|---|---|---|');
@@ -1280,7 +1508,7 @@ button.x:hover{border-color:var(--primary)}
       lines.push('| '+r.no+' | '+r.tag+' | '+r.lineA+' | '+r.lineB+' | '+content.replace(/\n/g,' ') +' |');
     });
     lines.push('');
-    lines.push('*本报告由「文档合规审查助手」比对页本地生成，未上传。*');
+    lines.push('*本报告由「合同审查精灵」比对页本地生成，未上传。*');
     downloadBlob(new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'}), stampName('md'));
     expMsg('已生成 Markdown 报告。');
   }
@@ -1289,7 +1517,7 @@ button.x:hover{border-color:var(--primary)}
   function exportHtmlReport(){
     if(!needDiff()) return;
     var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>文档比对报告 · ' + esc(nowStr()) + '</title><style>' +
+      '<title>' + reportTitle() + ' · ' + esc(nowStr()) + '</title><style>' +
       'body{margin:0;background:#EEF7F2;color:#314A43;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
       '.wrap{max-width:900px;margin:0 auto;padding:24px 16px 60px}' +
       'h2{font-size:19px;margin:0 0 4px}.rmeta{color:#666;font-size:12px;margin-bottom:14px}' +
@@ -1300,13 +1528,14 @@ button.x:hover{border-color:var(--primary)}
       '.rtag.mod{background:#FBF3E2;color:#8A6418;border-color:#E7D3A8}.rtag.eq{background:#f1f5f9;color:#64748b}' +
       '.n{width:32px;color:#7C9A8E;text-align:right}.foot{color:#7C9A8E;font-size:11.5px;margin-top:14px}' +
       '</style></head><body><div class="wrap">' +
-      '<h2>文档比对报告</h2>' +
+      '<h2>' + reportTitle() + '</h2>' +
       '<div class="rmeta">比对时间：' + esc(nowStr()) + ' ｜ 差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处（新增 ' + LAST_DIFF.nAdd + ' / 删除 ' + LAST_DIFF.nDel + ' / 修改 ' + LAST_DIFF.nMod + ' / 未变 ' + LAST_DIFF.nEq + '）｜ 原文行数 ' + LAST_DIFF.a.length + ' ｜ 新文行数 ' + LAST_DIFF.b.length + '</div>' +
+      hashReportHtml() +
       '<table><tbody>' + allRows().map(function(r){
         var body = r.t==='mod' ? '<div><b>旧：</b>'+esc(r.la)+'</div><div><b>新：</b>'+esc(r.lb)+'</div>' : esc(r.t==='del' ? r.la : (r.t==='add' ? r.lb : r.la));
         return '<tr class="'+r.t+'"><td class="n">'+r.no+'</td><td><span class="rtag '+r.t+'">'+r.tag+'</span>'+body+'</td></tr>';
       }).join('') + '</tbody></table>' +
-      '<div class="foot">本报告由「文档合规审查助手」比对页本地生成，未上传。</div>' +
+      '<div class="foot">本报告由「合同审查精灵」比对页本地生成，未上传。</div>' +
       '</div></body></html>';
     downloadBlob(new Blob([html], {type:'text/html;charset=utf-8'}), stampName('html'));
     expMsg('已生成 HTML 报告（单文件，浏览器直接打开，可发给别人看）。');
@@ -1434,11 +1663,22 @@ button.x:hover{border-color:var(--primary)}
   if (_aiBtn) _aiBtn.addEventListener('click', goAIUp);
 
 
+  /* 交付成果出图：竖版海报 / 横版海报 / 本网二维码卡 */
+  (function(){
+    function posterOpts(){
+      return { title: reportTitle(), kind: (ACTIVE_TAB === 'doc' ? '文档比对' : '合同比对'), body: reportPlainText(), subline: '' };
+    }
+    var bv = $('#expPosterV'), bh = $('#expPosterH');
+    if (bv) bv.addEventListener('click', function(){ if (needDiff() && window.DeliverablePoster) { DeliverablePoster.saveVertical(posterOpts()); expMsg('已生成竖版海报图。'); } });
+    if (bh) bh.addEventListener('click', function(){ if (needDiff() && window.DeliverablePoster) { DeliverablePoster.saveHorizontal(posterOpts()); expMsg('已生成横版海报图。'); } });
+  })();
+
   /* ================= 分享：复制富文本 / 复制 MD / 生成分享链接 ================= */
   function reportPlainText(){
     var rs = allRows(), L = [];
-    L.push('文档比对报告');
+    L.push(reportTitle());
     L.push('比对时间：' + nowStr() + '　差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处（新增 ' + LAST_DIFF.nAdd + ' / 删除 ' + LAST_DIFF.nDel + ' / 修改 ' + LAST_DIFF.nMod + ' / 未变 ' + LAST_DIFF.nEq + '）');
+    hashReportLines().forEach(function(line){ L.push(line); });
     L.push('');
     rs.forEach(function(r){
       L.push('[' + r.no + '] ' + r.tag + '　' + (r.t==='mod' ? ('旧：' + r.la + ' ／ 新：' + r.lb) : (r.t==='del' ? r.la : r.lb)));
@@ -1447,12 +1687,13 @@ button.x:hover{border-color:var(--primary)}
   }
   if ($('#shCopyRich')) $('#shCopyRich').addEventListener('click', function(){
     if (!needDiff()) return;
-    var html = '<h2>文档比对报告</h2>' + buildReportHtml();
+    var html = '<h2>' + reportTitle() + '</h2>' + buildReportHtml();
     WDShare.copyHtml(html, reportPlainText()).then(function(){ expMsg('已复制富文本（可直接粘到微信／飞书／钉钉／邮件）。'); });
   });
   if ($('#shCopyMd')) $('#shCopyMd').addEventListener('click', function(){
     if (!needDiff()) return;
-    var rs = allRows(), L = ['# 文档比对报告', '', '- 比对时间：' + nowStr(), '- 差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处'];
+    var rs = allRows(), L = ['# ' + reportTitle(), '', '- 比对时间：' + nowStr(), '- 差异总数：' + (LAST_DIFF.nAdd+LAST_DIFF.nDel+LAST_DIFF.nMod) + ' 处'];
+    hashReportLines().forEach(function(line){ L.push('- '+line); });
     rs.forEach(function(r){
       L.push('- ' + r.tag + '：' + (r.t==='mod' ? ('旧：' + r.la + ' → 新：' + r.lb) : (r.t==='del' ? r.la : r.lb)));
     });
@@ -1460,7 +1701,7 @@ button.x:hover{border-color:var(--primary)}
   });
   if ($('#shLink')) $('#shLink').addEventListener('click', function(){
     if (!needDiff()) return;
-    var payload = { kind:'compare', title:'文档比对报告', text: reportPlainText(), at: nowStr() };
+    var payload = { kind:'compare', title:reportTitle(), text: reportPlainText(), at: nowStr() };
     WDShare.makeShareUrl(payload).then(function(url){
       /* 取 content 放剪贴板 + 弹出框展示 */
       var box = document.getElementById('shBox');

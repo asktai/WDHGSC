@@ -1,4 +1,4 @@
-# 文档合规审查助手AI合同 · GitHub 发布页
+# 合同审查精灵 · GitHub 发布页
 
 https://asktai.github.io/WDHGSC/
 
@@ -13,11 +13,11 @@ GitHub Pages 发布站，内容随版更新（与 WorkBuddy 资料库同一版�
 
 | 文件 | 用途 |
 |---|---|
-| `downloads/doc-compliance-review.skill` | WorkBuddy 装技能用（直接拖进 WorkBuddy 窗口或技能目录） |
-| `downloads/doc-compliance-review.zip` | 纯 ZIP（解压得 `doc-compliance-review/` 文件夹） |
-| `downloads/doc-compliance-review-universal.zip` | 通用版（平台校验 name 为 ASCII 时用） |
+| `downloads/contract-review-elf.skill` | WorkBuddy 装技能用（直接拖进 WorkBuddy 窗口或技能目录） |
+| `downloads/contract-review-elf.zip` | 纯 ZIP（解压得 `contract-review-elf/` 文件夹） |
+| `downloads/contract-review-elf-universal.zip` | 通用版（平台校验 name 为 ASCII 时用） |
 
-当前版本：**v3.70.0**（2026-12-19）
+当前版本：**v3.71.0**（2026-12-19）
 
 ## 说明
 

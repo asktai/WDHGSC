@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270115';
+  var PAGE_VER='20270136';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -26,7 +26,7 @@
 <!-- dcr-cache-guard:end -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>问AI · 文档合规审查助手</title>
+<title>问AI · 合同审查精灵</title>
 <style>
   /* 变量默认值；四套主题由 ../_shared/theme.css 覆盖 --bg/--surface/--text/--border/--primary/--primary-soft/--primary-line */
   :root{
@@ -293,7 +293,7 @@
     .ai-tool{padding:6px 9px}
   }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270115">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270136">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -469,8 +469,8 @@
 </div>
 <div class="vtoast" id="vToast" role="status" aria-live="polite" hidden></div>
 
-<script src="../_shared/cloud.js?v=20270115"></script>
-<script src="../contract-checkup/ai.js?v=20270115"></script>
+<script src="../_shared/cloud.js?v=20270136"></script>
+<script src="../contract-checkup/ai.js?v=20270136"></script>
 <script>
 (function(){
   'use strict';
@@ -704,18 +704,54 @@
   });
 
   /* ---------------- 问AI 对话（照竹小苗：欢迎语 + 头像气泡 + 流式 + 打字动画 + 失败操作按钮） ---------------- */
+  /* 通用文档深度审：仅从「AI 深度审」(?from=gendoc) 跳来时启用 */
+  var FROM_GENDOC = (function(){ try { return new URLSearchParams(location.search).get('from') === 'gendoc'; } catch (e) { return false; } })();
   var QUICK = {
     lv: '违约金约定多高算过高？',
     court: '合同没写管辖法院，去哪起诉？',
     prob: '试用期最长能约定多久？',
     check: '帮我看看这份合同有没有坑，重点看：\n'
   };
+  /* 通用文档深度审：替换 5 枚快捷胶囊为文档审查问法 */
+  if (FROM_GENDOC) {
+    QUICK = {
+      all: '请对这份文档做全面深度审查，按政治性、逻辑一致性、事实与数据、舆情、合规五个维度逐条指出问题并给修改建议。',
+      logic: '检查这份文档前后有无矛盾、结论与论据是否对应、语句有无歧义或不完整。',
+      fact: '核对这份文档里的人名、地名、时间、数字与引文是否准确，合计与分项是否对得上。',
+      risk: '审这份文档有无涉密涉敏、隐私泄露、舆情风险或不当价值导向。',
+      photo: ''
+    };
+    (function(){
+      var q = document.getElementById('aiQuick');
+      if (!q) return;
+      var defs = [
+        ['all','⚡ 全面深度审'], ['logic','🔗 查逻辑'], ['fact','🔢 核事实数据'],
+        ['risk','🛡 查涉密舆情'], ['photo','📷 拍照审文档']
+      ];
+      var chips = q.querySelectorAll('.ai-qchip');
+      defs.forEach(function(d, i){
+        if (chips[i]) { chips[i].setAttribute('data-aiq', d[0]); chips[i].textContent = d[1]; }
+      });
+      var inp = document.getElementById('qaInput');
+      if (inp) inp.placeholder = '直接问：这份文档有哪些问题？';
+    })();
+  }
   var QA_SYS = '你是合同与法律事务助手，面向不懂法的普通人回答中国法下的合同、交易与法律问题。要求：'
     + '1) 中文、说人话：先给结论，再给理由；较复杂时用 1. 2. 3. 简短分点，不要长篇大论。'
     + '2) 引用法条要准确（如《民法典》第 585 条）；拿不准编号、司法解释或案例的，就不要写编号，只说法理。凡涉及具体法条、司法解释、时效或金额标准，必须提醒用户到全国人大、最高人民法院、司法部等官方渠道核对现行有效文本，不要把模型记忆当权威依据。'
     + '3) 区分「法律规定」与「实务建议」，不编造事实、案例或数据；不确定就直说不确定。'
     + '4) 涉及诉讼时效、期限、金额、管辖等关键点，提醒用户核对具体数字与当地裁判口径。'
     + '5) 最后固定加一句提醒：以上为辅助参考，不构成正式法律意见；重大事项请咨询执业律师。';
+
+  /* 通用文档深度审：本地规则查不了的政治性/逻辑/事实/舆情/合规深度判断交给模型。
+     仅当从「AI 深度审」(?from=gendoc) 跳来时启用，不影响合同审查问AI。 */
+  var QA_SYS_GENDOC = '你是文档审查专家，审查「除合同、法律文书之外」的通用文档（通知/报告/方案/总结、宣传稿/公众号/新闻稿、研究报告/白皮书、说明书/规程/纪要等）。'
+    + '用户已在本地用规则查过表层硬伤（错别字、标点、极限词、涉密、隐私、单位、序号、元信息），你只做本地判不了的深度审查。要求：'
+    + '1) 中文、说人话：先给总体结论，再按维度分点，用 1. 2. 3.，标出「严重/中等/建议」级别。'
+    + '2) 重点审这五维：①政治性与政策口径（是否符合现行方针政策、引用表述是否准确、有无导向风险）；②逻辑一致性（前后是否矛盾、结论与论据是否对应、语句有无歧义）；③事实与数据（人名地名时间引文是否准确、数字合计与分项是否对得上、来源是否可靠）；④舆情与价值观（有无歧视/攻击/煽动、负面舆情隐患）；⑤合规深度（是否需专项审批/会签、是否符合公开范围、行业专项要求）。'
+    + '3) 逐条给出「原文片段 → 问题 → 修改建议」，能定位的引用原句，不确定的明说不确定，不编造事实数据。'
+    + '4) 涉及具体法条/政策/标准的，提醒用户到官方渠道核对现行有效版本，不把模型记忆当权威依据。'
+    + '5) 最后固定加一句：以上为辅助参考，不构成正式意见；重大事项请咨询专业人士并核对权威原文。';
 
   function renderText(t){
     var s = esc(t);
@@ -744,10 +780,19 @@
   }
   function welcome(){
     var log = $('#qaBody'); if (!log || log.children.length) return;
-    var html = '<div class="ai-pre">你好，我是<b>文档合规审查助手</b>的问AI 小助手 ⚖️</div>'
-      + '<div class="ai-pre" style="margin-top:6px">· <b>法律 / 合同问题</b>：直接问我，先给结论再讲理由\n· <b>看合同照片</b>：点「📷 拍照 / 🖼 上传」，也可把图片拖进页面或直接粘贴截图（Ctrl+V），还能点「🎤 语音」说话转文字\n· <b>审完的合同</b>：下面折叠区还能做四段摘要 / 逐条解释与改法 / 另提疑点</div>'
-      + '<div class="ai-meta">回答只作辅助参考，不是正式法律意见；法条与时效请核对现行有效文本 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点上面「🔑 配我的 API」填自己的 API 继续用</div>';
-    addMsg('ai', html);
+    var html, head, meta;
+    if (FROM_GENDOC) {
+      head = '<div class="ai-pre">你好，我是<b>合同审查精灵</b>的文档深度审查助手 📄</div>';
+      html = head
+        + '<div class="ai-pre" style="margin-top:6px">已读到你在「审文档」里放好的正文。表层的错别字、标点、极限词、涉密、隐私、单位、序号等本地已查过；这里专做本地判不了的深度项：\n· <b>政治性与政策口径</b>　· <b>逻辑一致性</b>　· <b>事实与数据</b>\n· <b>舆情与价值观</b>　· <b>合规深度</b>（审批/公开范围/行业专项）\n直接问我，或点上方「⚡ 全面深度审」胶囊一次审完五维。</div>';
+      meta = '<div class="ai-meta">正文只发往你自己配置的服务商，作者不中转 · 回答只作辅助参考，不构成正式意见 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点「🔑 配我的 API」继续</div>';
+    } else {
+      head = '<div class="ai-pre">你好，我是<b>合同审查精灵</b>的问AI 小助手 ⚖️</div>';
+      html = head
+        + '<div class="ai-pre" style="margin-top:6px">· <b>法律 / 合同问题</b>：直接问我，先给结论再讲理由\n· <b>看合同照片</b>：点「📷 拍照 / 🖼 上传」，也可把图片拖进页面或直接粘贴截图（Ctrl+V），还能点「🎤 语音」说话转文字\n· <b>审完的合同</b>：下面折叠区还能做四段摘要 / 逐条解释与改法 / 另提疑点</div>';
+      meta = '<div class="ai-meta">回答只作辅助参考，不是正式法律意见；法条与时效请核对现行有效文本 · 免费每天 ' + DAY_LIMIT + ' 次，用完可点上面「🔑 配我的 API」填自己的 API 继续用</div>';
+    }
+    addMsg('ai', html + meta);
   }
   function freeExhaustedHtml(){
     return '<div class="ai-pre">今天的 ' + DAY_LIMIT + ' 次免费问AI已经用完啦，明天（0 点）会自动恢复。</div>'
@@ -766,7 +811,7 @@
   function buildMessages(){
     var lastImgIdx = -1, i;
     for (i = HIST.length - 1; i >= 0; i--) { if (HIST[i].role === 'user' && HIST[i].image) { lastImgIdx = i; break; } }
-    var msgs = [{ role: 'system', content: QA_SYS }];
+    var msgs = [{ role: 'system', content: FROM_GENDOC ? QA_SYS_GENDOC : QA_SYS }];
     var slice = HIST.slice(-12);
     slice.forEach(function(h){
       var idx = HIST.indexOf(h);
@@ -1543,11 +1588,11 @@
   (function(){
     try {
       var qs = new URLSearchParams(location.search);
-      if (qs.get('from') === 'aiup' || qs.get('byok') === '1') setTimeout(function(){ openApiSheet(false); }, 80);
+      if (qs.get('from') === 'aiup' || qs.get('from') === 'gendoc' || qs.get('byok') === '1') setTimeout(function(){ openApiSheet(false); }, 80);
     } catch (e) {}
   })();
 })();
 </script>
-<script src="../_shared/tabs.js?v=20270115" data-tab="ai"></script>
+<script src="../_shared/tabs.js?v=20270136" data-tab="ai"></script>
 </body>
 </html>
