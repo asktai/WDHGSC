@@ -9,7 +9,7 @@
   if (window.DeliverablePoster) return;
 
   var FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
-  var QR_SRC = '../_shared/qrcode.js?v=20270137';
+  var QR_SRC = '../_shared/qrcode.js?v=20270138';
 
   var COPY = {
     brand: '合同审查精灵',
