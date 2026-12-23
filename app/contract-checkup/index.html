@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270150';
+  var PAGE_VER='20270152';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -390,7 +390,7 @@
   .sugedit:focus{border-color:var(--primary);outline:none}
   @media print{ .flowsteps,#fixPanel,#rePanel{display:none !important} }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270150">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270152">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -408,7 +408,7 @@
   });
 })();
 </script>
-<script src="../_shared/dnd.js?v=20270150"></script>
+<script src="../_shared/dnd.js?v=20270152"></script>
 </head>
 <body>
 <header>
@@ -443,12 +443,22 @@
         <button id="btnSample2">样例：食品</button>
         <button id="btnClear">清空</button>
       </div>
-      <div id="stdPanel" hidden style="margin-top:10px;border:1px dashed var(--border);border-radius:10px;padding:10px">
-        <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-bottom:6px">标准审 · 选规则（勾选模式 + 手工输入）</div>
-        <div class="libh" style="font-size:12px;color:var(--text-3)">勾选要用的规则库（通用层始终生效；行业库可增减）</div>
-        <div class="liblist" id="stdLibList" style="margin-top:6px"></div>
-        <div class="libh" style="font-size:12px;color:var(--text-3);margin-top:10px">手工输入（可选：一行一条，格式「规则名称 | 搜索词 | 级别 high/mid/low」）</div>
-        <textarea id="stdManual" style="width:100%;min-height:70px;font-size:12.5px;margin-top:6px;border:1px solid var(--border);border-radius:8px;padding:8px" placeholder="例如：
+      <p class="hint" id="status">支持 .docx（Word 2007+）。.doc 老格式与扫描件请先另存或转文字。</p>
+      <p class="hint" id="aiJump" hidden>
+        <a href="#" id="btnToAI" style="color:var(--primary);font-weight:600;text-decoration:none">问AI（摘要 · 逐条解释 · 改法 · 疑点）已独立成页 →</a>
+        <span id="aiJumpTip" style="color:var(--text-3)"></span>
+      </p>
+      <div class="libs" id="stdPanel" hidden>
+        <div class="libh">标准审 · 加载库<span class="n">通用层始终加载；行业库按合同自动识别勾选，未识别出的可手动勾选（不勾也能审，只跑通用层）</span></div>
+        <div class="liblist" id="libList"></div>
+        <div class="libtip" id="libDetect" style="margin-top:8px"></div>
+        <div class="librow">
+          <button id="btnRedetect" class="mini">按合同重新识别</button>
+          <button id="btnPriv" class="mini">私有库（0）</button>
+          <span class="libtip">私有层优先级最高（私有 &gt; 行业 &gt; 通用），规则只存本机</span>
+        </div>
+        <div class="libh" style="font-size:12px;color:var(--text-3);margin-top:12px">手工输入（可选：一行一条，格式「规则名称 | 搜索词 | 级别 high/mid/low」）</div>
+        <textarea id="stdManual" style="width:100%;min-height:64px;font-size:12.5px;margin-top:6px;border:1px solid var(--border);border-radius:8px;padding:8px" placeholder="例如：
 管辖地应为甲方所在地 | 管辖 | high
 付款周期不得超过60日 | 付款 | mid"></textarea>
         <div class="row" style="margin-top:8px">
@@ -456,25 +466,15 @@
           <span class="hint" id="stdStat" style="margin-top:0"></span>
         </div>
       </div>
-      <p class="hint" id="status">支持 .docx（Word 2007+）。.doc 老格式与扫描件请先另存或转文字。</p>
-      <p class="hint" id="aiJump" hidden>
-        <a href="#" id="btnToAI" style="color:var(--primary);font-weight:600;text-decoration:none">问AI（摘要 · 逐条解释 · 改法 · 疑点）已独立成页 →</a>
-        <span id="aiJumpTip" style="color:var(--text-3)"></span>
-      </p>
-      <div class="libs">
-        <div class="libh">加载库<span class="n">通用层始终加载；行业库按合同自动勾选，可手动增减</span></div>
-        <div class="liblist" id="libList"></div>
-        <div class="librow">
-          <button id="btnRedetect" class="mini">按合同重新识别</button>
-          <button id="btnPriv" class="mini">私有库（0）</button>
-          <span class="libtip">私有层优先级最高（私有 &gt; 行业 &gt; 通用），规则只存本机</span>
-        </div>
-      </div>
     </section>
 
     <section class="panel" id="resultPanel">
       <h2>② 审查结果（原稿）<span class="n" id="countLabel"></span></h2>
       <div id="result"><div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div></div>
+      <div class="row" style="margin-top:8px;align-items:center">
+        <button type="button" id="btnExpReport">保存审查报告 .docx</button>
+        <span class="hint" style="margin:0">Word 文档：风险汇总＋逐项命中与改法＋已采纳修改＋复审对照（如有）</span>
+      </div>
       <div class="posteracts" id="posterActs" hidden style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" id="btnPosterV">存竖版海报图+主页二维码图</button>
         <button type="button" id="btnPosterH">存横版海报图+主页二维码图</button>
@@ -503,6 +503,8 @@
     <textarea id="taFix" spellcheck="false" placeholder="修改稿会出现在这里：可在右侧采纳改法自动写回，也可以直接在这里改；在外面用 Word 改好后，把全文贴回这里再点复审。"></textarea>
     <div class="row">
       <button type="button" class="primary" id="btnRecheck">按修改稿复审 →</button>
+      <button type="button" id="btnExpClean">保存清洁版 .docx</button>
+      <button type="button" id="btnExpTrack">保存修订稿 .docx</button>
       <button type="button" id="btnExpFix">导出修改稿 .txt</button>
       <button type="button" id="btnExpList">导出修改清单 .md</button>
       <span class="hint" id="fixHint" style="margin:0">复审会用与本次审查相同的规则库再跑一遍，只给对照，不覆盖上面的原审结果。</span>
@@ -552,13 +554,13 @@
   </footer>
 </main>
 
-<script src="../_shared/cloud.js?v=20270150"></script>
-<script src="../_shared/share.js?v=20270150"></script>
-<script src="../_shared/deliverable-poster.js?v=20270150"></script>
-<script src="rules.js?v=20270150"></script>
-<script src="doc-review-rules.js?v=20270150"></script>
-<script src="general-doc-rules.js?v=20270150"></script>
-<script src="ai.js?v=20270150"></script>
+<script src="../_shared/cloud.js?v=20270152"></script>
+<script src="../_shared/share.js?v=20270152"></script>
+<script src="../_shared/deliverable-poster.js?v=20270152"></script>
+<script src="rules.js?v=20270152"></script>
+<script src="doc-review-rules.js?v=20270152"></script>
+<script src="general-doc-rules.js?v=20270152"></script>
+<script src="ai.js?v=20270152"></script>
 <script>
 (function(){
   'use strict';
@@ -1121,6 +1123,20 @@
     });
     $('#libList').innerHTML = h;
     $('#btnPriv').textContent = '私有库（' + PRIV.length + '）';
+    /* 识别提示：识别到的已自动勾选；没识别出的留空，由用户按需手动勾 */
+    var d = document.getElementById('libDetect');
+    if (d) {
+      function nm(s){ return (TijianRules.IND_BY_SLUG[s] || {}).name || s; }
+      var autoN = auto.map(nm);
+      var manN = ACTIVE_IND.filter(function(s){ return auto.indexOf(s) < 0; }).map(nm);
+      var parts = [];
+      if (autoN.length) parts.push('按当前合同识别到：' + autoN.join('、') + '（已自动勾选）');
+      else parts.push('当前合同未识别出行业库');
+      if (manN.length) parts.push('另已手动勾选：' + manN.join('、'));
+      if (autoN.length && !manN.length) parts.push('未识别出的行业库按需手动勾选');
+      if (!autoN.length && !manN.length) parts.push('可手动勾选需要的行业，或直接开始标准审只跑通用层');
+      d.textContent = parts.join('；') + '。';
+    }
   }
 
   function paintPriv(){
@@ -1234,14 +1250,16 @@
             ? GeneralDocRules.run(text, LAWS, {})
             : DocReviewRules.run(text, LAWS, {});
         } else {
-          if (!IND_TOUCHED) ACTIVE_IND = detectInd(text);
-          paintLibPicker();
-          res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: PRIV });
+          /* 快速审＝默认档：只跑通用层 71 条，不加载行业库/私有库，加载库区收起 */
+          STD_OPEN = false;
+          var _sp = document.getElementById('stdPanel'); if (_sp) _sp.hidden = true;
+          var _pp = document.getElementById('privPanel'); if (_pp) _pp.hidden = true;
+          res = TijianRules.run(text, LAWS, { industries: [], private: [] });
         }
         render(res);
-        beginWork(res, text, isDoc ? { engine: ACTIVE_TAB } : { engine: 'contract', industries: ACTIVE_IND.slice(), priv: PRIV.slice() });
+        beginWork(res, text, isDoc ? { engine: ACTIVE_TAB } : { engine: 'contract', industries: [], priv: [] });
         var ms = Math.max(1, Math.round(performance.now() - t0));
-        status.textContent = '检查完成：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。'
+        status.textContent = (isDoc ? '检查完成：' : '快速审完成（仅通用层）：') + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。'
           + (isDoc ? '（识别为' + (res.kindName || '通用文书') + '）' : '');
         if (ACTIVE_TAB === 'general') {
           var _soft = res.results.filter(function(z){ return z.hit && z.soft; }).length;
@@ -1261,29 +1279,6 @@
 
   /* ================= 三档：快速审 / 标准审 / AI 增强审 ================= */
   var STD_OPEN = false;
-  function paintStdLibs(){
-    var box = document.getElementById('stdLibList');
-    if (!box) return;
-    var auto = detectInd(ta.value || '');
-    var h = '';
-    TijianRules.INDUSTRY_LIBS.forEach(function(l){
-      var on = ACTIVE_IND.indexOf(l.slug) >= 0 || auto.indexOf(l.slug) >= 0;
-      h += '<label class="libchk' + (auto.indexOf(l.slug) >= 0 ? ' auto' : '') + '">'
-        + '<input type="checkbox" data-slug="' + l.slug + '"' + (on ? ' checked' : '') + '>'
-        + l.name + '<i>' + l.rules.length + '</i></label>';
-    });
-    box.innerHTML = h;
-    box.querySelectorAll('input[type=checkbox]').forEach(function(cb){
-      cb.addEventListener('change', function(){
-        var s = this.getAttribute('data-slug');
-        var i = ACTIVE_IND.indexOf(s);
-        if (this.checked && i < 0) ACTIVE_IND.push(s);
-        if (!this.checked && i >= 0) ACTIVE_IND.splice(i, 1);
-        IND_TOUCHED = true;
-        paintLibPicker();
-      });
-    });
-  }
 
   /* 手工输入：一行一条「规则名 | 关键词 | 级别」→ 追加为 PRIV 私有规则 */
   function parseManualRules(){
@@ -1309,7 +1304,13 @@
     var p = document.getElementById('stdPanel');
     if (!p) return;
     p.hidden = !STD_OPEN;
-    if (STD_OPEN) paintStdLibs();
+    if (STD_OPEN) {
+      /* 进入标准审：按当前合同重新识别，识别到的自动勾选；未识别出的留空等用户手动勾 */
+      if (!IND_TOUCHED) ACTIVE_IND = detectInd(ta.value || '');
+      paintLibPicker();
+    } else {
+      var pp = document.getElementById('privPanel'); if (pp) pp.hidden = true;
+    }
   }
   function runStd(){
     var man = parseManualRules();
@@ -1317,7 +1318,7 @@
     var text = ta.value.trim();
     if (text.length < 40){ status.textContent = '文本太短（不足 40 字），先放完整一点的合同。'; return; }
     if (!LAWS_READY){ status.textContent = '法条库还在加载，稍等一秒再点。'; loadLaws(); return; }
-    $('#stdStat').textContent = '标准审：已选行业库 ' + ACTIVE_IND.length + ' 个 + 手工规则 ' + man.length + ' 条';
+    $('#stdStat').textContent = '标准审：已选行业库 ' + ACTIVE_IND.length + ' 个 + 手工规则 ' + man.length + ' 条' + (ACTIVE_IND.length ? '' : '（未选行业，只跑通用层）');
     /* 用标准审的库选择与私有规则跑一遍 */
     try {
       var t0 = performance.now();
@@ -1721,6 +1722,304 @@
     status.textContent = '已导出复审对照（md）。';
   }
 
+  /* ================= Word（.docx）导出：纯本地生成，不联网、不传正文 ================= */
+  var CRC_T = null;
+  function crc32(u8){
+    if (!CRC_T) {
+      CRC_T = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_T[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) crc = CRC_T[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function utf8(s){ return new TextEncoder().encode(s); }
+  function makeZip(files){
+    /* 极简 ZIP（store 不压缩，Word/WPS 均可打开 .docx），免外网依赖 */
+    var d = new Date();
+    var dosTime = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31);
+    var dosDate = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+    function u16(v){ return [v & 255, (v >>> 8) & 255]; }
+    function u32(v){ return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    var parts = [], central = [], offset = 0;
+    files.forEach(function(f){
+      var name = utf8(f.name), data = f.data, crc = crc32(data), len = data.length;
+      var lh = [].concat([0x50,0x4b,0x03,0x04], u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(len), u32(len), u16(name.length), u16(0));
+      parts.push(new Uint8Array(lh), name, data);
+      var ch = [].concat([0x50,0x4b,0x01,0x02], u16(20), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(len), u32(len), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset));
+      central.push(new Uint8Array(ch), name);
+      offset += 30 + name.length + len;
+    });
+    var cdSize = 0; central.forEach(function(x){ cdSize += x.length; });
+    var eocd = new Uint8Array([].concat([0x50,0x4b,0x05,0x06], u16(0), u16(0), u16(files.length), u16(files.length),
+      u32(cdSize), u32(offset), u16(0)));
+    return new Blob(parts.concat(central, [eocd]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  function xesc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var DOCX_CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+    + '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+    + '</Types>';
+  var DOCX_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+    + '</Relationships>';
+  var DOCX_DRELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    + '</Relationships>';
+  var DOCX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+    + '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="宋体" w:eastAsia="宋体" w:hAnsi="宋体"/>'
+    + '<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:rPrDefault>'
+    + '<w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+    + '</w:styles>';
+  function docxBlob(bodyXml){
+    var docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + bodyXml
+      + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>'
+      + '</w:body></w:document>';
+    function f(name, s){ return { name: name, data: utf8(s) }; }
+    return makeZip([
+      f('[Content_Types].xml', DOCX_CT),
+      f('_rels/.rels', DOCX_RELS),
+      f('word/_rels/document.xml.rels', DOCX_DRELS),
+      f('word/styles.xml', DOCX_STYLES),
+      f('word/document.xml', docXml)
+    ]);
+  }
+  function downloadBlob(blob, name){
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 800);
+    } catch (e) { status.textContent = '导出失败：' + e.message; }
+  }
+  function wR(text, o){
+    o = o || {};
+    var rp = '';
+    if (o.bold) rp += '<w:b/>';
+    if (o.color) rp += '<w:color w:val="' + o.color + '"/>';
+    if (o.sz) rp += '<w:sz w:val="' + o.sz + '"/><w:szCs w:val="' + o.sz + '"/>';
+    return '<w:r>' + (rp ? '<w:rPr>' + rp + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xesc(text) + '</w:t></w:r>';
+  }
+  function wP(content, o){
+    o = o || {};
+    var pp = '';
+    if (o.spacing != null) pp += '<w:spacing w:after="' + o.spacing + '"/>';
+    if (o.ind != null) pp += '<w:ind w:left="' + o.ind + '"/>';
+    var inner = Array.isArray(content) ? content.join('') : String(content == null ? '' : content);
+    return '<w:p>' + (pp ? '<w:pPr>' + pp + '</w:pPr>' : '') + inner + '</w:p>';
+  }
+  function plainBody(text){
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), h = '';
+    lines.forEach(function(line){
+      h += line === '' ? '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>' : '<w:p>' + wR(line) + '</w:p>';
+    });
+    return h;
+  }
+  function isoNow(){ return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+
+  /* 原稿→修改稿 逐段/逐字对照，输出 Word 原生修订（w:ins / w:del，可在 Word 里接受/拒绝） */
+  function segDiff(a, b){
+    a = String(a || ''); b = String(b || '');
+    if (a === b) return a ? [{ op: 'eq', text: a }] : [];
+    if (!a) return b ? [{ op: 'ins', text: b }] : [];
+    if (!b) return a ? [{ op: 'del', text: a }] : [];
+    if (a.length * b.length > 1200000) return [{ op: 'del', text: a }, { op: 'ins', text: b }];
+    var n = a.length, m = b.length, i, j, dp = [];
+    for (i = 0; i <= n; i++) dp.push(new Uint32Array(m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) {
+      dp[i][j] = a.charCodeAt(i) === b.charCodeAt(j) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+    var ops = [], cur = null;
+    function push(op, ch){
+      if (cur && cur.op === op) cur.text += ch;
+      else { cur = { op: op, text: ch }; ops.push(cur); }
+    }
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (a.charCodeAt(i) === b.charCodeAt(j)) { push('eq', a.charAt(i++)); j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) push('del', a.charAt(i++));
+      else push('ins', b.charAt(j++));
+    }
+    while (i < n) push('del', a.charAt(i++));
+    while (j < m) push('ins', b.charAt(j++));
+    return ops;
+  }
+  function trackBody(base, fix, author){
+    var A = String(base || '').replace(/\r\n?/g, '\n').split('\n');
+    var B = String(fix || '').replace(/\r\n?/g, '\n').split('\n');
+    var n = A.length, m = B.length, i, j, dp = [];
+    for (i = 0; i <= n; i++) dp.push(new Uint32Array(m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) {
+      dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+    var rid = 0, date = isoNow();
+    function attr(){ return ' w:id="' + (++rid) + '" w:author="' + xesc(author) + '" w:date="' + date + '"'; }
+    function rDel(t){ return '<w:del' + attr() + '><w:r><w:delText xml:space="preserve">' + xesc(t) + '</w:delText></w:r></w:del>'; }
+    function rIns(t){ return '<w:ins' + attr() + '><w:r><w:t xml:space="preserve">' + xesc(t) + '</w:t></w:r></w:ins>'; }
+    function delPara(t){
+      return '<w:p><w:pPr><w:rPr><w:del' + attr() + '/></w:rPr></w:pPr>' + (t ? rDel(t) : '') + '</w:p>';
+    }
+    function insPara(t){
+      return '<w:p><w:pPr><w:rPr><w:ins' + attr() + '/></w:rPr></w:pPr>' + (t ? rIns(t) : '') + '</w:p>';
+    }
+    function modPara(oldT, newT){
+      var segs = segDiff(oldT, newT), h = '<w:p>';
+      segs.forEach(function(sg){
+        if (!sg.text) return;
+        if (sg.op === 'eq') h += wR(sg.text);
+        else if (sg.op === 'del') h += rDel(sg.text);
+        else h += rIns(sg.text);
+      });
+      return h + '</w:p>';
+    }
+    var out = '', gapD = [], gapI = [];
+    function flushGap(){
+      if (!gapD.length && !gapI.length) return;
+      var k = Math.min(gapD.length, gapI.length), q;
+      for (q = 0; q < k; q++) {
+        if (gapD[q] === '' && gapI[q] === '') out += '<w:p/>';
+        else if (gapD[q] === '') out += insPara(gapI[q]);
+        else if (gapI[q] === '') out += delPara(gapD[q]);
+        else out += modPara(gapD[q], gapI[q]);
+      }
+      for (q = k; q < gapD.length; q++) out += (gapD[q] === '' ? '<w:p/>' : delPara(gapD[q]));
+      for (q = k; q < gapI.length; q++) out += (gapI[q] === '' ? '<w:p/>' : insPara(gapI[q]));
+      gapD = []; gapI = [];
+    }
+    i = 0; j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) {
+        flushGap();
+        out += (A[i] === '' ? '<w:p/>' : '<w:p>' + wR(A[i]) + '</w:p>');
+        i++; j++;
+      } else if (j >= m || (i < n && dp[i + 1][j] >= dp[i][j + 1])) {
+        gapD.push(A[i++]);
+      } else {
+        gapI.push(B[j++]);
+      }
+    }
+    flushGap();
+    return out;
+  }
+
+  function buildReportBody(){
+    var res = WORK.baseRes || {};
+    var title = WORK.engine === 'general' ? '文档审查报告' : (WORK.engine === 'legal' ? '法律文书审查报告' : '合同审查报告');
+    var eng = WORK.engine === 'general' ? '审文档' : (WORK.engine === 'legal' ? '审法律文书' : '审合同');
+    var opt = WORK.opts || {}, libNames = [];
+    if (WORK.engine === 'contract') {
+      libNames.push('通用层');
+      if ((opt.industries || []).length) {
+        libNames.push('行业库：' + opt.industries.map(function(s){ return (TijianRules.IND_BY_SLUG[s] || {}).name || s; }).join('、'));
+      }
+      if ((opt.priv || []).length) libNames.push('私有库 ' + opt.priv.length + ' 条');
+    } else libNames.push('本地规则库');
+    var rs = res.results || [];
+    var app = rs.filter(function(r){ return !r.na && !r.mergedAway; });
+    var hits = app.filter(function(r){ return r.hit; });
+    var softN = hits.filter(function(r){ return r.soft; }).length;
+    var cnt = { high: 0, mid: 0, low: 0, info: 0 };
+    hits.forEach(function(r){ if (!r.soft) cnt[r.level] = (cnt[r.level] || 0) + 1; });
+    var lc = { general: 0, industry: 0, private: 0 };
+    app.forEach(function(r){ lc[r.layer] = (lc[r.layer] || 0) + 1; });
+    var MC = '666666', MS = 19, HC = '1F4E3D';
+    var b = '';
+    b += wP(wR(title, { bold: true, sz: 32 }), { spacing: 120 });
+    b += wP(wR('生成时间：' + new Date().toLocaleString() + '　　审查模式：' + eng + '　　原稿字数：' + WORK.baseText.length, { color: MC, sz: MS }), { spacing: 20 });
+    b += wP(wR('规则库：' + libNames.join(' · '), { color: MC, sz: MS }), { spacing: 120 });
+    b += wP(wR('一、风险汇总', { bold: true, sz: 24, color: HC }), { spacing: 60 });
+    b += wP([wR('命中 ' + hits.length + ' 项', { bold: true }), wR('（高 ' + cnt.high + ' · 中 ' + cnt.mid + ' · 低 ' + cnt.low + ' · 提示 ' + cnt.info + '）' + (softN ? '；另需人工核对 ' + softN + ' 项' : ''))], { spacing: 30, ind: 210 });
+    b += wP(wR('适用 ' + app.length + ' / ' + rs.length + ' 项（通用 ' + lc.general + ' · 行业 ' + lc.industry + ' · 私有 ' + lc.private + '）', { color: MC, sz: MS }), { spacing: 120, ind: 210 });
+    b += wP(wR('二、命中项与修改方向（' + hits.length + '）', { bold: true, sz: 24, color: HC }), { spacing: 60 });
+    if (!hits.length) b += wP(wR('未发现命中项。', { color: MC }), { spacing: 80, ind: 210 });
+    hits.sort(function(a, b){ return (RE_RANK[a.level] == null ? 9 : RE_RANK[a.level]) - (RE_RANK[b.level] == null ? 9 : RE_RANK[b.level]); });
+    hits.forEach(function(r, i){
+      var lv = LV_NAME[r.level] || '提示';
+      b += wP([wR((i + 1) + '. 【' + lv + '】', { bold: true }), wR(r.name + '（' + r.id + '）', { bold: true }), wR(r.soft ? '［需人工核对］' : '', { color: '8A6418' })], { spacing: 20, ind: 210 });
+      var q = plainQuote(r) || whyQuote(r);
+      if (q) b += wP([wR('命中原文：', { bold: true, color: MC }), wR(q.replace(/\s+/g, ' '))], { spacing: 10, ind: 420 });
+      if (r.advice) b += wP([wR('建议/修改方向：', { bold: true, color: MC }), wR(r.advice)], { spacing: 10, ind: 420 });
+      if (r.legal) b += wP([wR('依据：', { bold: true, color: MC }), wR(r.legal)], { spacing: 10, ind: 420 });
+      var ex = [];
+      if (r.ref) ex.push('规则来源 ' + r.ref);
+      if (r.hit) ex.push('让步档：' + concOf(r));
+      if (ex.length) b += wP(wR(ex.join('；'), { color: MC, sz: MS }), { spacing: 60, ind: 420 });
+    });
+    var applied = WORK.applied || [];
+    var baseMap = hitMap(WORK.baseRes);
+    b += wP(wR('三、已采纳的修改（' + applied.length + '）', { bold: true, sz: 24, color: HC }), { spacing: 60 });
+    if (!applied.length) {
+      b += wP(wR('暂无已采纳改法（可在审查结果里点「给出改法」→「采纳到修改稿」，或直接在修改稿里改）。', { color: MC }), { spacing: 80, ind: 210 });
+    }
+    applied.forEach(function(a, i){
+      var r = baseMap[a.key] || {};
+      b += wP(wR((i + 1) + '. ' + (r.name || a.name || a.key) + '（' + (LV_NAME[r.level] || '') + '｜' + (r.id || a.id || '') + '）', { bold: true }), { spacing: 10, ind: 210 });
+      b += wP([wR('原文：', { bold: true, color: MC }), wR(String(a.before || '').replace(/\s+/g, ' '))], { spacing: 10, ind: 420 });
+      b += wP([wR('改后：', { bold: true, color: MC }), wR(String(a.after || '').replace(/\s+/g, ' '))], { spacing: 10, ind: 420 });
+      if (a.src) b += wP(wR('来源：' + a.src, { color: MC, sz: MS }), { spacing: 40, ind: 420 });
+    });
+    var diff = WORK.diff;
+    b += wP(wR('四、复审对照（改后结果）', { bold: true, sz: 24, color: HC }), { spacing: 60 });
+    if (!diff) {
+      b += wP(wR('尚未复审：改稿后点「按修改稿复审」再保存本报告即可包含此节。', { color: MC }), { spacing: 80, ind: 210 });
+    } else {
+      b += wP(wR('原审命中 ' + (diff.gone.length + diff.stay.length) + ' 项 → 复审命中 ' + (diff.stay.length + diff.added.length) + ' 项（已消除 ' + diff.gone.length + ' · 仍存在 ' + diff.stay.length + ' · 新增 ' + diff.added.length + '）', { bold: true }), { spacing: 40, ind: 210 });
+      [['已消除', diff.gone, '没有消除任何命中项。'], ['仍存在', diff.stay, '上一版命中的问题都改掉了。'], ['新增', diff.added, '修改没有引入新的命中项。']].forEach(function(sec, si){
+        var arr = sec[1].slice().sort(function(a, b){ return (RE_RANK[a.level] == null ? 9 : RE_RANK[a.level]) - (RE_RANK[b.level] == null ? 9 : RE_RANK[b.level]); });
+        b += wP(wR(sec[0] + '（' + arr.length + '）', { bold: true, color: '444444' }), { spacing: 20, ind: 210 });
+        if (!arr.length) b += wP(wR(sec[2], { color: MC, sz: MS }), { spacing: 10, ind: 420 });
+        arr.forEach(function(r){
+          b += wP([wR('[' + (LV_NAME[r.level] || '提示') + '] ', { bold: true }), wR(r.name + '（' + r.id + '）' + (r.advice ? '：' + r.advice : ''))], { spacing: 10, ind: 420 });
+          var q = plainQuote(r);
+          if (q) b += wP(wR('原句：' + q.replace(/\s+/g, ' '), { color: MC, sz: MS }), { spacing: si === 2 ? 40 : 10, ind: 630 });
+        });
+      });
+    }
+    b += wP(wR('本报告由「合同审查精灵」网页版本地生成，合同正文未上传。', { color: '888888', sz: 18 }), { spacing: 140 });
+    return b;
+  }
+
+  function exportReport(){
+    if (!WORK || !WORK.baseRes) { status.textContent = '先点「快速审」或「标准审」出结果，再保存审查报告。'; return; }
+    try {
+      downloadBlob(docxBlob(buildReportBody()), '审查报告_' + stamp() + '.docx');
+      status.textContent = '已保存审查报告 Word（.docx）：风险汇总＋命中项与改法＋已采纳修改＋复审对照（如有）。';
+    } catch (e) { status.textContent = '保存失败：' + e.message; }
+  }
+  function exportClean(){
+    if (!WORK) { status.textContent = '先点「快速审」或「标准审」出结果，再来保存清洁版。'; return; }
+    var tf = document.getElementById('taFix');
+    var txt = tf ? (tf.value || '') : (WORK.fixText || '');
+    if (!String(txt).trim()) { status.textContent = '修改稿是空的，没有可保存的正文。'; return; }
+    try {
+      downloadBlob(docxBlob(plainBody(txt)), '清洁版_' + stamp() + '.docx');
+      status.textContent = '已保存清洁版 Word（.docx）：改后正文，无修改痕迹。';
+    } catch (e) { status.textContent = '保存失败：' + e.message; }
+  }
+  function exportTrack(){
+    if (!WORK) { status.textContent = '先点「快速审」或「标准审」出结果，再来保存修订稿。'; return; }
+    var tf = document.getElementById('taFix');
+    var txt = tf ? (tf.value || '') : (WORK.fixText || '');
+    if (txt === WORK.baseText) { status.textContent = '修改稿与原稿一致，没有修订可标记；可保存清洁版。'; return; }
+    try {
+      downloadBlob(docxBlob(trackBody(WORK.baseText, txt, '合同审查精灵')), '修订稿_' + stamp() + '.docx');
+      status.textContent = '已保存修订稿 Word（.docx）：含 Word 修订痕迹（原稿→当前修改稿，可在 Word「审阅」里接受/拒绝修订）。';
+    } catch (e) { status.textContent = '保存失败：' + e.message; }
+  }
+
   /* ---- 绑定 ---- */
   (function bindWorkflow(){
     var tf = document.getElementById('taFix');
@@ -1736,6 +2035,9 @@
     on('btnExpFix', exportFix);
     on('btnExpList', exportList);
     on('btnExpRe', exportRe);
+    on('btnExpReport', exportReport);
+    on('btnExpClean', exportClean);
+    on('btnExpTrack', exportTrack);
   })();
 
   /* 结果区事件委托：为什么？/ 给出改法 / 采纳 / 复制 / AI */
@@ -2093,6 +2395,10 @@
     ['#stdPanel','.libs','#privPanel','#btnStd','#btnAIUp','#cloudBadge','#badgeAI'].forEach(function(sel){
       var el = document.querySelector(sel); if (el) el.style.display = isContract ? '' : 'none';
     });
+    /* 切页签回到默认「快速审」：加载库区收起；只有点「标准审」才展开 */
+    STD_OPEN = false;
+    var _spm = document.getElementById('stdPanel'); if (_spm) _spm.hidden = true;
+    var _ppm = document.getElementById('privPanel'); if (_ppm) _ppm.hidden = true;
     var bd = document.getElementById('btnAIDeep'); if (bd) bd.style.display = isGeneral ? '' : 'none';
     var rs = document.getElementById('ruleStat');
     if (isContract) {
@@ -2161,6 +2467,6 @@ document.addEventListener('click', function(e){
   }
 });
 </script>
-<script src="../_shared/tabs.js?v=20270150" data-tab="review"></script>
+<script src="../_shared/tabs.js?v=20270152" data-tab="review"></script>
 </body>
 </html>
