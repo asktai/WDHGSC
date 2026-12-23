@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270142';
+  var PAGE_VER='20270148';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='app/_shared/sitever.json?t='+Date.now();
@@ -137,6 +137,20 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .qrgrid.four .qrbox{padding:8px 4px}
 .qrgrid.four .qrbox b{font-size:11px}
 .qrgrid.four .qrbox span{font-size:10.5px}
+
+.wbpromo-wrap{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.wbpromo{display:flex;gap:14px;align-items:center;max-width:560px;margin:0 auto}
+.wbpromo-qr{flex:0 0 96px;width:96px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#F7FAF9;line-height:0;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.wbpromo-qr:active{opacity:.85}
+.wbpromo-qr img{display:block;width:100%;height:auto}
+.wbpromo-tx{flex:1;min-width:0}
+.wbpromo-tx b{display:block;font-size:14.5px;line-height:1.4}
+.wbpromo-tx span{display:block;font-size:12px;color:var(--ink-3);line-height:1.55;margin-top:2px}
+.wbpromo-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wbpromo-go,.wbpromo-copy{appearance:none;font:inherit;font-size:12px;font-weight:700;line-height:1.2;padding:7px 10px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-block;border:1.3px solid var(--pri)}
+.wbpromo-go{background:var(--pri);color:var(--on-pri)}
+.wbpromo-copy{background:transparent;color:var(--pri)}
+.wbpromo-go:active,.wbpromo-copy:active{transform:scale(.98)}
 
 .works{display:grid;gap:12px;margin-top:12px}
 .work{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
@@ -278,7 +292,7 @@ html[data-theme="yelan"] .kssh-copybox{background:#0E1C30;color:#D6E4F5}
 .kssh-modal .box button{appearance:none;border:0;background:var(--pri);color:var(--on-pri);font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:9px;cursor:pointer}
 .fempty{color:var(--ink-3);font-size:13px;text-align:center;padding:16px}
 </style>
-<link rel="stylesheet" href="./app/_shared/theme.css?v=20270142">
+<link rel="stylesheet" href="./app/_shared/theme.css?v=20270148">
 <script>
 /* 四套主题（关于页）：读本机 dcr.theme → data-theme；外壳切主题时经 postMessage 通知 */
 (function(){
@@ -312,7 +326,7 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
 <header class="topbar">
   <div class="brand"><span class="seal">合</span><span>合同审查精灵</span></div>
   <div class="topright">
-    <span class="ver">v2.1.27</span>
+    <span class="ver">v2.1.33</span>
     <button class="who" id="homeShareBtn" type="button" title="分享给朋友" data-go="share">享</button>
     <div class="morewrap">
       <button class="who" id="themeBtn" type="button" title="切主题">主题</button>
@@ -402,18 +416,18 @@ html[data-theme="yelan"]{ --on-pri:#0B2745; }
         <li>整个文件夹放进 <code>~/.workbuddy/skills/</code>（Windows：<code>C:/Users/&lt;你&gt;/.workbuddy/skills/</code>）。</li>
         <li>在 WorkBuddy 里说「审查这份合同」就能触发。</li>
       </ol>
-      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.1.27</span>（内核 v3.71.1）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
+      <p class="kssh-tip">技能包版本 <span id="ksShPackVer">v2.1.33</span>（内核 v3.71.1）；也可扫码打开网页版，或访问备用站 <span class="kssh-url">https://asktai.github.io/WDHGSC/</span>。</p>
     </div>
   </div>
 </div>
 
-<script src="./app/_shared/tabs.js?v=20270142" data-tab="__config__"></script>
-<script src="./app/_shared/cloud.js?v=20270142"></script>
+<script src="./app/_shared/tabs.js?v=20270148" data-tab="__config__"></script>
+<script src="./app/_shared/cloud.js?v=20270148"></script>
 <script>
 /* ===== 数据 ===== */
 /* 版本约定：网页版 version 与技能内核 core 各自独立升版、互不同步；
    version 从 v1.68.5 接续（用户定），只在网页自身改动时递增。 */
-var APP_INFO = { version: 'v2.1.27', date: '2026-12-23', name: '合同审查精灵', core: 'v3.71.1' };
+var APP_INFO = { version: 'v2.1.33', date: '2026-12-23', name: '合同审查精灵', core: 'v3.71.1' };
 
 var A_WORKS = [
   { img:'img/work-laohuangli.png', short:'老皇历', name:'老皇历 · 协纪辨方版',
@@ -431,6 +445,7 @@ var A_WORKS = [
     dl:'https://legal-calc-skill.app.workbuddy.host/?sharecode=QMU2663FUP',
     dlBackup:'https://asktai.github.io/WDHGSC/dl.html' }
 ];
+var WB_INVITE = 'https://www.workbuddy.cn/events/invite?inviteCode=0z6x30fz65';
 
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function $(s){return document.querySelector(s);}
@@ -517,7 +532,7 @@ function renderAbout(){
     '<p class="hint">网页版扫了就能用，不装东西；技能包扫码下载，装进 WorkBuddy 或支持技能的平台。</p>' +
     '<div class="qrgrid">' +
       '<div class="qrbox">' +
-        '<img src="img/qr-web.png?v=20270142" alt="网页版二维码">' +
+        '<img src="img/qr-web.png?v=20270148" alt="网页版二维码">' +
         '<b>网页版</b>' +
         '<span>打开网页版，在线用<br>可存为书签</span>' +
         '<div class="qlinks">' +
@@ -526,7 +541,7 @@ function renderAbout(){
         '</div>' +
       '</div>' +
       '<div class="qrbox">' +
-        '<img src="img/qr-skill.png?v=20270142" alt="技能包二维码">' +
+        '<img src="img/qr-skill.png?v=20270148" alt="技能包二维码">' +
         '<b>技能包</b>' +
         '<span>装进 WorkBuddy 后说「审查这份合同」<br>别的平台用通用版 zip</span>' +
         '<div class="qlinks">' +
@@ -534,6 +549,19 @@ function renderAbout(){
           '<a class="alt" href="https://github.com/asktai/WDHGSC/releases" target="_blank" rel="noopener">备用站 · GitHub</a>' +
         '</div>' +
       '</div>' +
+    '</div>' +
+    '<div class="wbpromo-wrap">' +
+      '<div class="wbpromo">' +
+      '<a class="wbpromo-qr" href="'+WB_INVITE+'" target="_blank" rel="noopener" aria-label="打开 WorkBuddy 邀请注册链接"><img src="img/workbuddy-invite-qr-sq.png?v=20270148" alt="WorkBuddy 邀请二维码：扫码注册即可获取 2000 积分"></a>' +
+      '<div class="wbpromo-tx">' +
+        '<b>WorkBuddy · 注册领 2000 积分</b>' +
+        '<span>我帮你，轻松搞定工作大小事。扫码或点按钮，用邀请链接注册即可。</span>' +
+        '<div class="wbpromo-acts">' +
+          '<a class="wbpromo-go" href="'+WB_INVITE+'" target="_blank" rel="noopener">用邀请链接注册 →</a>' +
+          '<button type="button" class="wbpromo-copy" id="wbCopyInvite">复制链接</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
     '</div>' +
   '</div>' +
 
@@ -562,6 +590,25 @@ function renderAbout(){
   var q = document.getElementById('docQ');
   if (q) q.addEventListener('input', aPaintDocs);
   aPaintDocs();
+
+  /* 推广 WorkBuddy：复制邀请链接 */
+  var wbc = document.getElementById('wbCopyInvite');
+  if (wbc) wbc.addEventListener('click', function(){
+    var u = WB_INVITE;
+    function ok(){ if (window.pageToast) window.pageToast('邀请链接已复制'); }
+    function fallback(){
+      try{
+        var ta = document.createElement('textarea'); ta.value = u;
+        ta.style.position = 'fixed'; ta.style.top = '-999px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var done = document.execCommand('copy'); document.body.removeChild(ta);
+        if (done) ok(); else if (window.showModal) window.showModal('WorkBuddy 邀请链接', u);
+      }catch(e){ if (window.showModal) window.showModal('WorkBuddy 邀请链接', u); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(ok, fallback);
+    } else fallback();
+  });
 }
 
 /* 查一下：按分类/关键词过滤条目 */
@@ -778,7 +825,7 @@ route();
 </script>
 
 <!-- 分享物料工坊（照竹小苗复刻）：二维码用本地 qrcode-generator，离线不联网 -->
-<script src="./app/_shared/qrcode.js?v=20270142"></script>
-<script src="./app/_shared/share-studio.js?v=20270142"></script>
+<script src="./app/_shared/qrcode.js?v=20270148"></script>
+<script src="./app/_shared/share-studio.js?v=20270148"></script>
 </body>
 </html>

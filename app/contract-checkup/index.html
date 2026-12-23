@@ -9,7 +9,7 @@
 <!-- dcr-cache-guard:start -->
 <script>
 (function(){
-  var PAGE_VER='20270142';
+  var PAGE_VER='20270148';
   try{
     if(/[?&]_cb=/.test(location.search)) return;
     var u='../_shared/sitever.json?t='+Date.now();
@@ -362,8 +362,35 @@
 /* 拖拽上传高亮 */
 .dnd-hot{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--primary-soft) !important;border-radius:12px;transition:.12s}
 .dnd-hot textarea{background:var(--surface) !important}
+
+  /* ---- 审 → 改 → 复审 闭环 ---- */
+  .flowsteps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:12.5px;color:var(--text-3)}
+  .flowsteps .fs{padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface)}
+  .flowsteps .fs.on{color:var(--primary);border-color:var(--primary);font-weight:600;background:#effaf8}
+  .flowsteps .fs.done{color:var(--text-2);border-color:var(--border-strong)}
+  .flowsteps i{font-style:normal;color:var(--text-3)}
+  .fixbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--text-3);margin-bottom:8px}
+  .fixbar .cnt{color:var(--primary);font-weight:600}
+  #taFix{min-height:34vh;background:#fff}
+  .rechips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .rechip{padding:7px 12px;border-radius:8px;border:1px solid;font-size:13px;background:var(--surface)}
+  .rechip b{font-size:16px;font-weight:600;margin-left:4px}
+  .rechip.gone{color:var(--success);background:var(--success-soft);border-color:#c3e6d1}
+  .rechip.stay{color:var(--danger);background:var(--danger-soft);border-color:#f3cdc8}
+  .rechip.new{color:var(--warn);background:var(--warn-soft);border-color:#f0dfb8}
+  .regroup{margin-top:12px}
+  .regroup>h4{font-size:13px;color:var(--text-2);margin:0 0 6px;font-weight:600}
+  .reitem{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:var(--bg);font-size:12.5px;line-height:1.65}
+  .reitem.gone{background:#f2fbf6;border-color:#cfe9da}
+  .reitem.new{background:#fffbeb;border-color:#f0dfb8}
+  .reitem .hd{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+  .reitem .nm{font-weight:500;font-size:13px}
+  .reitem .cm{color:var(--text-3);font-size:11.5px;margin-top:2px}
+  .sugedit{width:100%;min-height:64px;padding:6px 8px;font:12.5px/1.6 inherit;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);resize:vertical;color:var(--text)}
+  .sugedit:focus{border-color:var(--primary);outline:none}
+  @media print{ .flowsteps,#fixPanel,#rePanel{display:none !important} }
 </style>
-<link rel="stylesheet" href="../_shared/theme.css?v=20270142">
+<link rel="stylesheet" href="../_shared/theme.css?v=20270148">
 <script>
 /* 四套主题：尽早设 data-theme，避免首屏闪一下默认色；外壳切主题时经 postMessage 通知各 iframe */
 (function(){
@@ -381,7 +408,7 @@
   });
 })();
 </script>
-<script src="../_shared/dnd.js?v=20270142"></script>
+<script src="../_shared/dnd.js?v=20270148"></script>
 </head>
 <body>
 <header>
@@ -397,6 +424,11 @@
 </header>
 
 <main class="wrap">
+  <div class="flowsteps" id="flowSteps" hidden>
+    <span class="fs" data-st="1"><b>①</b> 审查</span><i>→</i>
+    <span class="fs" data-st="2"><b>②</b> 改稿</span><i>→</i>
+    <span class="fs" data-st="3"><b>③</b> 复审对照</span>
+  </div>
   <div class="grid">
     <section class="panel">
       <h2>① 放文书进来 <span class="n" id="step1n">粘贴文本，或上传 / 拖入 .docx</span></h2>
@@ -441,7 +473,7 @@
     </section>
 
     <section class="panel" id="resultPanel">
-      <h2>② 审查结果 <span class="n" id="countLabel"></span></h2>
+      <h2>② 审查结果（原稿）<span class="n" id="countLabel"></span></h2>
       <div id="result"><div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div></div>
       <div class="posteracts" id="posterActs" hidden style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" id="btnPosterV">存竖版海报图+主页二维码图</button>
@@ -458,6 +490,32 @@
       </div>
     </section>
   </div>
+
+
+  <section class="panel" id="fixPanel" hidden>
+    <h2>③ 改稿（修改稿）<span class="n" id="fixStat">原稿保留不动；这份「修改稿」可直接改，也可在右侧结果里逐条点「给出改法」→「采纳到修改稿」。</span></h2>
+    <div class="fixbar">
+      <span class="cnt" id="applyCount">已采纳 0 处</span>
+      <button type="button" class="mini" id="btnUndoApply" disabled>撤销上次采纳</button>
+      <button type="button" class="mini" id="btnResetFix">重置为原稿</button>
+      <span>右侧「② 审查结果」是原稿的审查；改完这份，点下面「按修改稿复审」出对照。</span>
+    </div>
+    <textarea id="taFix" spellcheck="false" placeholder="修改稿会出现在这里：可在右侧采纳改法自动写回，也可以直接在这里改；在外面用 Word 改好后，把全文贴回这里再点复审。"></textarea>
+    <div class="row">
+      <button type="button" class="primary" id="btnRecheck">按修改稿复审 →</button>
+      <button type="button" id="btnExpFix">导出修改稿 .txt</button>
+      <button type="button" id="btnExpList">导出修改清单 .md</button>
+      <span class="hint" id="fixHint" style="margin:0">复审会用与本次审查相同的规则库再跑一遍，只给对照，不覆盖上面的原审结果。</span>
+    </div>
+  </section>
+
+  <section class="panel" id="rePanel" hidden style="margin-top:16px">
+    <h2>④ 复审对照（改后结果）<span class="n" id="reStat"></span></h2>
+    <div id="reResult"></div>
+    <div class="row">
+      <button type="button" id="btnExpRe">导出复审对照 .md</button>
+    </div>
+  </section>
 
   <section class="panel priv" id="privPanel" hidden>
     <h2>私有库 <span class="n">你自己的内控口径，优先级最高（私有 &gt; 行业 &gt; 通用）；只存本机 localStorage，不上传</span></h2>
@@ -494,13 +552,13 @@
   </footer>
 </main>
 
-<script src="../_shared/cloud.js?v=20270142"></script>
-<script src="../_shared/share.js?v=20270142"></script>
-<script src="../_shared/deliverable-poster.js?v=20270142"></script>
-<script src="rules.js?v=20270142"></script>
-<script src="doc-review-rules.js?v=20270142"></script>
-<script src="general-doc-rules.js?v=20270142"></script>
-<script src="ai.js?v=20270142"></script>
+<script src="../_shared/cloud.js?v=20270148"></script>
+<script src="../_shared/share.js?v=20270148"></script>
+<script src="../_shared/deliverable-poster.js?v=20270148"></script>
+<script src="rules.js?v=20270148"></script>
+<script src="doc-review-rules.js?v=20270148"></script>
+<script src="general-doc-rules.js?v=20270148"></script>
+<script src="ai.js?v=20270148"></script>
 <script>
 (function(){
   'use strict';
@@ -751,6 +809,7 @@
     });
     if (softN) html += '<span class="chip soft">建议核对<b>' + softN + '</b></span>';
     html += '<label class="tgl"><input type="checkbox" id="showAll"' + (SHOW_ALL ? ' checked' : '') + '> 显示未命中项</label>';
+    html += '<button type="button" class="mini" id="btnGoFix">去改稿 / 复审 →</button>';
     html += '</div>';
 
     var groups = {}, order = [];
@@ -1180,6 +1239,7 @@
           res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: PRIV });
         }
         render(res);
+        beginWork(res, text, isDoc ? { engine: ACTIVE_TAB } : { engine: 'contract', industries: ACTIVE_IND.slice(), priv: PRIV.slice() });
         var ms = Math.max(1, Math.round(performance.now() - t0));
         status.textContent = '检查完成：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。'
           + (isDoc ? '（识别为' + (res.kindName || '通用文书') + '）' : '');
@@ -1263,6 +1323,7 @@
       var t0 = performance.now();
       var res = TijianRules.run(text, LAWS, { industries: ACTIVE_IND, private: allPriv });
       render(res);
+      beginWork(res, text, { engine: 'contract', industries: ACTIVE_IND.slice(), priv: allPriv.slice() });
       var ms = Math.max(1, Math.round(performance.now() - t0));
       status.textContent = '标准审完成（按所选规则）：' + res.results.length + ' 项，用时 ' + ms + ' 毫秒；共 ' + text.length + ' 字。';
       pushStats(res, ms);
@@ -1273,6 +1334,435 @@
     var b1 = document.getElementById('btnStd'); if (b1) b1.addEventListener('click', toggleStd);
     var b2 = document.getElementById('btnStdRun'); if (b2) b2.addEventListener('click', runStd);
   });
+
+  /* ================= 审 → 改 → 复审 闭环（本地优先，AI 可选） ================= */
+  var WORK = null;
+
+  function resetWork(){
+    WORK = null;
+    var fp = document.getElementById('fixPanel'), rp = document.getElementById('rePanel'), fs = document.getElementById('flowSteps');
+    if (fp) fp.hidden = true;
+    if (rp) rp.hidden = true;
+    if (fs) fs.hidden = true;
+  }
+
+  function setFlowStep(n){
+    var fs = document.getElementById('flowSteps'); if (!fs) return;
+    fs.hidden = false;
+    fs.querySelectorAll('.fs').forEach(function(el){
+      var st = parseInt(el.getAttribute('data-st'), 10);
+      el.classList.toggle('on', st === n);
+      el.classList.toggle('done', st < n);
+    });
+  }
+
+  function updateFixStat(){
+    var el = document.getElementById('fixStat'); if (!el) return;
+    var tf = document.getElementById('taFix');
+    if (!WORK || !tf){ el.textContent = ''; return; }
+    el.textContent = '原稿 ' + WORK.baseText.length + ' 字 → 修改稿 ' + (tf.value || '').length + ' 字。原稿保留不动；可在右侧逐条采纳改法，也可直接在这里改/贴外部改好的全文。';
+  }
+
+  function paintFixBar(){
+    var c = document.getElementById('applyCount'), u = document.getElementById('btnUndoApply');
+    if (c) c.textContent = '已采纳 ' + (WORK ? WORK.applied.length : 0) + ' 处';
+    if (u) u.disabled = !(WORK && WORK.applied.length);
+    updateFixStat();
+  }
+
+  function beginWork(res, text, opts){
+    opts = opts || {};
+    WORK = { baseText: text, baseRes: res, opts: opts, fixText: text, applied: [], reRes: null, diff: null,
+             engine: opts.engine || ACTIVE_TAB };
+    var fp = document.getElementById('fixPanel'), rp = document.getElementById('rePanel');
+    var tf = document.getElementById('taFix');
+    if (tf) tf.value = text;
+    if (rp) rp.hidden = true;
+    var rr = document.getElementById('reResult'); if (rr) rr.innerHTML = '';
+    var rs = document.getElementById('reStat'); if (rs) rs.textContent = '';
+    if (fp) fp.hidden = false;
+    paintFixBar();
+    setFlowStep(2);
+  }
+
+  function findItemByKey(k){
+    var rs = (LAST && LAST.results) || [];
+    for (var i = 0; i < rs.length; i++) if (itemKey(rs[i]) === k) return rs[i];
+    return null;
+  }
+
+  /* 去标记/去省略号后的命中原文（用于在修改稿里定位替换） */
+  function plainQuote(r){
+    var es = (r && r.evidence || []).filter(function(e){ return e && e.text; });
+    if (!es.length) return '';
+    return String(es[0].text).replace(/[\u0001\u0002]/g, '').replace(/^…+/, '').replace(/…+$/, '').trim();
+  }
+  function quoteForItem(r){
+    return plainQuote(r) || whyQuote(r);
+  }
+
+  /* ---- 为什么？ ---- */
+  function whyHtml(r){
+    var q = plainQuote(r), k = itemKey(r);
+    var h = '<div class="whybox">';
+    h += '<span class="tag">为什么算问题 · 本地规则说明</span>';
+    h += '<div><b>' + esc(r.name) + '</b>（' + (LV_NAME[r.level] || '提示') + '风险 · ' + esc(r.id) + '）</div>';
+    if (r.advice) h += '<div style="margin-top:4px">' + esc(r.advice) + '</div>';
+    if (q) h += '<div style="margin-top:4px"><span style="color:var(--text-3)">命中原文：</span>' + esc(q) + '</div>';
+    if (r.legal) h += '<div style="margin-top:4px"><span style="color:var(--text-3)">法律依据：</span>' + lawLink(r.legal) + '</div>';
+    if (r.hit) h += '<div style="margin-top:4px;color:var(--text-3)">让步档：' + esc(concOf(r)) + '</div>';
+    if (q) {
+      h += '<div class="sugacts"><button type="button" data-act="ai-why">AI 一句话解释 ✦</button>'
+        + '<span class="hint" data-role="aiwhy-hint">不点不发正文；点了只发这一句与规则名</span></div>'
+        + '<div data-role="aiwhy-out" hidden style="margin-top:6px"></div>';
+    }
+    return h + '</div>';
+  }
+
+  function toggleWhy(btn){
+    var item = btn.closest('.item'); if (!item) return;
+    var slot = item.querySelector('.whyslot'); if (!slot) return;
+    if (!slot.hidden && slot.innerHTML) { slot.hidden = true; return; }
+    var r = findItemByKey(slot.getAttribute('data-k')); if (!r) return;
+    slot.innerHTML = whyHtml(r); slot.hidden = false;
+  }
+
+  /* ---- 给出改法 ---- */
+  function sugHtml(r){
+    var q = plainQuote(r);
+    var h = '<div class="sugbox" data-quote="' + esc(q) + '">';
+    h += '<span class="tag">改法 · 只改命中这一句，其余不动</span>';
+    h += '<div class="sugrow"><span class="k">原句</span><span class="v orig">' + esc(q) + '</span></div>';
+    if (r.advice) h += '<div class="sugrow"><span class="k">方向</span><span class="v">' + esc(r.advice) + '</span></div>';
+    if (r.legal) h += '<div class="sugrow"><span class="k">依据</span><span class="v">' + lawLink(r.legal) + '</span></div>';
+    h += '<div class="sugrow"><span class="k">改法</span><span class="v"><textarea class="sugedit" spellcheck="false" placeholder="在这里改成你要的句子，再点「采纳到修改稿」">' + esc(q) + '</textarea></span></div>';
+    h += '<div class="sugwarn" data-role="warn" hidden></div>';
+    h += '<div class="sugacts">'
+      + '<button type="button" data-act="ai-sug">AI 改写 ✦</button>'
+      + '<button type="button" data-act="adopt">采纳到修改稿</button>'
+      + '<button type="button" data-act="copy">复制改法</button>'
+      + '<span class="hint" data-role="src">本地：已把原句放进框里，改字后采纳；要成句改写点 AI（点了才发这一句）</span>'
+      + '</div></div>';
+    return h;
+  }
+
+  function toggleSug(btn){
+    var item = btn.closest('.item'); if (!item) return;
+    var slot = item.querySelector('.sugslot'); if (!slot) return;
+    if (!slot.hidden && slot.innerHTML) { slot.hidden = true; return; }
+    var r = findItemByKey(slot.getAttribute('data-k')); if (!r) return;
+    slot.innerHTML = sugHtml(r); slot.hidden = false;
+  }
+
+  function setWarn(box, msg, kind){
+    var w = box.querySelector('[data-role="warn"]'); if (!w) return;
+    if (!msg) { w.hidden = true; w.textContent = ''; return; }
+    w.hidden = false;
+    w.style.color = kind === 'ok' ? 'var(--success)' : (kind === 'danger' ? 'var(--danger)' : 'var(--warn)');
+    w.textContent = msg;
+  }
+
+  function adoptFix(k, slot){
+    var box = slot.querySelector('.sugbox'); if (!box) return;
+    var ta = box.querySelector('.sugedit');
+    var fix = (ta.value || '').trim(), quote = box.getAttribute('data-quote') || '';
+    if (!fix) { setWarn(box, '改法是空的，写一句再采纳。', 'danger'); return; }
+    if (fix === quote) { setWarn(box, '改法与原句一样，先把句子改掉再采纳。', 'warn'); return; }
+    if (!WORK) { setWarn(box, '先点「快速审」或「标准审」出结果，再采纳。', 'danger'); return; }
+    var tf = document.getElementById('taFix'); var txt = tf.value || '';
+    var idx = txt.indexOf(quote);
+    if (idx < 0) { setWarn(box, '修改稿里找不到这句原句（可能已手动改过）：请直接在修改稿里改这一处。', 'danger'); return; }
+    var nt = txt.slice(0, idx) + fix + txt.slice(idx + quote.length);
+    tf.value = nt; WORK.fixText = nt;
+    var r = findItemByKey(k) || {};
+    var srcEl = box.querySelector('[data-role="src"]');
+    WORK.applied.push({ key: k, id: r.id || '', name: r.name || '', before: quote, after: fix,
+      src: (srcEl ? srcEl.textContent : '').slice(0, 40), at: Date.now() });
+    setWarn(box, '已替换进修改稿（第 ' + (idx + 1) + ' 字处）；接着改别的，或去「③ 改稿」点「按修改稿复审」。', 'ok');
+    paintFixBar(); setFlowStep(2);
+  }
+
+  function copyFix(slot){
+    var ta = slot.querySelector('.sugedit'); if (!ta) return;
+    var txt = (ta.value || '').trim(); if (!txt) return;
+    var box = slot.querySelector('.sugbox');
+    function ok(){ if (box) setWarn(box, '已复制改法。', 'ok'); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, function(){ fallback(); }); }
+      else fallback();
+    } catch (e) { fallback(); }
+    function fallback(){
+      try { ta.select(); document.execCommand('copy'); ok(); } catch (e) { if (box) setWarn(box, '复制没成功，请手动选中复制。', 'warn'); }
+    }
+  }
+
+  /* ---- AI：点了才发，只发命中这一句与规则名 ---- */
+  function aiWhy(k, btn, slot){
+    var r = findItemByKey(k); if (!r) return;
+    var out = slot.querySelector('[data-role="aiwhy-out"]');
+    var hint = slot.querySelector('[data-role="aiwhy-hint"]');
+    if (!window.TijianAI) { if (hint) hint.textContent = 'AI 模块未加载'; return; }
+    var cfg = TijianAI.loadCfg();
+    btn.disabled = true; btn.textContent = '解释中…';
+    TijianAI.explainHits([{ key: itemKey(r), id: r.id, name: r.name, levelText: (LV_NAME[r.level] || '提示'),
+        legal: r.legal || '', quote: quoteForItem(r) }], { cfg: cfg })
+      .then(function(res){
+        btn.disabled = false; btn.textContent = 'AI 一句话解释 ✦';
+        if (!out) return;
+        out.hidden = false;
+        var t = res && res.byKey && (res.byKey[itemKey(r)] || res.byKey[String(r.id)]);
+        if (t) {
+          out.innerHTML = '<div class="whybox" style="margin-top:0"><span class="tag">AI 解释 · '
+            + esc(cfg.provider === 'cloud' ? (cfg.cloudModel || '云模型') : (cfg.model || '自带 Key')) + '</span>' + esc(t) + '</div>';
+        } else {
+          out.innerHTML = '<div class="whybox bad" style="margin-top:0">AI 没给出解释'
+            + (res && res.fails && res.fails.length ? '：' + esc(res.fails.join('；')) : '') + '</div>';
+        }
+      }, function(e){
+        btn.disabled = false; btn.textContent = 'AI 一句话解释 ✦';
+        if (!out) return;
+        out.hidden = false;
+        out.innerHTML = '<div class="whybox bad" style="margin-top:0">AI 未出结果：' + esc((e && e.message) || String(e)) + '</div>';
+      });
+  }
+
+  function aiSug(k, btn, slot){
+    var r = findItemByKey(k); if (!r) return;
+    var box = slot.querySelector('.sugbox'); if (!box) return;
+    var ta = box.querySelector('.sugedit'), srcEl = box.querySelector('[data-role="src"]');
+    if (!window.TijianAI) { setWarn(box, 'AI 模块未加载', 'danger'); return; }
+    var cfg = TijianAI.loadCfg();
+    btn.disabled = true; btn.textContent = 'AI 改写中…';
+    setWarn(box, '', '');
+    TijianAI.suggestFix({ key: itemKey(r), id: r.id, name: r.name, levelText: (LV_NAME[r.level] || '提示'),
+        legal: r.legal || '', quote: quoteForItem(r) }, { cfg: cfg })
+      .then(function(res){
+        btn.disabled = false; btn.textContent = 'AI 改写 ✦';
+        if (res && res.fix) {
+          ta.value = res.fix;
+          if (srcEl) srcEl.textContent = 'AI 改写（' + (res.model || '模型') + '）' + (res.note ? '：' + res.note : '');
+        }
+        if (!res || !res.ok) setWarn(box, 'AI 这条不能直接用：' + ((res && res.fail) || '校验未通过'), 'danger');
+        else if (res.warns && res.warns.length) setWarn(box, '核对提醒：' + res.warns.join('；'), 'warn');
+        else setWarn(box, res.note ? ('AI 已改写：' + res.note + '（核对后点「采纳到修改稿」）') : 'AI 已改写（核对后点「采纳到修改稿」）。', 'ok');
+      }, function(e){
+        btn.disabled = false; btn.textContent = 'AI 改写 ✦';
+        setWarn(box, 'AI 未出结果：' + ((e && e.message) || String(e)), 'danger');
+      });
+  }
+
+  /* ---- 复审 ---- */
+  function hitMap(res){
+    var m = {};
+    ((res && res.results) || []).forEach(function(r){ if (r.hit && !r.mergedAway && !r.na) m[itemKey(r)] = r; });
+    return m;
+  }
+  function runEngineFor(engine, text, opt){
+    opt = opt || {};
+    if (engine === 'general') return GeneralDocRules.run(text, LAWS, {});
+    if (engine === 'legal') return DocReviewRules.run(text, LAWS, {});
+    return TijianRules.run(text, LAWS, { industries: opt.industries || [], private: opt.priv || [] });
+  }
+  function reItemHtml(r, kind){
+    var cls = kind === 'gone' ? ' gone' : (kind === 'added' ? ' new' : '');
+    var q = plainQuote(r);
+    var h = '<div class="reitem' + cls + '"><div class="hd"><span class="lv ' + r.level + '">'
+      + (LV_NAME[r.level] || '提示') + '</span><span class="nm">' + esc(r.name) + '</span>'
+      + '<span class="id">' + esc(r.id) + '</span></div>';
+    if (q) h += '<div class="cm" style="color:var(--text-2)">原句：' + esc(q.slice(0, 180)) + '</div>';
+    if (kind === 'gone') h += '<div class="cm">上一版命中的这条，本次复审未再命中。</div>';
+    else if (r.advice) h += '<div class="cm">' + esc(r.advice) + '</div>';
+    return h + '</div>';
+  }
+  var RE_RANK = { high: 0, mid: 1, low: 2, info: 3 };
+  function paintRecheck(){
+    var d = WORK.diff, box = document.getElementById('reResult'); if (!box || !d) return;
+    var cnt = { high: 0, mid: 0, low: 0, info: 0 };
+    d.stay.concat(d.added).forEach(function(r){ if (!r.soft) cnt[r.level] = (cnt[r.level] || 0) + 1; });
+    var h = '<div class="rechips">'
+      + '<span class="rechip gone">已消除<b>' + d.gone.length + '</b></span>'
+      + '<span class="rechip stay">仍存在<b>' + d.stay.length + '</b></span>'
+      + '<span class="rechip new">新增<b>' + d.added.length + '</b></span>'
+      + '<span class="rechip" style="color:var(--text-2);border-color:var(--border-strong)">复审后：高 ' + cnt.high + ' · 中 ' + cnt.mid + ' · 低 ' + cnt.low + ' · 提示 ' + cnt.info + '</span>'
+      + '</div>';
+    function sec(title, arr, kind, empty){
+      arr.sort(function(a, b){ return (RE_RANK[a.level] == null ? 9 : RE_RANK[a.level]) - (RE_RANK[b.level] == null ? 9 : RE_RANK[b.level]); });
+      if (!arr.length) return '<div class="regroup"><h4>' + title + ' 0</h4><div class="cm" style="font-size:12px;color:var(--text-3)">' + empty + '</div></div>';
+      return '<div class="regroup"><h4>' + title + ' ' + arr.length + '</h4>' + arr.map(function(r){ return reItemHtml(r, kind); }).join('') + '</div>';
+    }
+    h += sec('已消除', d.gone, 'gone', '没有消除任何命中项。');
+    h += sec('仍存在', d.stay, 'stay', '上一版命中的问题都改掉了。');
+    h += sec('新增', d.added, 'added', '修改没有引入新的命中项。');
+    box.innerHTML = h;
+    var rs = document.getElementById('reStat');
+    if (rs) rs.textContent = '对照原审：原审命中 ' + (d.gone.length + d.stay.length) + ' 项 → 复审命中 ' + (d.stay.length + d.added.length) + ' 项 · 用时 ' + d.ms + ' 毫秒';
+  }
+  function runRecheck(){
+    if (!WORK) { status.textContent = '先点「快速审」或「标准审」出结果，再来改稿复审。'; return; }
+    var tf = document.getElementById('taFix');
+    var text = (tf.value || '').trim();
+    if (text.length < 40) { status.textContent = '修改稿太短（不足 40 字），检查是不是贴漏了。'; return; }
+    if (WORK.engine === 'contract' && !LAWS_READY) { status.textContent = '法条库还在加载，稍等一秒再点复审。'; loadLaws(); return; }
+    WORK.fixText = text;
+    try {
+      var t0 = performance.now();
+      var res = runEngineFor(WORK.engine, text, WORK.opts);
+      var ms = Math.max(1, Math.round(performance.now() - t0));
+      var base = hitMap(WORK.baseRes), now = hitMap(res);
+      var gone = [], stay = [], added = [];
+      Object.keys(base).forEach(function(k){ if (!now[k]) gone.push(base[k]); else stay.push(now[k]); });
+      Object.keys(now).forEach(function(k){ if (!base[k]) added.push(now[k]); });
+      WORK.reRes = res; WORK.diff = { gone: gone, stay: stay, added: added, ms: ms };
+      paintRecheck();
+      setFlowStep(3);
+      var rp = document.getElementById('rePanel');
+      if (rp) { rp.hidden = false; if (window.innerWidth < 940) rp.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      status.textContent = '复审完成：已消除 ' + gone.length + ' 项、仍存在 ' + stay.length + ' 项、新增 ' + added.length + ' 项（原审为原稿结果，见上）。';
+    } catch (e) { status.textContent = '复审出错：' + e.message; console.error(e); }
+  }
+
+  /* ---- 撤销 / 重置 ---- */
+  function undoLastApply(){
+    if (!WORK || !WORK.applied.length) return;
+    var a = WORK.applied.pop();
+    var tf = document.getElementById('taFix'); var txt = tf.value || '';
+    var i = txt.indexOf(a.after);
+    if (i >= 0) {
+      txt = txt.slice(0, i) + a.before + txt.slice(i + a.after.length);
+      tf.value = txt; WORK.fixText = txt;
+      status.textContent = '已撤销上次采纳：' + (a.name || a.key) + '。';
+    } else {
+      status.textContent = '修改稿里已找不到上次改后的文字（可能又手动改过），撤销只清了记录。';
+    }
+    paintFixBar();
+  }
+  function resetFix(){
+    if (!WORK) return;
+    if (!confirm('重置修改稿为原稿？已采纳的记录会清空。')) return;
+    var tf = document.getElementById('taFix'); tf.value = WORK.baseText;
+    WORK.fixText = WORK.baseText; WORK.applied = []; WORK.reRes = null; WORK.diff = null;
+    var rp = document.getElementById('rePanel'); if (rp) rp.hidden = true;
+    var rr = document.getElementById('reResult'); if (rr) rr.innerHTML = '';
+    var rs = document.getElementById('reStat'); if (rs) rs.textContent = '';
+    paintFixBar(); setFlowStep(2);
+    status.textContent = '修改稿已重置为原稿。';
+  }
+
+  /* ---- 导出 ---- */
+  function stamp(){
+    var d = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function downloadText(name, text){
+    try {
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 600);
+    } catch (e) { status.textContent = '导出失败：' + e.message; }
+  }
+  function exportFix(){
+    if (!WORK) return;
+    var txt = document.getElementById('taFix').value || '';
+    downloadText('修改稿_' + stamp() + '.txt', '\ufeff' + txt);
+    status.textContent = '已导出修改稿（纯文本）；可在 Word 里改好，把全文贴回修改稿框再点复审。';
+  }
+  function exportList(){
+    if (!WORK) return;
+    var baseMap = hitMap(WORK.baseRes);
+    var items = Object.keys(baseMap).map(function(k){ return baseMap[k]; });
+    items.sort(function(a, b){ return (RE_RANK[a.level] == null ? 9 : RE_RANK[a.level]) - (RE_RANK[b.level] == null ? 9 : RE_RANK[b.level]); });
+    var appliedMap = {}; WORK.applied.forEach(function(a){ appliedMap[a.key] = a; });
+    var engineName = WORK.engine === 'general' ? '审文档' : (WORK.engine === 'legal' ? '审法律文书' : '审合同');
+    var L = ['# 合同审查精灵 · 修改清单', '',
+      '- 生成时间：' + new Date().toLocaleString(),
+      '- 审查模式：' + engineName,
+      '- 原稿字数：' + WORK.baseText.length + ' ｜ 修改稿字数：' + ((WORK.fixText || '').length) + ' ｜ 已采纳改法：' + WORK.applied.length + ' 处', '',
+      '## 一、已采纳的修改（' + WORK.applied.length + '）'];
+    if (!WORK.applied.length) L.push('（暂无：可在审查结果里点「给出改法」→「采纳到修改稿」，或直接改修改稿后复审）');
+    WORK.applied.forEach(function(a, i){
+      var r = baseMap[a.key] || {};
+      L.push('### ' + (i + 1) + '. ' + (r.name || a.name || a.key) + '（' + (LV_NAME[r.level] || '') + '｜' + (r.id || a.id) + '）');
+      L.push('- 原文：' + String(a.before || '').replace(/\n/g, ' '));
+      L.push('- 改后：' + String(a.after || '').replace(/\n/g, ' '));
+      if (a.src) L.push('- 来源：' + a.src);
+      L.push('');
+    });
+    L.push('', '## 二、命中的问题与修改方向（' + items.length + '）');
+    items.forEach(function(r, i){
+      var a = appliedMap[itemKey(r)];
+      L.push('### ' + (i + 1) + '. [' + (LV_NAME[r.level] || '提示') + '] ' + r.name + '（' + r.id + '）' + (a ? ' · 已采纳' : ' · 未改'));
+      var q = plainQuote(r); if (q) L.push('- 命中原文：' + q.replace(/\n/g, ' '));
+      if (r.advice) L.push('- 修改方向：' + r.advice);
+      if (r.legal) L.push('- 依据：' + r.legal);
+      L.push('');
+    });
+    downloadText('修改清单_' + stamp() + '.md', L.join('\n'));
+    status.textContent = '已导出修改清单（md）：含已采纳修改 + 命中问题与修改方向。';
+  }
+  function exportRe(){
+    if (!WORK || !WORK.diff) { status.textContent = '先点「按修改稿复审」生成对照，再导出。'; return; }
+    var d = WORK.diff;
+    var L = ['# 复审对照', '', '- 生成时间：' + new Date().toLocaleString(),
+      '- 原审命中 ' + (d.gone.length + d.stay.length) + ' 项 → 复审命中 ' + (d.stay.length + d.added.length) + ' 项（用时 ' + d.ms + ' 毫秒）', ''];
+    function sec(title, arr, note){
+      L.push('## ' + title + '（' + arr.length + '）');
+      if (!arr.length) L.push('（' + note + '）');
+      arr.forEach(function(r){
+        L.push('- [' + (LV_NAME[r.level] || '提示') + '] ' + r.name + '（' + r.id + '）' + (r.advice ? '：' + r.advice : ''));
+      });
+      L.push('');
+    }
+    sec('已消除', d.gone, '无');
+    sec('仍存在', d.stay, '无');
+    sec('新增', d.added, '无');
+    downloadText('复审对照_' + stamp() + '.md', L.join('\n'));
+    status.textContent = '已导出复审对照（md）。';
+  }
+
+  /* ---- 绑定 ---- */
+  (function bindWorkflow(){
+    var tf = document.getElementById('taFix');
+    if (tf) tf.addEventListener('input', function(){
+      if (!WORK) return;
+      WORK.fixText = tf.value;
+      updateFixStat();
+    });
+    function on(id, fn){ var el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
+    on('btnRecheck', runRecheck);
+    on('btnUndoApply', undoLastApply);
+    on('btnResetFix', resetFix);
+    on('btnExpFix', exportFix);
+    on('btnExpList', exportList);
+    on('btnExpRe', exportRe);
+  })();
+
+  /* 结果区事件委托：为什么？/ 给出改法 / 采纳 / 复制 / AI */
+  var _resBox = document.getElementById('result');
+  if (_resBox) _resBox.addEventListener('click', function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var btn = t.closest('.why, .sug, [data-act]');
+    if (!btn) return;
+    var goFix = t.closest('#btnGoFix');
+    if (goFix) {
+      var fp = document.getElementById('fixPanel'), tf = document.getElementById('taFix');
+      if (fp && fp.hidden && WORK) fp.hidden = false;
+      if (fp) fp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (tf) { try { tf.focus(); } catch (e) {} }
+      return;
+    }
+    if (btn.classList.contains('why')) { toggleWhy(btn); return; }
+    if (btn.classList.contains('sug')) { if (!btn.disabled) toggleSug(btn); return; }
+    var act = btn.getAttribute('data-act');
+    var slot = btn.closest('.whyslot, .sugslot'); if (!slot) return;
+    var k = slot.getAttribute('data-k');
+    if (act === 'ai-why') aiWhy(k, btn, slot);
+    else if (act === 'ai-sug') aiSug(k, btn, slot);
+    else if (act === 'adopt') adoptFix(k, slot);
+    else if (act === 'copy') copyFix(slot);
+  });
+
 
 
   /* 行业库勾选：手动改过之后不再自动跟随文本 */
@@ -1419,6 +1909,7 @@
   $('#btnClear').addEventListener('click', function(){
     ta.value = '';
     clearSnapshot();
+    resetWork();
     $('#result').innerHTML = '<div class="empty">还没有结果。左（上）侧放好合同，点「开始审查」。</div>'; var _pa=document.getElementById('posterActs'); if(_pa)_pa.hidden=true;
     $('#countLabel').textContent = '';
     status.textContent = '已清空。全文只在浏览器内存里，关掉页面即消失。';
@@ -1433,6 +1924,7 @@
       status.textContent = '已载入起诉状样例（故意缺要素、诉求空泛）。点「快速审」。';
     } else {
       ta.value = SAMPLE_RENT;
+      resetWork();
       status.textContent = '已载入租赁样例（故意埋了十几处问题）。点「开始审查」。';
     }
   });
@@ -1446,6 +1938,7 @@
       status.textContent = '已载入律师函样例（缺期限、绝对化承诺）。点「快速审」。';
     } else {
       ta.value = SAMPLE_FOOD;
+      resetWork();
       status.textContent = '已载入食品采购样例（定金超限、治疗宣称、背靠背付款）。点「开始审查」。';
     }
   });
@@ -1589,6 +2082,7 @@
 
   function applyMainTab(t){
     ACTIVE_TAB = t;
+    resetWork();
     var isContract = (t === 'contract');
     var isLegal = (t === 'legal');
     var isGeneral = (t === 'general');
@@ -1667,6 +2161,6 @@ document.addEventListener('click', function(e){
   }
 });
 </script>
-<script src="../_shared/tabs.js?v=20270142" data-tab="review"></script>
+<script src="../_shared/tabs.js?v=20270148" data-tab="review"></script>
 </body>
 </html>

@@ -628,7 +628,7 @@
     function drawShareQR(){
         var box = $('ksShareQR'); if(!box) return;
         /* 直接用下面的网页版二维码图（与下载区同一张 img/qr-web.png），不再现画 */
-        box.innerHTML = '<img src="img/qr-web.png?v=20270142" alt="网页版二维码">';
+        box.innerHTML = '<img src="img/qr-web.png?v=20270148" alt="网页版二维码">';
         var im = box.querySelector('img');
         if(im) im.onerror = function(){ qrFallback(box); };
     }
