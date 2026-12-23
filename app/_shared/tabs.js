@@ -22,6 +22,7 @@
     ['compare', '比', '比对', '../compare/index.html']
   ];
   var moreItems = [
+    ['about', '关', '关于', '../../index.html#/about'],
     ['read', '读', '读文档', '../read/index.html'],
     ['desens', '脱', '脱敏', '../desensitize/index.html'],
     ['law', '法', '查法规', '../law-search/index.html'],
@@ -29,8 +30,7 @@
     ['calendar', '历', '老皇历', '../calendar/index.html'],
     ['wizard', '知', '知薇工坊', '../wizard/index.html'],
     ['nav', '导', '法律网址导航', '../law-nav/index.html'],
-    ['share', '享', '分享', '../share/index.html'],
-    ['about', '关', '关于', '../../index.html#/about']
+    ['share', '享', '分享', '../share/index.html']
   ];
   window.DCR_TABS = { items: items, moreItems: moreItems };
   if (me === '__config__') return;
@@ -86,7 +86,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>合同审查精灵</span></a><span class="ver">v2.1.33</span>'
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>合同审查精灵</span></a><span class="ver">v2.1.34</span>'
       + '<a class="wdbtn" id="wdShareBtn" title="分享给朋友" href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../share/index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '">享</a>'
       + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
       + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';
