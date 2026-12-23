@@ -627,19 +627,10 @@
     }
     function drawShareQR(){
         var box = $('ksShareQR'); if(!box) return;
-        try{
-            if(typeof qrcode !== 'function') throw new Error('二维码库未加载');
-            var q = qrcode(0, 'M'); q.addData(SHARE_URL); q.make();
-            var n = q.getModuleCount(), qz = 4, cell = 4;
-            var side = (n + qz * 2) * cell;
-            var cv = document.createElement('canvas'); cv.width = side; cv.height = side;
-            var c = cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,side,side);
-            c.fillStyle='#111';
-            for(var r=0;r<n;r++) for(var col=0;col<n;col++) if(q.isDark(r,col)) c.fillRect((col+qz)*cell,(r+qz)*cell,cell,cell);
-            box.innerHTML = '';
-            var im = document.createElement('img'); im.src = cv.toDataURL('image/png'); im.alt='网页版二维码';
-            box.appendChild(im);
-        }catch(e){ box.innerHTML = '<span style="font-size:11px;color:#7C8F84">二维码生成失败</span>'; }
+        /* 直接用下面的网页版二维码图（与下载区同一张 img/qr-web.png），不再现画 */
+        box.innerHTML = '<img src="img/qr-web.png?v=20270141" alt="网页版二维码">';
+        var im = box.querySelector('img');
+        if(im) im.onerror = function(){ qrFallback(box); };
     }
     function crc32(u8){
         if(!crc32._t){
