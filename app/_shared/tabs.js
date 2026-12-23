@@ -42,7 +42,7 @@
     + '.wdmoremenu a:hover{background:#f1f5f9}'
     + '.wdmoremenu a.on{color:#579572;font-weight:700}'
     + '.wdmoremenu .g{font-size:14px;width:18px;text-align:center}'
-    + '@media(min-width:900px){.wdmoremenu{left:12px;right:auto;bottom:auto;top:calc(50vh + 140px);box-shadow:0 4px 16px rgba(15,23,42,.15)}}'
+    + '@media(min-width:900px){.wdmoremenu{left:12px;right:auto;bottom:auto;top:auto;box-shadow:0 4px 16px rgba(15,23,42,.15)}}'
     + '.wdtabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #D6E6DE}'
     + '.wdtabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;text-decoration:none;color:#7C9A8E;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:0}'
     + '.wdtabs a .g{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:15px;line-height:1;font-weight:600;background:var(--primary-soft,#E3EEEB);color:var(--text-2,#4E6B60);transition:background .15s,color .15s}'
@@ -86,7 +86,7 @@
   function topbar() {
     var d = document.createElement('div');
     d.className = 'wdtop';
-    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>合同审查精灵</span></a><span class="ver">v2.1.34</span>'
+    d.innerHTML = '<a href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../../index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '"><span class="seal">合</span><span>合同审查精灵</span></a><span class="ver">v2.1.35</span>'
       + '<a class="wdbtn" id="wdShareBtn" title="分享给朋友" href="' + (function(){ var sc=''; try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){} return '../share/index.html' + (sc ? '?sharecode='+encodeURIComponent(sc) : ''); })() + '">享</a>'
       + '<button type="button" class="wdbtn" id="wdThemeBtn" title="切主题">主题</button>'
       + '<button type="button" class="wdbtn" id="wdLoginBtn" title="用 WorkBuddy 账号登录">登录</button>';
@@ -183,10 +183,23 @@
     document.body.appendChild(menu);
     var mb = nav.querySelector('#wdMoreBtn');
     if (mb) {
+      /* 宽屏侧栏：「更多」菜单贴着按钮下方弹出（原来写死 top:50vh+140px，离按钮太远） */
+      function placeMenu() {
+        var desk = window.matchMedia && window.matchMedia('(min-width:900px)').matches;
+        if (!desk) { menu.style.top = ''; menu.style.maxHeight = ''; menu.style.overflowY = ''; return; }
+        var r = mb.getBoundingClientRect();
+        var top = Math.round(r.bottom + 6);
+        var avail = Math.max(120, Math.floor(window.innerHeight - top - 12));
+        menu.style.top = top + 'px';
+        menu.style.maxHeight = avail + 'px';
+        menu.style.overflowY = 'auto';
+      }
       mb.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
+        if (menu.hidden) placeMenu();
         menu.hidden = !menu.hidden;
       });
+      window.addEventListener('resize', function () { if (!menu.hidden) placeMenu(); });
       /* 点菜单项：先收起菜单再跳（原来菜单项在 #wdMoreMenu 里被放过 → 跳转后不收起） */
       menu.querySelectorAll('a').forEach(function (a) {
         a.addEventListener('click', function () { menu.hidden = true; });
